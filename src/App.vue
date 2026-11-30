@@ -138,6 +138,8 @@ const info = ref<RaidUpdate>({
 const won = computed(() => info.value.status === 'won' && !info.value.busy)
 const lost = computed(() => info.value.status === 'lost' && !info.value.busy)
 const lastStars = ref(0)
+/** 0.7: the world whose last level was just won for the first time ("Världen erövrad"). */
+const conquered = ref<number | null>(null)
 const dailyCounted = ref(true) // false when today's raid was already won before (replay)
 // 0.6: the loss is explained (which colours the waiting vikings wanted, or how much loot was left),
 // and "Var gick det fel?" names the move after which the raid could no longer be won.
@@ -178,7 +180,10 @@ function update(d: RaidUpdate) {
     lastStars.value = starsFor(d.waits, active.value.par)
     const shipsBefore = unlockedShips(progress.value)
     const rewardsBefore = allOwned(ownCtx.value)
+    conquered.value = null
     if (mode.value === 'campaign') {
+      const w = worlds.findIndex(x => x.last === current.value)
+      if (w >= 0 && !(progress.value.stars[current.value] > 0)) conquered.value = w
       const openBefore = bosses.filter(b => bossUnlocked(progress.value, worlds[b.world].last)).length
       progress.value = recordWin(progress.value, current.value, lastStars.value, levels.length)
       saveProgress(progress.value)
@@ -329,6 +334,11 @@ const nextBoss = computed(() => {
   if (mode.value !== 'campaign') return null
   const b = bosses.find(x => worlds[x.world].last === current.value)
   return b && bossUnlocked(progress.value, worlds[b.world].last) ? b : null
+})
+/** The world the next level starts, when the level just won ended one. */
+const nextWorld = computed(() => {
+  const w = worlds.findIndex(x => x.first === current.value + 1)
+  return mode.value === 'campaign' && w > 0 ? w : null
 })
 function toMap() { document.querySelector('.map-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
 
@@ -532,7 +542,14 @@ let toastId = 0
 function toast(icon: string, title: string, text: string) {
   const item = { id: ++toastId, icon, title, text }
   toasts.value = [...toasts.value, item]
-  setTimeout(() => { toasts.value = toasts.value.filter(x => x.id !== item.id) }, 4200 + 600 * (toasts.value.length - 1))
+  if (!toastTimer) toastTimer = setTimeout(dropToast, 4200)
+}
+// 0.7: at most three toasts show at once (so they do not cover the result); the rest wait their turn.
+const TOASTS_SHOWN = 3
+let toastTimer: ReturnType<typeof setTimeout> | undefined
+function dropToast() {
+  toasts.value = toasts.value.slice(1)
+  toastTimer = toasts.value.length ? setTimeout(dropToast, toasts.value.length >= TOASTS_SHOWN ? 1600 : 2400) : undefined
 }
 function checkAchievements() {
   const ids = newlyEarned(meta.value, { stats: meta.value.stats, progress: progress.value, modes: modes.value })
@@ -698,7 +715,7 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
 </script>
 
 <template>
-  <main class="shell">
+  <main class="shell" :class="{ 'less-motion': reduced }">
     <div v-if="updateReady" class="update-banner" role="status">
       <span>{{ t('update.ready') }}</span>
       <button @click="reloadApp">{{ t('update.reload') }}</button>
@@ -744,9 +761,11 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
           <button v-else @click="startEndless">{{ t('endless.new') }}</button>
         </div>
         <!-- Campaign and the daily raid -->
-        <div v-else class="result">
-          <h2>{{ won ? (mode === 'boss' ? t('boss.won', { name: bName(bossWorld) }) : t('result.win')) : t('result.lose') }}</h2>
-          <div v-if="won" class="result-stars" :aria-label="t('stars.aria', { n: lastStars })">
+        <div v-else class="result" :class="{ conquered: won && conquered !== null }">
+          <h2 v-if="won && conquered !== null">{{ t('result.conquered', { world: wName(conquered) }) }}</h2>
+          <h2 v-else>{{ won ? (mode === 'boss' ? t('boss.won', { name: bName(bossWorld) }) : t('result.win')) : t('result.lose') }}</h2>
+          <p v-if="won && conquered !== null" class="conquered-text">{{ t('result.conqueredText') }}</p>
+          <div v-if="won" class="result-stars" :class="{ perfect: lastStars === 3 }" :aria-label="t('stars.aria', { n: lastStars })">
             <i v-for="s in 3" :key="s" :class="{ on: s <= lastStars }" :style="{ animationDelay: `${s * 0.18}s` }">★</i>
           </div>
           <p v-if="won">
@@ -765,8 +784,8 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
           <button v-if="lost && !wrong" class="soft" @click="whereWrong">{{ t('fatal.button') }}</button>
           <!-- The way forward is big and on top; playing again is small below, so it is not hit by mistake -->
           <div class="result-actions">
-            <button v-if="won && nextBoss" class="go" @click="openBoss(nextBoss.world)">{{ t('result.boss', { name: bName(nextBoss.world) }) }}</button>
-            <button v-if="won && mode === 'campaign' && current < levels.length - 1" class="go" @click="next">{{ t('result.next') }}</button>
+            <button v-if="won && mode === 'campaign' && current < levels.length - 1" class="go" @click="next">{{ nextWorld !== null ? t('result.nextWorld', { world: wName(nextWorld) }) : t('result.next') }}</button>
+            <button v-if="won && nextBoss" class="boss-go" @click="openBoss(nextBoss.world)"><span class="boss-go-icon">{{ nextBoss.icon }}</span>{{ t('result.bossGo', { name: bName(nextBoss.world) }) }}</button>
             <button v-if="won && mode === 'boss'" class="go" @click="toMap">{{ t('result.map') }}</button>
             <button v-if="won && (mode === 'weekly' || mode === 'event') && nextIsland !== null" class="go" @click="goNextIsland">{{ t('result.nextIsland') }}</button>
             <button v-if="lost" class="go" @click="restart">{{ t('result.retry') }}</button>
@@ -880,7 +899,7 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
     <LevelMap
       :worlds="worlds.map((w, i) => ({ ...w, name: wName(i) }))"
       :names="levels.map((_, i) => lvlName(i))" :stars="progress.stars" :unlocked="unlocked"
-      :current="mode === 'campaign' ? current : -1" :t="t"
+      :current="mode === 'campaign' ? current : -1" :t="t" :reduced="reduced"
       :bosses="bossCards" @select="openLevel" @boss="openBoss"
     />
     <h2 class="section-title">{{ t('section.shipyard') }} <small>★ {{ stars }}</small></h2>
@@ -932,7 +951,7 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
       </dl>
     </details>
     <div class="toasts" aria-live="polite">
-      <div v-for="item in toasts" :key="item.id" class="toast">
+      <div v-for="item in toasts.slice(0, TOASTS_SHOWN)" :key="item.id" class="toast">
         <span class="toast-icon">{{ item.icon }}</span>
         <span><strong>{{ item.title }}</strong><small>{{ item.text }}</small></span>
       </div>

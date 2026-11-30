@@ -1,6 +1,6 @@
 # Viking Loot 0.7 – Niflheim, dagliga uppdrag och mer liv i ljud och bild
 
-> **Status (2026-11-30):** Planerad. Användaren startar varje fas själv, och fas 1 är nästa.
+> **Status (2026-11-30):** Fas 1 är klar: finputs och testarnas feedback. Nästa: fas 2 (ljud). Användaren startar varje fas själv.
 
 ## Syfte
 
@@ -33,6 +33,16 @@ Varje fas avslutas med `npm test`, `npm run check-levels`, `npm run build`, kont
   - mellan banor
   - När en ny värld låses upp på kartan glider skeppet dit.
 - Mindre rörelse och Spara batteri gäller allt nytt.
+
+**Så blev det (fas 1):**
+
+- **I slutet av en värld** är "Segla till {värld} →" den enda stora knappen. "Möt {boss}" ligger under, i bossens mörkröda stil med ikonen i en rund bricka. "Spela igen" är liten och ligger sist.
+- **Världen erövrad:** första gången en världs sista bana vinns blir rubriken "🏆 Du har erövrat {värld}!" och rutan får en guldkant.
+- **Myntregn:** vid vinst regnar guldmynt över ön tillsammans med konfettin, och fler mynt ju fler stjärnor (`coinRain` i `fx.ts`). Tre stjärnor glimmar på resultatrutan.
+- **Övergångar:** resultatrutan och andra rutor tonar in och studsar fram, och scenen tonar in mellan banor (`cameras.main.fadeIn`).
+- **Kartan:** ett ⛵ markerar den längsta ön man nått och glider dit efter varje vinst. När en ny värld öppnas seglar skeppet in, och världen lyser upp första gången den syns på kartan (`IntersectionObserver` i `LevelMap.vue`).
+- **Notiser:** högst tre visas samtidigt, och resten väntar på sin tur. Tidigare kunde en hel stapel täcka resultatrutan.
+- **Mindre rörelse:** inställningen i spelet sätter klassen `less-motion` på sidan, och då stängs de nya animationerna av, liksom med systemets "minska rörelse". Myntregnet hoppas över.
 
 ## 2. Ljud
 

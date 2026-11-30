@@ -132,8 +132,21 @@ export function floatText(scene: Phaser.Scene, x: number, y: number, text: strin
   scene.tweens.add({ targets: t, y: y - 26, alpha: 0, delay: 260, duration: 520, ease: 'Sine.easeIn', onComplete: () => t.destroy() })
 }
 
+/** 0.7: gold coins rain over the island – the more stars, the richer the rain. */
+function coinRain(scene: Phaser.Scene, stars: number, few: boolean) {
+  const e = scene.add.particles(0, -16, COIN, {
+    x: { min: 16, max: 344 }, speedY: { min: 140, max: 260 }, speedX: { min: -30, max: 30 },
+    gravityY: 320, lifespan: 2200, rotate: { min: 0, max: 360 }, scale: { min: 0.36, max: 0.52 },
+    frequency: few ? 140 : [0, 110, 70, 32][Math.min(3, Math.max(1, stars))], quantity: 1,
+    alpha: { start: 1, end: 0.6 },
+  }).setDepth(DEPTH)
+  scene.time.delayedCall(stars >= 3 ? 1300 : 900, () => e.stop())
+  scene.time.delayedCall(3800, () => e.destroy())
+}
+
 /** Confetti rain and a small camera punch when the village is plundered. */
-export function victory(scene: Phaser.Scene, opts: { few?: boolean; calm?: boolean } = {}) {
+export function victory(scene: Phaser.Scene, opts: { few?: boolean; calm?: boolean; stars?: number } = {}) {
+  if (!opts.calm) coinRain(scene, opts.stars ?? 1, !!opts.few)
   const e = scene.add.particles(0, -10, CONFETTI, {
     x: { min: 10, max: 350 }, speedY: { min: 90, max: 190 }, speedX: { min: -40, max: 40 },
     gravityY: 60, lifespan: 2600, rotate: { start: 0, end: 540 }, scale: { min: 0.45, max: 0.7 },

@@ -16,6 +16,7 @@ import {
 } from './assets'
 import { createFxTextures, coinBurst, woodChips, dustPuff, rockBits, floatText, victory, iceShards, sparkle, explosion, wave, CAMERA_ZOOM } from './fx'
 import { sfx } from './sfx'
+import { starsFor } from './progress'
 import { haptics } from './haptics'
 import { t, say } from './i18n'
 import { hint } from './solver'
@@ -354,6 +355,8 @@ export class RaidScene extends Phaser.Scene {
   play(data: Level, title: string, boss?: string) {
     // Before create() has run (assets still loading) just remember the level; create() will draw it.
     if (!this.ready) { this.pending = { data, title, boss }; return }
+    // 0.7: a short fade between raids (not the very first, and not with less motion)
+    if (this.levelData && !this.reduced) this.cameras.main.fadeIn(240, 6, 26, 37)
     this.levelData = data
     this.bossId = boss
     this.titleText = title
@@ -1288,7 +1291,8 @@ export class RaidScene extends Phaser.Scene {
       if (gen !== this.generation) return
       if (after.status === 'won') {
         void this.bossEnd(true)
-        victory(this, { few: this.saver || this.reduced, calm: this.reduced }); sfx.win(); haptics.win(); this.celebrate()
+        victory(this, { few: this.saver || this.reduced, calm: this.reduced, stars: starsFor(after.waits, this.levelData?.par ?? 0) })
+        sfx.win(); haptics.win(); this.celebrate()
         await this.delay(1100)
       } else if (after.status === 'lost') {
         void this.bossEnd(false)

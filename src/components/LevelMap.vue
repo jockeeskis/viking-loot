@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // World map: each world is a winding path of islands with stars underneath.
-import { computed } from 'vue'
+import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 
 type World = { name: string; first: number; last: number }
 type BossCard = { world: number; icon: string; name: string; stars: number; open: boolean; current: boolean }
@@ -12,6 +12,7 @@ const props = defineProps<{
   current: number
   t: (key: string, params?: Record<string, string | number>) => string
   bosses?: BossCard[]
+  reduced?: boolean
 }>()
 const emit = defineEmits<{ select: [index: number]; boss: [world: number] }>()
 
@@ -34,10 +35,46 @@ const view = computed(() => props.worlds.map(w => {
     const boss = props.bosses?.find(b => b.world === world)
   return { ...w, nodes, rows, path, earned: earned + (boss?.stars ?? 0), max: (indices.length + (boss ? 1 : 0)) * 3, status, boss }
 }))
+
+// 0.7: a ship marks the furthest open island and glides there after each win. When a new world
+// opens, the ship sails into it the next time that world is seen on the map.
+const ship = computed(() => {
+  for (const w of view.value) {
+    const n = w.nodes.find(x => x.index === props.unlocked)
+    if (n) return { world: w.name, left: `calc(${((n.col + 0.5) / COLS) * 100}% + 16px)`, top: `${n.row * 86 - 2}px` }
+  }
+  return null
+})
+const sections = ref<HTMLElement[]>([])
+const pending = ref<number | null>(null) // a world opened but not yet seen
+const opening = ref<number | null>(null) // the world playing its opening right now
+watch(() => props.unlocked, (now, before) => {
+  const w = props.worlds.findIndex(x => x.first === now)
+  if (w > 0 && now > before && !props.reduced) pending.value = w
+})
+let observer: IntersectionObserver | undefined
+let timer: ReturnType<typeof setTimeout> | undefined
+onMounted(() => {
+  if (typeof IntersectionObserver === 'undefined') return
+  observer = new IntersectionObserver(entries => {
+    for (const e of entries) {
+      const w = sections.value.indexOf(e.target as HTMLElement)
+      if (e.isIntersecting && w >= 0 && w === pending.value) {
+        pending.value = null
+        opening.value = w
+        clearTimeout(timer)
+        timer = setTimeout(() => { opening.value = null }, 2200)
+      }
+    }
+  }, { threshold: 0.6 })
+  watch(sections, els => { observer?.disconnect(); els.forEach(el => observer?.observe(el)) }, { immediate: true, deep: true })
+  watch(pending, () => { observer?.disconnect(); sections.value.forEach(el => observer?.observe(el)) })
+})
+onBeforeUnmount(() => { observer?.disconnect(); clearTimeout(timer) })
 </script>
 
 <template>
-  <section v-for="w in view" :key="w.name" class="world">
+  <section v-for="(w, wi) in view" :key="w.name" ref="sections" class="world" :class="{ opening: opening === wi }">
     <div class="world-head">
       <h3>{{ w.name }}</h3>
       <span v-if="w.status === 'open'" class="total">★ {{ w.earned }}/{{ w.max }}</span>
@@ -48,6 +85,7 @@ const view = computed(() => props.worlds.map(w => {
       <svg class="path" :viewBox="`0 0 ${COLS} ${w.rows}`" preserveAspectRatio="none" aria-hidden="true">
         <polyline :points="w.path" />
       </svg>
+      <span v-if="ship && ship.world === w.name" class="ship-marker" :class="{ still: reduced }" :style="{ left: ship.left, top: ship.top }" aria-hidden="true">⛵</span>
       <button
         v-for="n in w.nodes" :key="n.index"
         class="node" :class="{ current: n.index === current, locked: n.index > unlocked, done: (stars[n.index] ?? 0) > 0 }"
@@ -106,4 +144,14 @@ const view = computed(() => props.worlds.map(w => {
 .boss-text strong{font-family:"Arial Black","Segoe UI Black",Arial,sans-serif;font-size:14px;color:#ffd45a;text-shadow:0 2px 0 #3b2414}
 .boss-text small{color:#ffe3a8;font-size:12px}
 .boss-text .stars{margin-top:0}
+.ship-marker{position:absolute;z-index:2;font-size:26px;line-height:1;pointer-events:none;filter:drop-shadow(0 2px 0 #3b2414);transition:left .8s cubic-bezier(.4,0,.2,1),top .8s cubic-bezier(.4,0,.2,1);animation:ship-bob 2.4s ease-in-out infinite}
+.ship-marker.still{transition:none;animation:none}
+@keyframes ship-bob{50%{transform:translateY(-3px) rotate(-4deg)}}
+.world.opening .map{animation:world-open .9s cubic-bezier(.3,1.3,.5,1) both}
+.world.opening .ship-marker{animation:ship-sail-in 1.4s cubic-bezier(.3,.9,.4,1) both}
+.world.opening .world-head h3{animation:world-glow 1.6s ease-out}
+@keyframes world-open{from{transform:scale(.92);opacity:.2;box-shadow:inset 0 0 0 2px #7cc4ef55,0 0 0 0 #ffd45a00}60%{box-shadow:inset 0 0 0 2px #7cc4ef55,0 0 0 6px #ffd45a88}to{transform:none;opacity:1}}
+@keyframes ship-sail-in{from{transform:translateX(-220px) rotate(6deg);opacity:0}30%{opacity:1}to{transform:none}}
+@keyframes world-glow{0%,100%{text-shadow:0 2px 0 #3b2414}40%{text-shadow:0 2px 0 #3b2414,0 0 14px #ffd45a}}
+@media (prefers-reduced-motion:reduce){.ship-marker,.world.opening .map,.world.opening .ship-marker,.world.opening .world-head h3{animation:none;transition:none}}
 </style>
