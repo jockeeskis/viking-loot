@@ -1,6 +1,6 @@
 # Viking Loot 0.6 – Asgård, säsonger och en bättre start
 
-> **Status (2026-11-30):** Version 0.6.0 – fas 1–6 är klara. Fas 1: guidad första räd, förklarade förluster, Mindre rörelse och Spara batteri. Fas 2: gyllene skatten, Valhalls port och valkyrian i regelmotorn. Fas 3: Asgård (bana 49–60), bossen Loke, berättelsen och grafiken. Fas 4: segel, sköldar och samlaralbumet, samt drag som köas i förväg. Fas 5: veckans utmaning och fyra händelser. Efter testning: vägen framåt är en stor knapp överst på resultatrutan och "Spela igen" en liten under, så den inte trycks av misstag. Fas 6: version 0.6.0; testet på Android återstår.
+> **Status (2026-11-30):** Version 0.6.0 – fas 1–6 är klara. Fas 1: guidad första räd, förklarade förluster, Mindre rörelse och Spara batteri. Fas 2: gyllene skatten, Valhalls port och valkyrian i regelmotorn. Fas 3: Asgård (bana 49–60), bossen Loke, berättelsen och grafiken. Fas 4: segel, sköldar och samlaralbumet, samt drag som köas i förväg. Fas 5: veckans utmaning och fyra händelser. Efter testning: vägen framåt är en stor knapp överst på resultatrutan och "Spela igen" en liten under, så den inte trycks av misstag. Fas 6: version 0.6.0, testad på Android.
 
 ## Syfte
 
@@ -245,7 +245,7 @@ Alla nya fält är valfria. Ett regressionstest kontrollerar att banorna 1–48 
 3. Asgård (bana 49–60), Loke, berättelse och grafik
 4. Kosmetika och samlaralbum
 5. Veckans utmaning och händelser
-6. Avslut: 0.6.0 och test på Android (klar, Android-testet återstår)
+6. Avslut: 0.6.0 och test på Android (klar)
 
 ## 7. Acceptanskriterier
 
@@ -258,7 +258,7 @@ Alla nya fält är valfria. Ett regressionstest kontrollerar att banorna 1–48 
 - [x] Veckans utmaning är samma för samma vecka och går alltid att vinna (`events.test.ts`).
 - [x] Händelsernas datum fungerar, även över nyår, och belöningar delas bara ut en gång (`events.test.ts`, `cosmetics.test.ts`).
 - [x] Kosmetika och album sparas, och gamla sparningar migreras (`cosmetics.test.ts`, `events.test.ts`).
-- [ ] Testat på Android.
+- [x] Testat på Android.
 
 ## 8. Utanför scope för 0.6
 
