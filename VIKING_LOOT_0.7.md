@@ -1,0 +1,120 @@
+# Viking Loot 0.7 – Niflheim, dagliga uppdrag och mer liv i ljud och bild
+
+> **Status (2026-11-30):** Planerad. Användaren startar varje fas själv, och fas 1 är nästa.
+
+## Syfte
+
+0.6 gav spelet en bättre start, Asgård med Loke, kosmetika, veckans utmaning och händelser under året. 0.7 ska göra spelet **större, roligare att återvända till varje dag och mer levande**:
+
+- en sjätte värld, *Niflheim* (bana 61–72), med tre nya mekaniker och en sjätte boss, Hel,
+- dagliga uppdrag som ger runor till Skattkistan,
+- musik per värld, nya ljud och mer firande,
+- rättningar utifrån testarnas feedback.
+
+Samma gränser som tidigare gäller: ingen server, inga konton, inga köp i appen, och allt fungerar offline.
+
+Grundprinciperna gäller fortfarande:
+- Regelmotorn är ren, testad och skickar ut händelser.
+- Varje bana kontrolleras av lösaren.
+- Scenen spelar bara upp regelmotorns händelser.
+
+Varje fas avslutas med `npm test`, `npm run check-levels`, `npm run build`, kontroll i Chrome och sedan commit + push.
+
+## 1. Finputs och testarnas feedback
+
+- **Resultatrutan i slutet av en värld:**
+  - I dag är både "Möt {boss}" och "Nästa bana" stora knappar.
+  - "Nästa bana", som tar en till nästa värld, blir den enda stora knappen.
+  - "Möt {boss}" får en egen tydlig stil: guld med bossens ikon.
+- **Mer firande vid vinst:**
+  - ett myntregn och fler stjärnor
+  - En klarad värld får en egen ruta, "Världen erövrad".
+- **Mjukare övergångar:**
+  - mellan banor
+  - När en ny värld låses upp på kartan glider skeppet dit.
+- Mindre rörelse och Spara batteri gäller allt nytt.
+
+## 2. Ljud
+
+- **Musik per värld.** Den syntetiseras fortfarande i `sfx.ts`, utan ljudfiler.
+  - Det blir ett eget tema för var och en av de sex världarna, plus ett bosstema och ett händelsetema.
+  - Musiken byter tema med en mjuk övergång.
+  - Melodierna läggs som data (`THEMES`). Dagens slinga blir Kustens tema.
+- **Nya ljudeffekter:**
+  - för mekaniker som saknar eget ljud: is, tidvatten, bur, korp, guld, port och valkyria
+  - för en vunnen värld
+
+## 3. Niflheims mekaniker (förslag, slås fast i fasen)
+
+Alla nya fält är valfria. Ett regressionstest kontrollerar att banorna 1–60, bossarna och händelserna ger samma siffror från lösaren som i 0.6.
+
+| Mekanik | I `stacks()` | Regel |
+|---|---|---|
+| **Irrbloss** | `r/b` | Skatten byter mellan två färger efter varje drag. Pusslet blir att välja rätt tidpunkt. |
+| **Kedjan** | `-r` | Skatten är kedjad till toppen av högen bredvid. Den kan bara plundras när båda kan tas i samma drag, och det kostar två bärplatser. |
+| **Draugen** | `DRAUG` i kön | En odöd viking som inte tar någon skatt. Han lägger tillbaka den senast plundrade skatten överst i sin hög. |
+
+Varje mekanik får:
+- regler och händelser i regelmotorn
+- kontroll av banan i `validateLevelGraph`
+- stöd i lösaren och generatorn
+- ett introkort och förklaringar på svenska och engelska
+- tester i `niflheim.test.ts`
+
+## 4. Niflheim (bana 61–72) och bossen Hel
+
+- **Ön:** dimmig, frostblå och benvit, renderad i Blender. Världen får ett sjätte skepp och grafik för de tre mekanikerna.
+
+| Banor | Innehåll |
+|---|---|
+| 61–62 | irrbloss |
+| 63–64 | kedjan |
+| 65–66 | draugen |
+| 67–71 | blandningar med äldre mekaniker |
+| 72 | finalen |
+
+- **Bossen Hel**, Lokes dotter, med figur, porträtt, mätare och berättelsekort.
+- **Prestationer:** till exempel "Helfärd" (besegra Hel) och tre stjärnor på hela Niflheim.
+- **Genererade lägen:** nivå 5 med Niflheims mekaniker när Asgård är klarad.
+
+## 5. Dagliga uppdrag och Skattkistan
+
+- **Tre uppdrag per dag.** Alla får samma uppdrag samma dag: de seedas på datumet, som Dagens räd, och styrs av telefonens datum. Exempel:
+  - "Vinn 3 banor"
+  - "Vinn en bana utan att vänta"
+  - "Låt Sigrid spana"
+  - "Ta 5 guld"
+- **Uppföljning:** uppdragen räknas från räder som redan rapporteras (`RaidResult` i `achievements.ts`) och från motorns händelser.
+- **Runor och Skattkistan:**
+  - Varje klarat uppdrag ger en **runa**.
+  - Tio runor öppnar **Skattkistan**, som ger nästa föremål i en egen pool (via `grant()`).
+  - Poolen innehåller nya segel, sköldar och reliker.
+  - Det finns ingen butik och ingen valuta att spendera.
+- **Kartan:** ett uppdragskort bredvid Dagens räd.
+- **Fler prestationer:** till exempel uppdrag 7 dagar i rad och 100 runor.
+
+## 6. Faser
+
+1. Finputs och testarnas feedback
+2. Ljud: musik per värld och nya effekter
+3. Regelmotorn för Niflheims mekaniker
+4. Niflheim (bana 61–72), Hel, berättelse och grafik
+5. Dagliga uppdrag och Skattkistan
+6. Avslut: 0.7.0 och test på Android
+
+## 7. Acceptanskriterier
+
+- [ ] Banorna 1–60, bossarna och händelserna har samma siffror från lösaren som i 0.6.
+- [ ] Varje ny mekanik har tester och en introbana som inte går att förlora.
+- [ ] Alla 72 banor och de sex bossarna är vinnbara, och `par` stämmer med lösaren.
+- [ ] Uppdragen är desamma under samma dag, och belöningar delas bara ut en gång.
+- [ ] Gamla sparningar laddas och migreras.
+- [ ] Musiken går att stänga av, och Mindre rörelse och Spara batteri respekteras.
+- [ ] Testat på Android.
+
+## 8. Utanför scope för 0.7
+
+- baneditor och delning av egna öar (senare version)
+- server, konton och topplistor
+- köp i appen
+- flerspelarläge
