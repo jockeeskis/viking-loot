@@ -124,3 +124,9 @@ button:disabled{cursor:not-allowed;opacity:.4}
 .isles button.on{outline:2px solid #ffd45a}
 .isles button.finale{background:#6b3a22}
 .isles button.finale.won{background:#8a6a1a}
+/* Result buttons: the way forward big on top, playing again small below */
+.result-actions{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:8px}
+.result-actions button{margin:0}
+.result-actions .go{min-width:220px;padding:13px 20px;font-size:19px}
+.result-secondary{display:flex;justify-content:center;gap:8px;margin-top:8px}
+.result-secondary button.soft{padding:7px 14px;font-size:14px}

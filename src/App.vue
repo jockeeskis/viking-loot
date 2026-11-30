@@ -438,6 +438,10 @@ const nextIsland = computed(() => {
   }
   return null
 })
+/** Whether the result has a way forward; then "play again" is shown small, below it. */
+const hasForward = computed(() => !!nextBoss.value || mode.value === 'boss'
+  || (mode.value === 'campaign' && current.value < levels.length - 1)
+  || ((mode.value === 'weekly' || mode.value === 'event') && nextIsland.value !== null))
 function goNextIsland() {
   if (nextIsland.value === null) return
   if (mode.value === 'weekly') void openWeekly(nextIsland.value)
@@ -759,12 +763,18 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
           </p>
           <p v-else>{{ lossText }}<template v-if="wrongText"><br /><small class="wrong">{{ wrongText }}</small></template></p>
           <button v-if="lost && !wrong" class="soft" @click="whereWrong">{{ t('fatal.button') }}</button>
-          <button v-if="won && nextBoss" @click="openBoss(nextBoss.world)">{{ t('result.boss', { name: bName(nextBoss.world) }) }}</button>
-          <button v-if="won && mode === 'campaign' && current < levels.length - 1" @click="next">{{ t('result.next') }}</button>
-          <button v-if="won && mode === 'boss'" @click="toMap">{{ t('result.map') }}</button>
-          <button v-if="won && (mode === 'weekly' || mode === 'event') && nextIsland !== null" @click="goNextIsland">{{ t('result.nextIsland') }}</button>
-          <button v-if="lost && info.canUndo" @click="undo">{{ t('actions.undo') }}</button>
-          <button @click="restart">{{ won ? t('result.again') : t('result.retry') }}</button>
+          <!-- The way forward is big and on top; playing again is small below, so it is not hit by mistake -->
+          <div class="result-actions">
+            <button v-if="won && nextBoss" class="go" @click="openBoss(nextBoss.world)">{{ t('result.boss', { name: bName(nextBoss.world) }) }}</button>
+            <button v-if="won && mode === 'campaign' && current < levels.length - 1" class="go" @click="next">{{ t('result.next') }}</button>
+            <button v-if="won && mode === 'boss'" class="go" @click="toMap">{{ t('result.map') }}</button>
+            <button v-if="won && (mode === 'weekly' || mode === 'event') && nextIsland !== null" class="go" @click="goNextIsland">{{ t('result.nextIsland') }}</button>
+            <button v-if="lost" class="go" @click="restart">{{ t('result.retry') }}</button>
+            <div class="result-secondary">
+              <button v-if="lost && info.canUndo" class="soft" @click="undo">{{ t('actions.undo') }}</button>
+              <button v-if="won" :class="{ soft: hasForward }" @click="restart">{{ t('result.again') }}</button>
+            </div>
+          </div>
         </div>
       </div>
       <div v-if="intro && !generating && !story" class="overlay">
