@@ -1580,6 +1580,7 @@ export class RaidScene extends Phaser.Scene {
       } else if (e.type === 'color') {
         view = { ...view, waiting: view.waiting.map(v => (v.id === e.vikingId ? { ...v, color: e.color } : v)) }
         this.recolor(actor, e.color)
+        sfx.shimmer()
         await this.delay(120)
       } else if (e.type === 'hit' || e.type === 'collect') {
         const target = this.lootSprites.get(e.lootId)!
@@ -1597,12 +1598,13 @@ export class RaidScene extends Phaser.Scene {
           const left = view.loot.find(l => l.id === e.lootId)!.hitsLeft - 1
           setLoot(e.lootId, { hitsLeft: left })
           this.markOpened(target)
+          sfx.thud()
           floatText(this, target.x, target.y - 22, `${left} kvar`, target.getData('color'))
         } else {
           setLoot(e.lootId, { collected: true })
           this.lootSprites.delete(e.lootId)
           this.tweens.add({ targets: target, scale: 0, alpha: 0, y: target.y - 24, duration: 220, onComplete: () => target.destroy() })
-          sfx.coin()
+          if (target.getData('gold')) sfx.gold(); else sfx.coin()
           coinBurst(this, target.x, target.y - 4, target.getData('color'))
           floatText(this, target.x, target.y - 22, '+1', target.getData('color'))
           this.refreshLocks(view, true)

@@ -39,22 +39,92 @@ export function unlockAudio() {
 }
 
 // ---------------------------------------------------------------- music
-// A short, original shanty-like loop in D minor (32 quarter notes), lead + bass + a soft
-// offbeat shaker. Scheduled slightly ahead with WebAudio timing so it stays in time.
+// Short, original loops – one theme per world, one for bosses and one for the events (0.7).
+// Each is 32 quarter notes (8 bars) of lead + bass + a little percussion, synthesized with
+// WebAudio and scheduled slightly ahead so it stays in time. A new theme crossfades in.
 const MUSIC_KEY = 'viking-loot-music'
 let musicOn = (() => { try { return localStorage.getItem(MUSIC_KEY) !== '0' } catch { return true } })()
 let musicGain: GainNode | null = null
 let musicTimer: ReturnType<typeof setTimeout> | undefined
-let nextBeat = 0
-let step = 0
-const BEAT = 60 / 104
-// Notes as MIDI numbers, 0 = rest. One entry per quarter note, 8 bars.
-const MELODY = [
-  62, 0, 65, 69, /**/ 67, 65, 64, 62, /**/ 60, 0, 64, 67, /**/ 69, 67, 65, 64,
-  62, 0, 65, 69, /**/ 70, 69, 67, 65, /**/ 64, 67, 65, 64, /**/ 62, 0, 0, 0,
-]
-const BASS = [38, 43, 36, 45, 38, 46, 45, 38] // one root per bar: Dm Gm C A Dm Bb A Dm
 const hz = (m: number) => 440 * 2 ** ((m - 69) / 12)
+
+export type ThemeId = 'coast' | 'fjords' | 'ice' | 'muspelheim' | 'asgard' | 'niflheim' | 'boss' | 'event'
+type Perc = 'shaker' | 'drum' | 'bell' | 'timpani' | 'none'
+export type Theme = {
+  bpm: number
+  /** MIDI numbers, 0 = rest. One entry per quarter note, 8 bars. */
+  melody: number[]
+  /** One root per bar. */
+  bass: number[]
+  lead: OscillatorType
+  leadVol?: number
+  /** Lowpass on the lead (for the harsher waves). */
+  lowpass?: number
+  /** A second voice this many semitones under the lead. */
+  harmony?: number
+  /** Notes held longer – a slow, airy feel. */
+  legato?: boolean
+  perc: Perc
+}
+
+export const THEMES: Record<ThemeId, Theme> = {
+  // Kusten: the old shanty in D minor (Dm Gm C A Dm Bb A Dm)
+  coast: {
+    bpm: 104, lead: 'triangle', perc: 'shaker',
+    melody: [62, 0, 65, 69, 67, 65, 64, 62, 60, 0, 64, 67, 69, 67, 65, 64, 62, 0, 65, 69, 70, 69, 67, 65, 64, 67, 65, 64, 62, 0, 0, 0],
+    bass: [38, 43, 36, 45, 38, 46, 45, 38],
+  },
+  // Fjordarna: a calm flute over A minor (Am G F G Am F G Am)
+  fjords: {
+    bpm: 92, lead: 'sine', leadVol: 0.6, perc: 'shaker', legato: true,
+    melody: [69, 0, 72, 76, 74, 72, 71, 0, 67, 69, 71, 72, 71, 0, 69, 0, 69, 0, 72, 76, 79, 77, 76, 74, 72, 71, 69, 67, 69, 0, 0, 0],
+    bass: [45, 43, 41, 43, 45, 41, 43, 45],
+  },
+  // Isriket: high, bell-like notes in E minor (Em C D B Em C B Em)
+  ice: {
+    bpm: 84, lead: 'sine', leadVol: 0.45, perc: 'bell', legato: true,
+    melody: [76, 0, 79, 0, 83, 0, 81, 79, 78, 0, 74, 0, 76, 0, 0, 0, 76, 0, 79, 83, 84, 83, 81, 79, 78, 79, 81, 78, 76, 0, 0, 0],
+    bass: [40, 36, 38, 35, 40, 36, 35, 40],
+  },
+  // Muspelheim: a hammering D phrygian with drums (Dm Eb Dm Eb Gm Eb Dm Dm)
+  muspelheim: {
+    bpm: 116, lead: 'sawtooth', leadVol: 0.32, lowpass: 1300, perc: 'drum',
+    melody: [62, 62, 63, 62, 65, 63, 62, 0, 62, 62, 63, 65, 67, 65, 63, 0, 69, 69, 70, 69, 67, 65, 63, 65, 62, 63, 65, 63, 62, 0, 62, 0],
+    bass: [38, 39, 38, 39, 43, 39, 38, 38],
+  },
+  // Asgård: a bright, stately D major with a second voice and timpani (D G D A G D A D)
+  asgard: {
+    bpm: 96, lead: 'triangle', harmony: 5, perc: 'timpani',
+    melody: [74, 0, 78, 81, 79, 78, 76, 0, 74, 76, 78, 79, 81, 0, 0, 0, 83, 81, 79, 78, 76, 78, 79, 76, 74, 73, 76, 73, 74, 0, 0, 0],
+    bass: [38, 43, 38, 45, 43, 38, 45, 38],
+  },
+  // Niflheim (fas 4): slow and ghostly in B minor (Bm G Em F# Bm G F# Bm)
+  niflheim: {
+    bpm: 72, lead: 'sine', leadVol: 0.5, perc: 'none', legato: true, harmony: 12,
+    melody: [71, 0, 0, 74, 73, 0, 71, 0, 69, 0, 0, 71, 67, 0, 0, 0, 71, 0, 74, 78, 76, 0, 74, 73, 71, 0, 69, 73, 71, 0, 0, 0],
+    bass: [47, 43, 40, 42, 47, 43, 42, 47],
+  },
+  // Bosses: fast and driving in C minor (Cm Cm Fm G Ab Fm G Cm)
+  boss: {
+    bpm: 132, lead: 'square', leadVol: 0.28, lowpass: 1500, perc: 'drum',
+    melody: [72, 72, 75, 72, 79, 77, 75, 74, 72, 72, 75, 77, 79, 0, 79, 0, 80, 79, 77, 75, 74, 75, 77, 74, 72, 71, 72, 74, 72, 0, 72, 0],
+    bass: [36, 36, 41, 43, 44, 41, 43, 36],
+  },
+  // Events: a merry dance in G major (G C C G G C D G)
+  event: {
+    bpm: 112, lead: 'triangle', perc: 'shaker',
+    melody: [67, 71, 74, 71, 72, 76, 74, 0, 72, 74, 76, 72, 74, 0, 71, 0, 67, 71, 74, 71, 72, 76, 74, 72, 71, 69, 66, 69, 67, 0, 0, 0],
+    bass: [43, 48, 48, 43, 43, 48, 50, 43],
+  },
+}
+/** The theme of each world (Kusten … Niflheim). */
+export const WORLD_THEMES: ThemeId[] = ['coast', 'fjords', 'ice', 'muspelheim', 'asgard', 'niflheim']
+
+/** A theme being played; the old one keeps playing while it fades out. */
+type Player = { id: ThemeId; gain: GainNode; step: number; nextBeat: number; until?: number }
+let players: Player[] = []
+let wanted: ThemeId = 'coast'
+const FADE = 1.6
 
 export const isMusicOn = () => musicOn
 export function setMusicOn(on: boolean) {
@@ -62,8 +132,10 @@ export function setMusicOn(on: boolean) {
   try { localStorage.setItem(MUSIC_KEY, on ? '1' : '0') } catch { /* private mode */ }
   if (on) startMusic(); else stopMusic()
 }
+/** The theme that plays (or will play when the music starts). */
+export const musicTheme = () => wanted
 
-function voice(c: AudioContext, dest: AudioNode, freq: number, t: number, dur: number, type: OscillatorType, vol: number) {
+function voice(c: AudioContext, dest: AudioNode, freq: number, t: number, dur: number, type: OscillatorType, vol: number, lowpass?: number) {
   const o = c.createOscillator()
   const g = c.createGain()
   o.type = type
@@ -71,40 +143,107 @@ function voice(c: AudioContext, dest: AudioNode, freq: number, t: number, dur: n
   g.gain.setValueAtTime(0.0001, t)
   g.gain.exponentialRampToValueAtTime(vol, t + 0.02)
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
-  o.connect(g).connect(dest)
+  let node: AudioNode = o
+  if (lowpass) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lowpass; o.connect(f); node = f }
+  node.connect(g).connect(dest)
   o.start(t); o.stop(t + dur + 0.05)
 }
 
-function playStep(c: AudioContext, dest: AudioNode, i: number, t: number) {
-  const m = MELODY[i]
-  if (m) voice(c, dest, hz(m), t, BEAT * (MELODY[(i + 1) % MELODY.length] ? 0.9 : 1.8), 'triangle', 0.5)
-  if (i % 4 === 0 || i % 4 === 2) voice(c, dest, hz(BASS[Math.floor(i / 4)]), t, BEAT * 1.6, 'sine', 0.7)
-  // shaker on the offbeat
-  const len = Math.ceil(c.sampleRate * 0.05)
+function hiss(c: AudioContext, dest: AudioNode, t: number, dur: number, freq: number, vol: number) {
+  const len = Math.ceil(c.sampleRate * dur)
   const buf = c.createBuffer(1, len, c.sampleRate)
   const d = buf.getChannelData(0)
   for (let k = 0; k < len; k++) d[k] = (Math.random() * 2 - 1) * (1 - k / len)
   const src = c.createBufferSource()
   src.buffer = buf
   const hp = c.createBiquadFilter()
-  hp.type = 'highpass'; hp.frequency.value = 5000
+  hp.type = 'highpass'; hp.frequency.value = freq
   const g = c.createGain()
-  g.gain.value = 0.18
+  g.gain.value = vol
   src.connect(hp).connect(g).connect(dest)
-  src.start(t + BEAT / 2)
+  src.start(t)
+}
+
+/** A low thump: a sine that drops fast (drum) or slowly (timpani). */
+function thump(c: AudioContext, dest: AudioNode, t: number, from: number, to: number, dur: number, vol: number) {
+  const o = c.createOscillator()
+  const g = c.createGain()
+  o.frequency.setValueAtTime(from, t)
+  o.frequency.exponentialRampToValueAtTime(to, t + dur)
+  g.gain.setValueAtTime(vol, t)
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+  o.connect(g).connect(dest)
+  o.start(t); o.stop(t + dur + 0.05)
+}
+
+function playStep(c: AudioContext, dest: AudioNode, th: Theme, i: number, t: number) {
+  const beat = 60 / th.bpm
+  const m = th.melody[i]
+  if (m) {
+    const nextRest = !th.melody[(i + 1) % th.melody.length]
+    const dur = beat * (th.legato ? (nextRest ? 2.6 : 1.3) : nextRest ? 1.8 : 0.9)
+    const vol = th.leadVol ?? 0.5
+    voice(c, dest, hz(m), t, dur, th.lead, vol, th.lowpass)
+    if (th.harmony) voice(c, dest, hz(m - th.harmony), t, dur, th.lead, vol * 0.45, th.lowpass)
+  }
+  if (i % 4 === 0 || i % 4 === 2) voice(c, dest, hz(th.bass[Math.floor(i / 4)]), t, beat * (th.legato ? 2.2 : 1.6), 'sine', 0.7)
+  switch (th.perc) {
+    case 'shaker': hiss(c, dest, t + beat / 2, 0.05, 5000, 0.18); break
+    case 'drum':
+      if (i % 2 === 0) thump(c, dest, t, 130, 45, 0.22, 0.9)
+      hiss(c, dest, t + beat / 2, 0.04, 6000, 0.14)
+      break
+    case 'bell':
+      if (i % 8 === 4 && m) voice(c, dest, hz(m + 24), t + beat / 2, beat * 2, 'sine', 0.12)
+      break
+    case 'timpani': if (i % 8 === 0) thump(c, dest, t, 98, 70, 0.9, 0.8); break
+    case 'none': break
+  }
 }
 
 function schedule() {
   const c = ctx
   if (!c || !musicGain) return
-  // After the tab was asleep, skip ahead instead of playing a burst of late notes.
-  if (nextBeat < c.currentTime - 0.1) nextBeat = c.currentTime + 0.05
-  while (nextBeat < c.currentTime + 0.25) {
-    playStep(c, musicGain, step, nextBeat)
-    nextBeat += BEAT
-    step = (step + 1) % MELODY.length
+  for (const p of players) {
+    const th = THEMES[p.id]
+    // After the tab was asleep, skip ahead instead of playing a burst of late notes.
+    if (p.nextBeat < c.currentTime - 0.1) p.nextBeat = c.currentTime + 0.05
+    while (p.nextBeat < c.currentTime + 0.25 && (p.until === undefined || p.nextBeat < p.until)) {
+      playStep(c, p.gain, th, p.step, p.nextBeat)
+      p.nextBeat += 60 / th.bpm
+      p.step = (p.step + 1) % th.melody.length
+    }
   }
+  // drop the themes that have faded out
+  const gone = players.filter(p => p.until !== undefined && p.until + 0.5 < c.currentTime)
+  gone.forEach(p => p.gain.disconnect())
+  players = players.filter(p => !gone.includes(p))
   musicTimer = setTimeout(schedule, 60)
+}
+
+function addPlayer(c: AudioContext, id: ThemeId, fadeIn: boolean) {
+  const gain = c.createGain()
+  gain.connect(musicGain!)
+  const now = c.currentTime
+  if (fadeIn) { gain.gain.setValueAtTime(0.0001, now); gain.gain.exponentialRampToValueAtTime(1, now + FADE) }
+  players.push({ id, gain, step: 0, nextBeat: now + (fadeIn ? 0.3 : 0.1) })
+}
+
+/** Change to a world's, the bosses' or the events' theme; the old one fades out over 1.6 s. */
+export function setMusicTheme(id: ThemeId) {
+  if (id === wanted) return
+  wanted = id
+  const c = ctx
+  if (!c || !musicGain || musicTimer === undefined) return // the music starts with this theme
+  const now = c.currentTime
+  for (const p of players) {
+    if (p.until !== undefined) continue
+    p.gain.gain.cancelScheduledValues(now)
+    p.gain.gain.setValueAtTime(Math.max(p.gain.gain.value, 0.0001), now)
+    p.gain.gain.exponentialRampToValueAtTime(0.0001, now + FADE)
+    p.until = now + FADE
+  }
+  addPlayer(c, id, true)
 }
 
 export function startMusic() {
@@ -117,7 +256,9 @@ export function startMusic() {
     musicGain.gain.value = 0.09
     musicGain.connect(master)
   }
-  nextBeat = c.currentTime + 0.1
+  players.forEach(p => p.gain.disconnect())
+  players = []
+  addPlayer(c, wanted, false)
   schedule()
 }
 
@@ -273,6 +414,35 @@ export const sfx = {
   /** Valhalla's gate opens: a bright chord (0.6). */
   gate() {
     ;[523, 784, 1047, 1319].forEach((f, i) => tone(f, 0.4, { type: 'sine', vol: 0.06, at: i * 0.06 }))
+  },
+  /** Asgård's gold is taken: a richer jingle of coins (0.7). */
+  gold() {
+    ;[1568, 1976, 2349, 2637].forEach((f, i) => tone(f, 0.16, { type: 'triangle', vol: 0.08, at: i * 0.045 }))
+    noise(0.12, 5200, 0.12, 0.02)
+  },
+  /** A house is broken open but still stands: a heavy wooden thud (0.7). */
+  thud() {
+    noise(0.14, 700, 0.55)
+    tone(110, 0.16, { type: 'sine', vol: 0.14, slide: 60 })
+  },
+  /** Ylva takes the colour of the first loot she touches: a rising shimmer (0.7). */
+  shimmer() {
+    ;[988, 1319, 1661, 1976].forEach((f, i) => tone(f, 0.2, { type: 'sine', vol: 0.05, at: i * 0.04 }))
+  },
+  /** Three stars: a bright little chime after the win jingle (0.7). */
+  perfect() {
+    ;[1568, 2093, 2637].forEach((f, i) => tone(f, 0.35, { type: 'sine', vol: 0.06, at: 0.15 + i * 0.12 }))
+  },
+  /** A world is conquered: a horn call and a big chord (0.7). */
+  conquer() {
+    tone(196, 0.5, { type: 'sawtooth', vol: 0.08, slide: 220, lowpass: 1000, attack: 0.06 })
+    tone(294, 0.5, { type: 'sawtooth', vol: 0.05, slide: 330, lowpass: 1200, attack: 0.06 })
+    ;[392, 494, 587, 784].forEach(f => tone(f, 1.1, { type: 'triangle', vol: 0.06, at: 0.45, attack: 0.03 }))
+  },
+  /** The ship sails into a newly opened world on the map: wind and a horn (0.7). */
+  sail() {
+    noise(0.8, 900, 0.18)
+    tone(220, 0.6, { type: 'sawtooth', vol: 0.05, slide: 247, lowpass: 900, attack: 0.1, at: 0.3 })
   },
   /** The scout looks over the island. */
   scout() {

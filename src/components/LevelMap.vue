@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // World map: each world is a winding path of islands with stars underneath.
 import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import { sfx } from '../game/sfx'
 
 type World = { name: string; first: number; last: number }
 type BossCard = { world: number; icon: string; name: string; stars: number; open: boolean; current: boolean }
@@ -62,6 +63,7 @@ onMounted(() => {
       if (e.isIntersecting && w >= 0 && w === pending.value) {
         pending.value = null
         opening.value = w
+        sfx.sail()
         clearTimeout(timer)
         timer = setTimeout(() => { opening.value = null }, 2200)
       }

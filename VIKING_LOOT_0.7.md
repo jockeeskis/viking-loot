@@ -1,6 +1,6 @@
 # Viking Loot 0.7 – Niflheim, dagliga uppdrag och mer liv i ljud och bild
 
-> **Status (2026-11-30):** Fas 1 är klar: finputs och testarnas feedback. Nästa: fas 2 (ljud). Användaren startar varje fas själv.
+> **Status (2026-11-30):** Fas 1–2 är klara: finputs och testarnas feedback, musik per värld och nya ljud. Nästa: fas 3 (regelmotorn för Niflheim). Användaren startar varje fas själv.
 
 ## Syfte
 
@@ -53,6 +53,30 @@ Varje fas avslutas med `npm test`, `npm run check-levels`, `npm run build`, kont
 - **Nya ljudeffekter:**
   - för mekaniker som saknar eget ljud: is, tidvatten, bur, korp, guld, port och valkyria
   - för en vunnen värld
+
+**Så blev det (fas 2):**
+
+- **Åtta teman** i `THEMES` (`sfx.ts`), alla egna slingor på 8 takter:
+  - Kusten: den gamla shantyn i d-moll
+  - Fjordarna: en lugn flöjt i a-moll
+  - Isriket: höga klockor i e-moll
+  - Muspelheim: d-frygiskt med trumma
+  - Asgård: D-dur med andrastämma och puka
+  - Niflheim: långsam h-moll, klar till fas 4
+  - Bossarna: snabb c-moll med trumma
+  - Händelserna: en glad dans i G-dur
+- **Musiken följer räden.** Den byter med en mjuk övergång på 1,6 sekunder när en bana öppnas (`setMusicTheme`). En kampanjbana får sin världs tema, en boss bosstemat och en händelse händelsetemat. Dagens räd, veckans utmaning och den oändliga räden får temat för världen man har nått.
+- **Nya ljud:**
+  - gyllene skatten (en rikare myntklang)
+  - ett hus som bryts upp (en tung duns)
+  - Ylva som tar färg (ett glittrande svep)
+  - tre stjärnor (en klockslinga)
+  - en erövrad värld (en hornstöt och ett stort ackord)
+  - skeppet som seglar in i en ny värld på kartan (vind och horn)
+
+  Is, tidvatten, bur, korp, port och valkyria hade redan egna ljud.
+- **Versionen under logotypen** läses nu från `package.json`. Den visade "0.5" sedan förra versionen.
+- **Test:** `music.test.ts` kontrollerar att varje tema är 8 takter med rimliga toner och tempo, och att varje värld har ett eget tema.
 
 ## 3. Niflheims mekaniker (förslag, slås fast i fasen)
 

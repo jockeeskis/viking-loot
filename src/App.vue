@@ -4,7 +4,8 @@ import Phaser from 'phaser'
 import { RaidScene, type RaidUpdate } from './game/RaidScene'
 import { levels, worlds, type Level } from './game/levels'
 import { WAITING_SLOTS } from './game/engine'
-import { isMuted, setMuted, unlockAudio, isMusicOn, setMusicOn } from './game/sfx'
+import { isMuted, setMuted, unlockAudio, isMusicOn, setMusicOn, setMusicTheme, WORLD_THEMES, sfx, type ThemeId } from './game/sfx'
+import pkg from '../package.json'
 import { loadProgress, saveProgress, recordWin, recordBossWin, bossUnlocked, seeStory, starsFor } from './game/progress'
 import { bosses, bossOf } from './game/bosses'
 import { STORY, storyCard, worldStory, bossStory, type StoryId } from './game/story'
@@ -138,6 +139,15 @@ const info = ref<RaidUpdate>({
 const won = computed(() => info.value.status === 'won' && !info.value.busy)
 const lost = computed(() => info.value.status === 'lost' && !info.value.busy)
 const lastStars = ref(0)
+/** The version the player sees under the logo (from package.json). */
+const appVersion = pkg.version
+/** 0.7: the music follows the raid – the world's theme, the bosses' or the events'. */
+const worldOf = (i: number) => Math.max(0, worlds.findIndex(w => i >= w.first && i <= w.last))
+function themeNow(): ThemeId {
+  if (mode.value === 'boss') return 'boss'
+  if (mode.value === 'event') return 'event'
+  return WORLD_THEMES[worldOf(mode.value === 'campaign' ? current.value : unlocked.value)] ?? 'coast'
+}
 /** 0.7: the world whose last level was just won for the first time ("Världen erövrad"). */
 const conquered = ref<number | null>(null)
 const dailyCounted = ref(true) // false when today's raid was already won before (replay)
@@ -226,6 +236,8 @@ function update(d: RaidUpdate) {
       }),
     }
     checkAchievements()
+    if (conquered.value !== null) sfx.conquer()
+    else if (lastStars.value === 3) sfx.perfect()
     for (const id of unlockedShips(progress.value)) {
       if (!shipsBefore.includes(id)) toast('⛵', t('toast.ship', { name: shipName(id) }), t('toast.shipText'))
     }
@@ -302,6 +314,7 @@ function show(level: Level, title: string, key: string) {
   const ev = mode.value === 'event' ? EVENTS.find(e => e.id === playingEvent.value.id) : null
   scene?.setEventLook(ev ? { decor: ev.decor, island: ev.island, mist: !!ev.mist } : null)
   scene?.play(level, title, mode.value === 'boss' ? bossOf(bossWorld.value)?.id : undefined)
+  setMusicTheme(themeNow())
   maybeIntro()
   maybeTutorial()
   document.querySelector('.game-wrap')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -683,6 +696,7 @@ const eventView = computed(() => {
 const onVisible = () => { if (!document.hidden) today.value = dateKey(new Date()) }
 
 onMounted(() => {
+  setMusicTheme(themeNow())
   window.addEventListener('pointerdown', unlockAudio, { once: true })
   document.addEventListener('visibilitychange', onVisible)
   scene = new RaidScene()
@@ -722,7 +736,7 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
       <button class="close" :aria-label="t('update.later')" @click="updateReady = false">✕</button>
     </div>
     <header>
-      <div class="logo"><h1>VIKING LOOT</h1><div class="eyebrow">The First Raid · 0.5</div></div>
+      <div class="logo"><h1>VIKING LOOT</h1><div class="eyebrow">The First Raid · {{ appVersion }}</div></div>
       <p>{{ t('header.text') }}</p>
     </header>
     <div class="stats">
