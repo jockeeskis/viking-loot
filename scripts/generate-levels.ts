@@ -48,7 +48,7 @@ const DEFAULT_TRIES = 20000
 const KEEP = 6 // candidates collected per spec
 const fmtQueue = (q: QueueEntry[]) => q.map(e =>
   typeof e === 'string' ? e[0].toUpperCase()
-    : e.kind === 'jarl' ? `jarl(${e.color[0].toUpperCase()})` : e.kind === 'wild' ? 'WILD' : e.kind === 'valkyrie' ? 'VALK' : 'SCOUT').join(', ')
+    : e.kind === 'jarl' ? `jarl(${e.color[0].toUpperCase()})` : e.kind === 'wild' ? 'WILD' : e.kind === 'valkyrie' ? 'VALK' : e.kind === 'draug' ? 'DRAUG' : 'SCOUT').join(', ')
 
 const args = process.argv.slice(2)
 const bosses = args.includes('--bosses')

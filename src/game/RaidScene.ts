@@ -1,5 +1,5 @@
 import Phaser from 'phaser'
-import { levels, worlds, startGame, type Level } from './levels'
+import { levels, worlds, startGame, type Level, type LevelLootPlaced } from './levels'
 import { mechanicsOf } from './intros'
 import {
   createGame, selectViking, isAvailable, gateLeft, carriesNothing, mainSeats, SELECTABLE, TIDE_EVERY,
@@ -56,6 +56,8 @@ const SHIP_SHIFT = 28 // the longship makes room for the colour ship
 const BOAT_SCALE = 0.48
 const SCOUT_COLOR = 0x3e7d6a
 const VALKYRIE_COLOR = 0x7fb6dc
+/** 0.7: the draug, a pale undead viking (his own art comes in phase 4). */
+const DRAUG_COLOR = 0x8a9a8c
 const TAP_SLOP = 24 // game pixels a finger may move and still count as a tap
 const boatSeatPos = (i: number, seats: number) => ({ x: BOAT.x + (i - (seats - 1) / 2) * 28, y: BOAT.y - 10 })
 const PREVIEW_MAX = 6
@@ -125,6 +127,7 @@ export class RaidScene extends Phaser.Scene {
   private warning?: Phaser.GameObjects.Text
   private title?: Phaser.GameObjects.Text
   private lootOffsetY = 0
+  private lootScale = 1
   private ready = false
   // The state before the latest move. Only one step can be undone; then a new move is needed first.
   private history: GameState[] = []
@@ -813,14 +816,27 @@ export class RaidScene extends Phaser.Scene {
       if (a !== b && a.at[0] === b.at[0]) minGap = Math.min(minGap, Math.abs(a.at[1] - b.at[1]) * ROW_H)
     }))
     const scale = Phaser.Math.Clamp(minGap / 60, 0.68, 1)
-    const keyLevel = placed.some(l => l.lockedBy?.length)
+    this.lootScale = scale
     // Back rows first so blockers stand in front of what they block.
-    ;[...placed].sort((a, b) => a.at[1] - b.at[1]).forEach((p, depth) => {
+    ;[...placed].sort((a, b) => a.at[1] - b.at[1]).forEach(p => {
       const item = this.state.loot.find(l => l.id === p.id)!
-      if (item.collected) return // already plundered (after undo)
+      if (!item.collected) this.placeLoot(p, item, this.state) // not already plundered (after undo)
+    })
+    this.state.tides.forEach((_, i) => { this.drawTideWater(i, scale); this.placeTidePile(this.state, i, false) })
+    this.refreshLocks(this.state, false)
+  }
+
+  /** Draw one item of the level as it is in `state` (0.7: also when the draug puts one back). */
+  private placeLoot(p: LevelLootPlaced, item: GameState['loot'][number], state: GameState) {
+    const placed = this.levelData.loot
+    const scale = this.lootScale
+    const keyLevel = placed.some(l => l.lockedBy?.length)
+    const depth = [...placed].sort((a, b) => a.at[1] - b.at[1]).indexOf(p)
+    {
       const { x, y } = this.lootPos(p.at)
       const kind = p.kind ?? this.kindOf(p.id)
-      const art = this.makeItemGraphic(p, item.hidden)
+      // A will-o'-wisp is drawn in the colour it has right now (0.7).
+      const art = this.makeItemGraphic(item.wisp ? { ...p, color: item.color ?? p.color } : p, item.hidden)
       if (p.cage && !item.hidden) this.addPrisoner(art, p.cage)
       const shadeG = this.add.graphics().setName('shade')
       // Sprites are darkened with a tint instead (see refreshLocks); the box is only for drawn art.
@@ -834,22 +850,21 @@ export class RaidScene extends Phaser.Scene {
       }
       const overlays: Phaser.GameObjects.GameObject[] = []
       // A chest whose keys are not all taken carries a big padlock.
-      if (item.lockedBy.some(k => !this.state.loot.find(l => l.id === k)?.collected)) overlays.push(this.makePadlock(this.keyColor(item.lockedBy)))
+      if (item.lockedBy.some(k => !state.loot.find(l => l.id === k)?.collected)) overlays.push(this.makePadlock(this.keyColor(item.lockedBy)))
       // Frozen loot sits in a block of ice with the number of moves until it thaws.
       if (item.frozenLeft > 0) overlays.push(this.makeIce(), this.makeIceCounter(item.frozenLeft))
       // A shut gate stands over its loot and counts the items of its colour taken so far.
-      if (item.gate && item.color && gateLeft(this.state, item) > 0) overlays.push(this.makeGate(item.color, item.gate - gateLeft(this.state, item), item.gate))
+      if (item.gate && item.color && gateLeft(state, item) > 0) overlays.push(this.makeGate(item.color, item.gate - gateLeft(state, item), item.gate))
       const c = this.add.container(x, y, [art, shadeG, lock, ...overlays]).setScale(scale).setDepth(2 + depth * 0.01)
-      c.setData('kind', kind).setData('color', p.color ?? (p.gold ? 'yellow' : undefined)).setData('stone', !!p.stone).setData('gold', !!p.gold)
+      c.setData('kind', kind).setData('color', item.color ?? p.color ?? (p.gold ? 'yellow' : undefined)).setData('stone', !!p.stone).setData('gold', !!p.gold)
       c.setSize(66, 62).setInteractive()
       c.on('pointerup', (ptr: Phaser.Input.Pointer) => {
         if (!ptr.wasCanceled && ptr.getDistance() < TAP_SLOP && ptr.getDuration() < 900) this.explainItem(p.id)
       })
       if (item.hitsLeft < (p.hits ?? 1)) this.markOpened(c)
       this.lootSprites.set(p.id, c)
-    })
-    this.state.tides.forEach((_, i) => { this.drawTideWater(i, scale); this.placeTidePile(this.state, i, false) })
-    this.refreshLocks(this.state, false)
+      return c
+    }
   }
 
   /** A strip of shallow water with waves under a tide pile, so it is clear which pile the tide moves. */
@@ -1055,7 +1070,7 @@ export class RaidScene extends Phaser.Scene {
   private makeCard(v: Viking, index: number): Sprite {
     const color = lookOf(v)
     const asset = assetFor(v)
-    const c = v.kind === 'scout' ? SCOUT_COLOR : v.kind === 'valkyrie' ? VALKYRIE_COLOR : v.kind === 'wild' && !v.color ? GOLD : COLORS[color]
+    const c = v.kind === 'scout' ? SCOUT_COLOR : v.kind === 'valkyrie' ? VALKYRIE_COLOR : v.kind === 'draug' ? DRAUG_COLOR : v.kind === 'wild' && !v.color ? GOLD : COLORS[color]
     const { w, h } = CARD
     const g = this.add.graphics()
     g.fillStyle(0x000000, 0.3); g.fillRoundedRect(-w / 2 + 2, -h / 2 + 5, w, h, 16)
@@ -1151,7 +1166,7 @@ export class RaidScene extends Phaser.Scene {
     rest.slice(0, PREVIEW_MAX).forEach((v, i) => {
       const x = QUEUE_PANEL.x + 24 + i * 29, y = PANEL_Y + 34
       g.fillStyle(0x2a190c); g.fillCircle(x, y, 13)
-      g.lineStyle(v.kind === 'jarl' ? 3.5 : 2.5, v.kind === 'scout' ? SCOUT_COLOR : v.kind === 'valkyrie' ? VALKYRIE_COLOR : v.color ? COLORS[v.color] : GOLD); g.strokeCircle(x, y, 13)
+      g.lineStyle(v.kind === 'jarl' ? 3.5 : 2.5, v.kind === 'scout' ? SCOUT_COLOR : v.kind === 'valkyrie' ? VALKYRIE_COLOR : v.kind === 'draug' ? DRAUG_COLOR : v.color ? COLORS[v.color] : GOLD); g.strokeCircle(x, y, 13)
       const asset = assetFor(v)
       if (asset && this.textures.exists(portraitKey(asset))) {
         const head = this.add.image(x, y + 1, portraitKey(asset)).setDepth(6)
@@ -1248,7 +1263,7 @@ export class RaidScene extends Phaser.Scene {
       const chip = this.add.container(x, Y)
       const g = this.add.graphics()
       g.fillStyle(0x3b2414); g.fillCircle(0, 0, R)
-      g.lineStyle(2.5, v.kind === 'scout' ? SCOUT_COLOR : v.kind === 'valkyrie' ? VALKYRIE_COLOR : v.color ? COLORS[v.color] : GOLD)
+      g.lineStyle(2.5, v.kind === 'scout' ? SCOUT_COLOR : v.kind === 'valkyrie' ? VALKYRIE_COLOR : v.kind === 'draug' ? DRAUG_COLOR : v.color ? COLORS[v.color] : GOLD)
       g.strokeCircle(0, 0, R)
       chip.add(g)
       const asset = assetFor(v)
@@ -1454,6 +1469,22 @@ export class RaidScene extends Phaser.Scene {
         continue
       }
 
+      // 0.7: a will-o'-wisp changes colour. (Its own art and glow come in phase 4.)
+      if (e.type === 'flicker') {
+        setLoot(e.lootId, { color: e.color })
+        const target = this.lootSprites.get(e.lootId)
+        if (target) {
+          target.setData('color', e.color)
+          ;(target.getByName('art') as Sprite | null)?.destroy()
+          target.addAt(this.artFor(target), 0)
+          sfx.shimmer()
+          this.tweens.add({ targets: target, scale: { from: target.scale * 0.85, to: target.scale }, duration: 220, ease: 'Back.easeOut' })
+        }
+        this.refreshLocks(view, false)
+        continue
+      }
+      if (e.type === 'chain') continue // the two collect events that follow do the work
+
       // 0.5 board events: powder kegs, the tide, cages and the raven.
       if (e.type === 'explode') {
         const at = this.levelData.loot.find(l => l.id === e.lootId)?.at
@@ -1546,7 +1577,7 @@ export class RaidScene extends Phaser.Scene {
       // Does the same viking keep raiding after this event (looking past board-only events)?
       const nextOwn = events.slice(i + 1).find(n => 'vikingId' in n)
       const continues = !!nextOwn && nextOwn.vikingId === e.vikingId &&
-        (nextOwn.type === 'collect' || nextOwn.type === 'hit' || nextOwn.type === 'return' || nextOwn.type === 'color')
+        (nextOwn.type === 'collect' || nextOwn.type === 'hit' || nextOwn.type === 'return' || nextOwn.type === 'color' || nextOwn.type === 'chain')
 
       if (e.type === 'dispatch') {
         let dripped = false
@@ -1571,6 +1602,26 @@ export class RaidScene extends Phaser.Scene {
       const actor = this.actors.get(e.vikingId)
       if (!actor) continue
 
+      if (e.type === 'draug') {
+        // The draug walks onto the island and the last plundered item is back. (His own look comes in phase 4.)
+        await this.runTo(actor, 180, ISLAND_CY + 40)
+        sfx.thud()
+        for (const id of e.lootIds) {
+          setLoot(id, { collected: false, hitsLeft: 1 })
+          const p = this.levelData.loot.find(l => l.id === id)!
+          const item = view.loot.find(l => l.id === id)!
+          if (item.tidePile >= 0) view = { ...view, tides: view.tides.map((pile, i) => (i === item.tidePile ? [...pile, id] : pile)) }
+          this.lootSprites.get(id)?.destroy()
+          const c = this.placeLoot(p, item, view)
+          dustPuff(this, c.x, c.y + 10)
+          this.tweens.add({ targets: c, scale: { from: c.scale * 0.4, to: c.scale }, duration: 320, ease: 'Back.easeOut' })
+          if (item.tidePile >= 0) this.placeTidePile(view, item.tidePile, true)
+        }
+        this.refreshLocks(view, true)
+        this.updateGates(view)
+        await this.delay(240)
+        continue
+      }
       if (e.type === 'scout') {
         await this.runTo(actor, 180, ISLAND_CY + 40)
         sfx.scout()

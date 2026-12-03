@@ -1,11 +1,11 @@
 // Explanations for the player (0.6): why a raid was lost, where it went wrong, why an item
 // cannot be taken and which vikings would find nothing. Pure functions that return text keys
 // and parameters, so they can be tested without Phaser or a language.
-import { selectViking, isAvailable, gateLeft, carriesNothing, type GameState, type LootColor, type Viking } from './engine.ts'
+import { selectViking, isAvailable, isAvailableAlone, gateLeft, carriesNothing, type GameState, type LootColor, type Viking } from './engine.ts'
 import { winnable } from './solver.ts'
 
 export type Text = { key: string; params?: Record<string, string | number>; colors?: LootColor[]; who?: Who }
-/** A viking described for a sentence: its kind and colour (null for Ylva without a colour, Sigrid and the valkyrie). */
+/** A viking described for a sentence: its kind and colour (null for Ylva without a colour, Sigrid, the valkyrie and the draug). */
 export type Who = { kind: Viking['kind']; color: LootColor | null }
 
 const COLOR_ORDER: LootColor[] = ['red', 'blue', 'yellow']
@@ -41,8 +41,12 @@ export function blockReason(s: GameState, id: string): Text | null {
   if (item.frozenLeft > 0) return { key: 'block.ice', params: { n: item.frozenLeft } }
   if (isAvailable(s, item)) {
     if (item.gold) return { key: 'block.gold' }
+    // 0.7: a chained pair needs one viking with two free slots; a will-o'-wisp says what it turns into.
+    if (item.chain && item.color) return { key: 'block.chain', who: { kind: 'normal', color: item.color } }
+    if (item.wisp && item.color) return { key: 'block.wisp', who: { kind: 'normal', color: item.color }, colors: [item.wisp] }
     return item.color ? { key: 'block.free', who: { kind: 'normal', color: item.color } } : null
   }
+  if (item.chain && isAvailableAlone(s, item)) return { key: 'block.chainPartner' }
   if (item.tidePile >= 0) {
     const pile = s.tides[item.tidePile]
     if (pile[pile.length - 1] !== item.id) return { key: 'block.tide' }

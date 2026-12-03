@@ -28,10 +28,18 @@
 // - Valhalla's gate: `gate: N` keeps an item shut until N other items of its colour have been taken
 // - the valkyrie: a queue entry that carries nothing; she lifts the longest-waiting viking off the main
 //   ship and puts it last in the queue with its load
+//
+// 0.7 additions, Niflheim (also optional, so earlier levels behave exactly as before):
+// - the will-o'-wisp: loot with `wisp: <colour>` switches between its colour and that one at the end
+//   of every move, so the viking sent sees the colour shown before the move
+// - the chain: two items with `chain` pointing at each other are only taken together, by one viking with
+//   two free carry slots; both must be reachable at the same time
+// - the draug: a queue entry that carries nothing; he puts the most recently plundered item (both items
+//   of a chain) back where it was
 
 export type LootColor = 'red' | 'blue' | 'yellow'
 export type ItemKind = 'loot' | 'stone'
-export type VikingKind = 'normal' | 'jarl' | 'wild' | 'scout' | 'valkyrie'
+export type VikingKind = 'normal' | 'jarl' | 'wild' | 'scout' | 'valkyrie' | 'draug'
 
 export type LootItem = {
   id: string
@@ -51,6 +59,8 @@ export type LootItem = {
   tidePile: number // index in GameState.tides, -1 when not in a tide pile
   gold: boolean // gold: no colour, any viking may take it
   gate: number // Valhalla's gate: other items of this colour to take before it opens (0 = no gate)
+  wisp: LootColor | null // a will-o'-wisp: the other colour it switches to after every move
+  chain: string | null // the item this one is chained to (taken together)
 }
 
 export type Viking = {
@@ -86,6 +96,9 @@ export type GameEvent =
   | { type: 'free'; lootId: string; vikingId: string } // a prisoner left its cage and joined the front of the queue
   | { type: 'raven'; vikingId: string } // the raven carried off a waiting viking
   | { type: 'valkyrie'; vikingId: string; carriedId: string | null } // the valkyrie put a waiting viking last in the queue
+  | { type: 'flicker'; lootId: string; color: LootColor } // a will-o'-wisp changed colour at the end of the move
+  | { type: 'chain'; vikingId: string; lootId: string; partnerId: string } // a chained pair is taken (two collect events follow)
+  | { type: 'draug'; vikingId: string; lootIds: string[] } // the draug put these items back (empty: nothing taken yet)
 
 export type GameState = {
   loot: LootItem[]
@@ -99,6 +112,7 @@ export type GameState = {
   events: GameEvent[] // what happened during the most recent move
   tides: string[][] // tide piles: ids of the items still there, back→front
   raven: number // the raven comes every N-th move (0 = no raven)
+  taken: string[] // ids of taken items in the order they were taken (the draug puts back the last)
 }
 
 export const SELECTABLE = 3
@@ -126,10 +140,12 @@ export type LevelLoot = {
   tidePile?: number
   gold?: boolean
   gate?: number
+  wisp?: LootColor
+  chain?: string
 }
 /** Level-wide options (0.5). */
 export type GameOptions = { raven?: number }
-export type QueueEntry = LootColor | { kind: 'jarl'; color: LootColor } | { kind: 'wild' } | { kind: 'scout' } | { kind: 'valkyrie' }
+export type QueueEntry = LootColor | { kind: 'jarl'; color: LootColor } | { kind: 'wild' } | { kind: 'scout' } | { kind: 'valkyrie' } | { kind: 'draug' }
 export type ShipSpec = { slots: number; color?: LootColor }
 /** One ship with WAITING_SLOTS seats, as in every level before 0.4. */
 export const DEFAULT_SHIPS: ShipSpec[] = [{ slots: WAITING_SLOTS }]
@@ -140,10 +156,14 @@ export function makeViking(entry: QueueEntry, index: number): Viking {
   if (entry.kind === 'jarl') return { ...base, kind: 'jarl', color: entry.color, capacity: JARL_CAPACITY }
   if (entry.kind === 'scout') return { ...base, kind: 'scout', color: null, capacity: 0 }
   if (entry.kind === 'valkyrie') return { ...base, kind: 'valkyrie', color: null, capacity: 0 }
+  if (entry.kind === 'draug') return { ...base, kind: 'draug', color: null, capacity: 0 }
   return { ...base, kind: 'wild', color: null, capacity: CAPACITY }
 }
 
 export function createGame(loot: LevelLoot[], queue: QueueEntry[], ships: ShipSpec[] = DEFAULT_SHIPS, options: GameOptions = {}): GameState {
+  // A chain may be written on one item only; both ends know their partner.
+  const partner = new Map<string, string>()
+  for (const l of loot) if (l.chain) { partner.set(l.id, l.chain); partner.set(l.chain, l.id) }
   const items: LootItem[] = loot.map(l => ({
     id: l.id,
     kind: l.stone ? 'stone' : 'loot',
@@ -162,6 +182,8 @@ export function createGame(loot: LevelLoot[], queue: QueueEntry[], ships: ShipSp
     tidePile: l.tidePile ?? -1,
     gold: !!l.gold,
     gate: l.gate ?? 0,
+    wisp: l.wisp ?? null,
+    chain: partner.get(l.id) ?? null,
   }))
   // Tide piles keep the level order of their items (back→front).
   const tides: string[][] = []
@@ -178,6 +200,7 @@ export function createGame(loot: LevelLoot[], queue: QueueEntry[], ships: ShipSp
     events: [],
     tides: Array.from(tides, p => p ?? []),
     raven: options.raven ?? 0,
+    taken: [],
   }
   // Anything reachable from the start is visible from the start.
   const start = state
@@ -186,6 +209,15 @@ export function createGame(loot: LevelLoot[], queue: QueueEntry[], ships: ShipSp
 }
 
 export function isAvailable(state: GameState, item: LootItem): boolean {
+  if (!isAvailableAlone(state, item)) return false
+  // A chained item can only be reached together with its partner.
+  if (!item.chain) return true
+  const other = state.loot.find(l => l.id === item.chain)
+  return !!other && isAvailableAlone(state, other)
+}
+
+/** Whether an item could be reached if it were not chained to anything (0.7). */
+export function isAvailableAlone(state: GameState, item: LootItem): boolean {
   if (item.collected || item.frozenLeft > 0) return false
   // In a tide pile only the current front item can be reached.
   if (item.tidePile >= 0) {
@@ -203,8 +235,8 @@ export function gateLeft(state: GameState, item: LootItem): number {
   return Math.max(0, item.gate - taken)
 }
 
-/** Vikings that carry nothing: Sigrid the scout and the valkyrie. */
-export const carriesNothing = (v: Pick<Viking, 'kind'>) => v.kind === 'scout' || v.kind === 'valkyrie'
+/** Vikings that carry nothing: Sigrid the scout, the valkyrie and the draug. */
+export const carriesNothing = (v: Pick<Viking, 'kind'>) => v.kind === 'scout' || v.kind === 'valkyrie' || v.kind === 'draug'
 
 /** Loot (not stones) that a viking could take right now. */
 export function getAvailableLoot(state: GameState): LootItem[] {
@@ -215,8 +247,10 @@ export function getSelectableVikings(state: GameState): Viking[] {
   return state.status === 'playing' ? state.queue.slice(0, SELECTABLE) : []
 }
 
-const canTake = (v: Viking, l: LootItem) => !carriesNothing(v) && (l.gold || v.color === null || l.color === v.color)
 const isFull = (v: Viking) => v.collectedCount >= v.capacity
+/** Whether a viking may take an item: its colour (or gold), and two free carry slots for a chained pair. */
+const canTake = (v: Viking, l: LootItem) =>
+  !carriesNothing(v) && (l.gold || v.color === null || l.color === v.color) && (!l.chain || v.capacity - v.collectedCount >= 2)
 
 /** Reveal hidden items that just became reachable. */
 function revealReachable(state: GameState, events: GameEvent[]): GameState {
@@ -335,13 +369,25 @@ function collectInto(state: GameState, viking: Viking, fromWaiting: boolean, eve
       v = { ...v, color: item.color }
       events.push({ type: 'color', vikingId: v.id, color: item.color! })
     }
+    if (item.chain) {
+      // A chained pair: both items go to this viking, one carry slot each.
+      const partnerId = item.chain
+      events.push({ type: 'chain', vikingId: v.id, lootId: item.id, partnerId })
+      v = { ...v, collectedCount: v.collectedCount + 2 }
+      for (const id of [item.id, partnerId]) {
+        s = { ...s, loot: s.loot.map(l => (l.id === id ? { ...l, hitsLeft: 0, collected: true } : l)), taken: [...s.taken, id] }
+        events.push({ type: 'collect', vikingId: v.id, lootId: id, fromWaiting })
+        s = settleBoard(s, id, events)
+      }
+      continue
+    }
     v = { ...v, collectedCount: v.collectedCount + 1 }
     const hitsLeft = item.hitsLeft - 1
     if (hitsLeft > 0) {
       s = { ...s, loot: s.loot.map(l => (l.id === item.id ? { ...l, hitsLeft } : l)) }
       events.push({ type: 'hit', vikingId: v.id, lootId: item.id, fromWaiting })
     } else {
-      s = { ...s, loot: s.loot.map(l => (l.id === item.id ? { ...l, hitsLeft: 0, collected: true } : l)) }
+      s = { ...s, loot: s.loot.map(l => (l.id === item.id ? { ...l, hitsLeft: 0, collected: true } : l)), taken: [...s.taken, item.id] }
       events.push({ type: 'collect', vikingId: v.id, lootId: item.id, fromWaiting })
       s = settleBoard(s, item.id, events)
     }
@@ -366,6 +412,33 @@ function resolveWaiting(state: GameState, events: GameEvent[]): GameState {
     s = { ...s, waiting: stillWaiting }
   }
   return s
+}
+
+/**
+ * The end of a move (0.7): every will-o'-wisp still on the island switches colour, then the waiting
+ * vikings get a chance at the new colours. Only levels with wisps change here.
+ */
+function endMove(state: GameState, events: GameEvent[]): GameState {
+  if (!state.loot.some(l => l.wisp && !l.collected)) return state
+  const loot = state.loot.map(l => {
+    if (!l.wisp || l.collected) return l
+    events.push({ type: 'flicker', lootId: l.id, color: l.wisp })
+    return { ...l, color: l.wisp, wisp: l.color }
+  })
+  return resolveWaiting({ ...state, loot }, events)
+}
+
+/** The draug puts the most recently taken item back where it was – both items, if it was a chained pair. */
+function draugVisit(state: GameState, vikingId: string, events: GameEvent[]): GameState {
+  const lastId = state.taken[state.taken.length - 1]
+  const last = state.loot.find(l => l.id === lastId)
+  const back = !last ? [] : last.chain ? [last.chain, last.id] : [last.id]
+  events.push({ type: 'draug', vikingId, lootIds: back })
+  if (!back.length) return state
+  const loot = state.loot.map(l => (back.includes(l.id) ? { ...l, collected: false, hitsLeft: 1 } : l))
+  // A tide item goes back to the front of its pile.
+  const tides = state.tides.map((p, i) => [...p, ...back.filter(id => loot.find(l => l.id === id)!.tidePile === i)])
+  return { ...state, loot, tides, taken: state.taken.filter(id => !back.includes(id)) }
 }
 
 export function resolveWaitingVikings(state: GameState): GameState {
@@ -394,7 +467,17 @@ export function selectViking(state: GameState, vikingId: string): GameState {
     for (const l of s.loot) if (l.hidden) events.push({ type: 'reveal', lootId: l.id })
     s = { ...s, loot: s.loot.map(l => (l.hidden ? { ...l, hidden: false } : l)) }
     events.push({ type: 'return', vikingId, fromWaiting: false })
-    s = { ...resolveWaiting(s, events), events } // thawed items may be waiting for a seated viking
+    s = resolveWaiting(s, events) // thawed items may be waiting for a seated viking
+    s = { ...endMove(s, events), events }
+    return { ...s, ...statusFields(s) }
+  }
+
+  if (viking.kind === 'draug') {
+    // The draug carries nothing and takes no seat; he puts the last plundered item back.
+    s = draugVisit(s, vikingId, events)
+    events.push({ type: 'return', vikingId, fromWaiting: false })
+    s = resolveWaiting(s, events) // a waiting viking may take it again at once
+    s = { ...endMove(s, events), events }
     return { ...s, ...statusFields(s) }
   }
 
@@ -405,7 +488,8 @@ export function selectViking(state: GameState, vikingId: string): GameState {
     events.push({ type: 'valkyrie', vikingId, carriedId: lifted?.id ?? null })
     if (lifted) s = { ...s, waiting: s.waiting.filter(w => w !== lifted), queue: [...s.queue, { ...lifted, ship: 0 }] }
     events.push({ type: 'return', vikingId, fromWaiting: false })
-    s = { ...resolveWaiting(s, events), events } // thawed items may be waiting for a seated viking
+    s = resolveWaiting(s, events) // thawed items may be waiting for a seated viking
+    s = { ...endMove(s, events), events }
     return { ...s, ...statusFields(s) }
   }
 
@@ -438,7 +522,7 @@ export function selectViking(state: GameState, vikingId: string): GameState {
     }
   }
 
-  s = { ...s, events }
+  s = { ...endMove(s, events), events }
   return { ...s, ...statusFields(s) }
 }
 
@@ -510,6 +594,19 @@ export function validateLevelGraph(loot: LevelLoot[], ships: ShipSpec[] = DEFAUL
       if (l.hidden) throw new Error(`Gate ${l.id} shows its colour, so it cannot be hidden`)
       if (l.key || l.keg || l.cage || l.lockedBy?.length || l.tidePile !== undefined) throw new Error(`Gate ${l.id} must be plain loot outside the tide`)
     }
+    // 0.7: will-o'-wisps and chains are plain coloured loot, never hidden.
+    const plain = !l.stone && !l.gold && !l.key && !l.keg && !l.cage && !l.gate && !l.lockedBy?.length && (l.hits ?? 1) === 1 && !l.hidden && l.tidePile === undefined
+    if (l.wisp !== undefined) {
+      if (!['red', 'blue', 'yellow'].includes(l.wisp) || l.wisp === l.color) throw new Error(`Will-o'-wisp ${l.id} needs a second colour`)
+      if (!plain || l.chain) throw new Error(`Will-o'-wisp ${l.id} must be plain loot`)
+    }
+    if (l.chain !== undefined) {
+      const p = byId.get(l.chain)
+      if (!p || p.id === l.id) throw new Error(`${l.id} is chained to unknown ${l.chain}`)
+      if (p.chain !== undefined && p.chain !== l.id) throw new Error(`${p.id} is chained twice`)
+      if (loot.some(o => o.id !== l.id && o.chain === l.chain)) throw new Error(`${l.chain} is chained twice`)
+      if (!plain || p.stone || p.gold || p.color !== l.color) throw new Error(`Chained items ${l.id} and ${p.id} must be plain loot of one colour`)
+    }
     if (l.tidePile !== undefined) {
       if (!(Number.isInteger(l.tidePile) && l.tidePile >= 0)) throw new Error(`${l.id} has a bad tide pile`)
       if (l.stone || l.lockedBy?.length) throw new Error(`No stones or locked chests in a tide pile (${l.id})`)
@@ -520,13 +617,20 @@ export function validateLevelGraph(loot: LevelLoot[], ships: ShipSpec[] = DEFAUL
     throw new Error('The raven needs a whole number of moves ≥ 2')
   }
   // Blocking and locking together must not form a cycle (a key behind its own chest, …).
+  // A chained pair is taken at once, so it needs everything in front of either item (0.7).
+  const partnerOf = new Map<string, string>()
+  for (const l of loot) if (l.chain) { partnerOf.set(l.id, l.chain); partnerOf.set(l.chain, l.id) }
+  const depsOf = (l: LevelLoot) => [...(l.blockedBy ?? []), ...(l.lockedBy ?? [])]
   const state = new Map<string, 'visiting' | 'done'>()
   const visit = (id: string) => {
     if (state.get(id) === 'done') return
     if (state.get(id) === 'visiting') throw new Error(`Blocking cycle through ${id}`)
     state.set(id, 'visiting')
     const l = byId.get(id)!
-    for (const b of [...(l.blockedBy ?? []), ...(l.lockedBy ?? [])]) visit(b)
+    const p = partnerOf.get(id)
+    const deps = [...depsOf(l), ...(p ? depsOf(byId.get(p)!) : [])]
+    if (p && (deps.includes(p) || deps.includes(id))) throw new Error(`Chained ${id} lies behind its partner ${p}`)
+    for (const b of deps) visit(b)
     state.set(id, 'done')
   }
   loot.forEach(l => visit(l.id))
@@ -555,8 +659,12 @@ export function validateLevelGraph(loot: LevelLoot[], ships: ShipSpec[] = DEFAUL
     }
     for (const g of loot.filter(l => l.gate)) if (!reach.has(g.id)) throw new Error(`Gate ${g.id} can never open`)
   }
-  if (queue?.some(q => typeof q !== 'string' && q.kind === 'valkyrie') && queue.every(q => typeof q !== 'string' && (q.kind === 'valkyrie' || q.kind === 'scout'))) {
+  if (queue?.some(q => typeof q !== 'string' && q.kind === 'valkyrie') && queue.every(q => typeof q !== 'string' && (q.kind === 'valkyrie' || q.kind === 'scout' || q.kind === 'draug'))) {
     throw new Error('A valkyrie needs vikings to lift')
+  }
+  // 0.7: a cage the draug put back would free a second prisoner.
+  if (queue?.some(q => typeof q !== 'string' && q.kind === 'draug') && loot.some(l => l.cage)) {
+    throw new Error('The draug cannot be used with cages')
   }
   // Ships: the main ship comes first and has no colour; colour ships need a colour some viking can have.
   if (!ships.length || ships[0].color) throw new Error('The first ship must be the main ship (no colour)')

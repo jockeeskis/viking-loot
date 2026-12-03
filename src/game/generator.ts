@@ -5,7 +5,8 @@
 // Pile letters (see `stacks` in levels.ts): r b y loot, R B Y houses (two hits), s stone, ? hidden,
 // !r key, #r chest (locked by the keys of its colour), ~N ice (thaws when move N starts),
 // *r powder keg, &rb red cage with a blue prisoner, ≈ at the start of a pile: a tide pile,
-// $ gold, %3r a red item behind a gate that opens after three other reds.
+// $ gold, %3r a red item behind a gate that opens after three other reds,
+// r/b a will-o'-wisp (red, then blue after the next move), -r a chained item (pairs in reading order).
 import {
   createGame, selectViking, getSelectableVikings, validateLevelGraph,
   type LootColor, type QueueEntry, type ShipSpec,
@@ -35,6 +36,10 @@ export type Spec = {
   gold?: number // gold items: any viking may take them
   gates?: number // Valhalla's gates (each opens after 2–3 other items of its colour)
   valkyries?: number // valkyries in the queue
+  // 0.7 (Niflheim)
+  wisps?: number // will-o'-wisps
+  chains?: number // chained pairs (two items of one colour in different piles)
+  draugs?: number // draugar in the queue; each adds one spare viking
   // Bosses (0.5)
   mainSlots?: number // seats on the main ship (default 3)
   onlySpecial?: boolean // the queue holds only jarls and wild vikings (as many jarls as the colours allow)
@@ -126,6 +131,28 @@ export function candidate(spec: Spec, rand: () => number): Candidate | null {
     }
     if (gates > 0) return null
   }
+  // 0.7: will-o'-wisps and chains, plain loot outside the tide. Only drawn when asked for.
+  const wisp: (LootColor | null)[] = slots.map(() => null)
+  const chain = slots.map(() => false)
+  const plain = (i: number) => kind[i] === 'loot' && !tidal[slots[i].c] && !gate[i] && !wisp[i] && !chain[i]
+  if (spec.chains) {
+    const picked: number[] = []
+    for (const i of shuffle([...order], rand)) if (picked.length < 2 * spec.chains && plain(i)) { picked.push(i); chain[i] = true }
+    if (picked.length < 2 * spec.chains) return null
+    // Pairs form in reading order (pile by pile, back→front); each pair lies in two piles and has one colour.
+    picked.sort((a, b) => a - b)
+    for (let k = 0; k < picked.length; k += 2) {
+      if (slots[picked[k]].c === slots[picked[k + 1]].c) return null
+      color[picked[k + 1]] = color[picked[k]]
+    }
+  }
+  if (spec.wisps) {
+    let wisps = spec.wisps
+    for (const i of shuffle([...order], rand)) {
+      if (wisps > 0 && plain(i)) { const others = COLORS.filter(c => c !== color[i]); wisp[i] = others[Math.floor(rand() * 2)]; wisps-- }
+    }
+    if (wisps > 0) return null
+  }
   // 2. Colours, and how many hits each colour needs.
   const hits: Record<LootColor, number> = { red: 0, blue: 0, yellow: 0 }
   slots.forEach((_, i) => { if (kind[i] !== 'stone' && kind[i] !== 'gold') hits[color[i]] += kind[i] === 'house' ? 2 : 1 })
@@ -171,6 +198,8 @@ export function candidate(spec: Spec, rand: () => number): Candidate | null {
   for (let v = 0; v < (spec.valkyries ?? 0); v++) queue.push({ kind: 'valkyrie' })
   // With the raven, one spare viking makes up for the one it may carry off.
   if (spec.raven) queue.push(COLORS[Math.floor(rand() * 3)])
+  // 0.7: every draug brings a spare viking for the item he puts back.
+  for (let d = 0; d < (spec.draugs ?? 0); d++) queue.push({ kind: 'draug' }, COLORS[Math.floor(rand() * 3)])
   // 4. Ice: frozen items thaw somewhere in the first part of the raid, never after the last viking.
   const frozen = slots.map(() => 0)
   let ice = spec.ice ?? 0
@@ -183,9 +212,10 @@ export function candidate(spec: Spec, rand: () => number): Candidate | null {
   const columns = spec.heights.map((h, c) => (tidal[c] ? '≈' : '') + slots.map((s, i) => ({ s, i })).filter(o => o.s.c === c).map(({ s, i }) => {
     if (kind[i] === 'stone') return 's'
     const letter = kind[i] === 'gold' ? '$' : kind[i] === 'house' ? LETTER[color[i]].toUpperCase() : LETTER[color[i]]
-    const prefix = (spec.hidden && s.row < h - 1 && !gate[i] ? '?' : '') + (frozen[i] ? `~${frozen[i]}` : '') + (gate[i] ? `%${gate[i]}` : '') +
+    const prefix = (spec.hidden && s.row < h - 1 && !gate[i] && !wisp[i] && !chain[i] ? '?' : '') + (chain[i] ? '-' : '') + (frozen[i] ? `~${frozen[i]}` : '') + (gate[i] ? `%${gate[i]}` : '') +
       (kind[i] === 'key' ? '!' : kind[i] === 'chest' ? '#' : kind[i] === 'keg' ? '*' : '')
-    return kind[i] === 'cage' ? `${prefix}&${letter}${LETTER[prisonerOf[i]!]}` : prefix + letter
+    if (kind[i] === 'cage') return `${prefix}&${letter}${LETTER[prisonerOf[i]!]}`
+    return prefix + letter + (wisp[i] ? `/${LETTER[wisp[i]!]}` : '')
   }).join(''))
   // 6. A colour ship for one of the colours in the queue.
   let ships: ShipSpec[] | undefined
@@ -194,7 +224,15 @@ export function candidate(spec: Spec, rand: () => number): Candidate | null {
     const used = COLORS.filter(c => queue.some(q => q === c || (typeof q !== 'string' && q.kind === 'jarl' && q.color === c)))
     ships = [{ slots: main }, { slots: spec.colourShip, color: used[Math.floor(rand() * used.length)] }]
   } else if (main !== 3) ships = [{ slots: main }]
-  return { columns, queue: shuffle(queue, rand), ships, ...(spec.raven ? { raven: spec.raven } : {}) }
+  const mixed = shuffle(queue, rand)
+  // A draug among the first three could be sent before anything is taken, and then he does nothing.
+  for (let k = 0; k < Math.min(3, mixed.length); k++) {
+    const q = mixed[k]
+    if (typeof q === 'string' || q.kind !== 'draug' || mixed.length <= 3) continue
+    const to = 3 + Math.floor(rand() * (mixed.length - 3))
+    ;[mixed[k], mixed[to]] = [mixed[to], mixed[k]]
+  }
+  return { columns, queue: mixed, ships, ...(spec.raven ? { raven: spec.raven } : {}) }
 }
 
 /** Check a candidate against a spec with the solver. Returns the reason when it is rejected. */

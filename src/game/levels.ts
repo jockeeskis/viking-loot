@@ -35,14 +35,20 @@ export const WILD: QueueEntry = { kind: 'wild' }
 export const SCOUT: QueueEntry = { kind: 'scout' }
 /** 0.6: the valkyrie puts the longest-waiting viking on the main ship last in the queue. */
 export const VALK: QueueEntry = { kind: 'valkyrie' }
+/** 0.7: the draug puts the most recently plundered item back. */
+export const DRAUG: QueueEntry = { kind: 'draug' }
 
 const code: Record<string, LootColor> = { r: R, b: B, y: Y }
 
-type Token = { ch: string; hidden: boolean; frozen: number; key: boolean; chest: boolean; keg: boolean; cage: LootColor | null; gate: number }
-const fresh = (): Omit<Token, 'ch'> => ({ hidden: false, frozen: 0, key: false, chest: false, keg: false, cage: null, gate: 0 })
+type Token = {
+  ch: string; hidden: boolean; frozen: number; key: boolean; chest: boolean; keg: boolean; cage: LootColor | null; gate: number
+  chain: boolean; wisp: LootColor | null
+}
+const fresh = (): Omit<Token, 'ch'> => ({ hidden: false, frozen: 0, key: false, chest: false, keg: false, cage: null, gate: 0, chain: false, wisp: null })
 /**
  * Split a pile string into tokens. Prefixes (any order) apply to the next letter: `?` hidden, `~N` ice,
- * `!` key, `#` locked chest, `*` powder keg, `%N` gate. `&rb` is a red cage holding a blue prisoner.
+ * `!` key, `#` locked chest, `*` powder keg, `%N` gate, `-` chain. `&rb` is a red cage holding a blue prisoner,
+ * `r/b` a will-o'-wisp switching between red and blue.
  * A leading `≈` marks a tide pile (handled by `stacks`).
  */
 function tokens(col: string): Token[] {
@@ -54,6 +60,7 @@ function tokens(col: string): Token[] {
     else if (c === '!') t.key = true
     else if (c === '#') t.chest = true
     else if (c === '*') t.keg = true
+    else if (c === '-') t.chain = true
     else if (c === '&') {
       const [loot, prisoner] = [col[i + 1], col[i + 2]]
       if (!loot || !prisoner || !/[rby]/.test(loot) || !/[rby]/.test(prisoner)) throw new Error(`"&" needs a cage colour and a prisoner colour in "${col}"`)
@@ -70,6 +77,14 @@ function tokens(col: string): Token[] {
       if (c === '$' && (t.key || t.chest || t.keg || t.gate)) throw new Error(`Gold is plain loot ("${col}")`)
       if (c === 's' && t.gate) throw new Error(`A stone cannot have a gate ("${col}")`)
       if ((t.key || t.chest || t.keg) && c !== c.toLowerCase()) throw new Error(`Keys, chests and kegs are ordinary loot, not houses ("${col}")`)
+      if (t.chain && !/[rby]/.test(c)) throw new Error(`Only plain loot can be chained ("${col}")`)
+      if (col[i + 1] === '/') {
+        // 0.7: a will-o'-wisp, `r/b`.
+        const other = col[i + 2]
+        if (!/[rby]/.test(c) || !other || !/[rby]/.test(other) || other === c) throw new Error(`"/" needs two different loot colours in "${col}"`)
+        t.wisp = code[other]
+        i += 2
+      }
       out.push({ ch: c, ...t })
       t = fresh()
     }
@@ -90,6 +105,9 @@ function tokens(col: string): Token[] {
  * (no blocking inside it: the tide decides which item is in front).
  * 0.6: `$` gold (any viking may take it) · `%3r` a red item behind Valhalla's gate, which opens when
  * three other red items have been taken anywhere on the island.
+ * 0.7: `r/b` a will-o'-wisp, red now and blue after the next move, switching after every move ·
+ * `-r` a red item in a chain: chained items pair up in reading order (first with second, third with
+ * fourth, piles left to right and back→front) and are only taken together.
  * A stone crumbles when an item next to it (in a neighbouring pile, at about the same
  * depth) is plundered. What stands behind a stone also stays behind the item in front of
  * the stone, so a pile is always emptied front to back.
@@ -117,7 +135,11 @@ export function stacks(columns: string[]): LevelLootPlaced[] {
     }
     return out
   }
-  return piles.flatMap((pile, c) => pile.map(({ ch, hidden, frozen, key, chest, keg, cage, gate }, row) => {
+  // 0.7: chained items pair up in reading order.
+  const chained = piles.flatMap((p, c) => p.flatMap((t, row) => (t.chain ? [idOf(c, row)] : [])))
+  if (chained.length % 2) throw new Error(`Chained items come in pairs (${chained.length} found)`)
+  const partnerOf = (id: string) => { const k = chained.indexOf(id); return k < 0 ? undefined : chained[k ^ 1] }
+  return piles.flatMap((pile, c) => pile.map(({ ch, hidden, frozen, key, chest, keg, cage, gate, wisp }, row) => {
     const id = idOf(c, row)
     const at: [number, number] = [xOf(c), yOf(c, row)]
     // Blocked by everything in front up to and including the first non-stone item (not in a tide pile).
@@ -153,6 +175,9 @@ export function stacks(columns: string[]): LevelLootPlaced[] {
     if (key) l = { ...l, key: true, kind: 'key' }
     if (keg) l = { ...l, keg: true, blasts: blastOf(c, row), kind: 'keg' }
     if (cage) l = { ...l, cage, kind: 'cage' }
+    if (wisp) l = { ...l, wisp }
+    const partner = partnerOf(id)
+    if (partner) l = { ...l, chain: partner }
     if (tidal[c]) l = { ...l, tidePile: tideIndex(c) }
     if (chest) {
       const lockedBy = keysOf(color)

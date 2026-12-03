@@ -1,6 +1,6 @@
 # Viking Loot 0.7 – Niflheim, dagliga uppdrag och mer liv i ljud och bild
 
-> **Status (2026-11-30):** Fas 1–2 är klara: finputs och testarnas feedback, musik per värld och nya ljud. Nästa: fas 3 (regelmotorn för Niflheim). Användaren startar varje fas själv.
+> **Status (2026-12-03):** Fas 1–3 är klara: finputs och testarnas feedback, musik per värld och nya ljud, och regelmotorn för Niflheims tre mekaniker. Nästa: fas 4 (Niflheim, bana 61–72, och Hel). Användaren startar varje fas själv.
 
 ## Syfte
 
@@ -78,7 +78,7 @@ Varje fas avslutas med `npm test`, `npm run check-levels`, `npm run build`, kont
 - **Versionen under logotypen** läses nu från `package.json`. Den visade "0.5" sedan förra versionen.
 - **Test:** `music.test.ts` kontrollerar att varje tema är 8 takter med rimliga toner och tempo, och att varje värld har ett eget tema.
 
-## 3. Niflheims mekaniker (förslag, slås fast i fasen)
+## 3. Niflheims mekaniker
 
 Alla nya fält är valfria. Ett regressionstest kontrollerar att banorna 1–60, bossarna och händelserna ger samma siffror från lösaren som i 0.6.
 
@@ -94,6 +94,44 @@ Varje mekanik får:
 - stöd i lösaren och generatorn
 - ett introkort och förklaringar på svenska och engelska
 - tester i `niflheim.test.ts`
+
+**Så blev det (fas 3):**
+
+- **Irrbloss (`r/b`):**
+  - Skatten byter färg i **slutet** av varje drag, så den viking man skickar möter färgen som syns.
+  - Efter bytet får de väntande vikingarna en chans. En blå viking som sitter och väntar tar irrblosset så fort det blir blått.
+  - En tagen skatt behåller färgen den hade, och det gäller också för Valhalls port.
+  - Ylva tar den färg irrblosset har just då.
+  - Ny händelse: `flicker`.
+- **Kedjan (`-r`):**
+  - Kedjade skatter bildar par i läsordning: den första med den andra, den tredje med den fjärde.
+  - Ett par har samma färg och ligger i två olika högar.
+  - Paret tas alltid tillsammans av en viking med två lediga bärplatser, och båda skatterna måste gå att nå.
+  - Ny händelse: `chain`, följd av två `collect`.
+  - En viking med bara en ledig plats kan inte ta paret. Om ingen annan finns kvar att skicka är räden förlorad.
+  - Kontrollen av banan stoppar par där den ena skatten ligger bakom den andra, eller där paret låser sig via andra skatter.
+- **Draugen (`DRAUG`):**
+  - Bär ingenting och tar ingen plats på skeppet.
+  - Lägger tillbaka den senast plundrade skatten där den låg. Var det ett par i en kedja kommer båda tillbaka. En skatt i tidvattnet hamnar längst fram i sin hög.
+  - En väntande viking i rätt färg tar skatten igen direkt. Rätt tajmat kan draugen alltså frigöra en plats på skeppet.
+  - Skickas han innan något har tagits gör han ingenting.
+  - Kan inte kombineras med burar, eftersom en fånge annars skulle kunna befrias två gånger.
+  - Ny händelse: `draug`. Motorn sparar i vilken ordning skatterna tagits (`taken`).
+- **Lösaren:**
+  - Nyckeln tar med irrblossens färger och, så länge det finns draugar kvar i kön, de sista tagna skatterna.
+  - Ett test jämför lösarens siffror med en sökning utan minne.
+- **Inget gammalt ändras:**
+  - Banorna 1–60, alla fem bossarna och händelsernas finaler ger exakt samma siffror från lösaren som i 0.6.
+  - Dagens räd för nivå 0–4 blir samma bana som förut.
+- **Övrigt:**
+  - Generatorn har fälten `wisps`, `chains` och `draugs`. Varje draug kommer med en extra viking och läggs aldrig bland de tre första i kön.
+  - Nivå 5 i de genererade lägena gäller när Niflheim är klarat.
+  - Introkort och förklaringar finns på svenska och engelska.
+- **Scenen:** den spelar redan upp de nya händelserna utan fel.
+  - Irrblosset byter färg.
+  - Skatter som draugen lägger tillbaka dyker upp igen.
+  - Kontrollerat i Chrome på en testbana med alla tre mekanikerna.
+  - Riktig grafik för irrbloss, kedja och draug kommer i fas 4.
 
 ## 4. Niflheim (bana 61–72) och bossen Hel
 
@@ -138,7 +176,7 @@ Varje mekanik får:
 
 ## 7. Acceptanskriterier
 
-- [ ] Banorna 1–60, bossarna och händelserna har samma siffror från lösaren som i 0.6.
+- [x] Banorna 1–60, bossarna och händelserna har samma siffror från lösaren som i 0.6.
 - [ ] Varje ny mekanik har tester och en introbana som inte går att förlora.
 - [ ] Alla 72 banor och de sex bossarna är vinnbara, och `par` stämmer med lösaren.
 - [ ] Uppdragen är desamma under samma dag, och belöningar delas bara ut en gång.

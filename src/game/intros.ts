@@ -1,7 +1,7 @@
 // Short introductions shown the first time a level uses a new mechanic.
 import type { Level } from './levels.ts'
 
-export type Mechanic = 'house' | 'stone' | 'jarl' | 'wild' | 'hidden' | 'key' | 'ice' | 'ships' | 'scout' | 'keg' | 'tide' | 'cage' | 'raven' | 'gold' | 'gate' | 'valkyrie'
+export type Mechanic = 'house' | 'stone' | 'jarl' | 'wild' | 'hidden' | 'key' | 'ice' | 'ships' | 'scout' | 'keg' | 'tide' | 'cage' | 'raven' | 'gold' | 'gate' | 'valkyrie' | 'wisp' | 'chain' | 'draug'
 
 export const INTROS: Record<Mechanic, { icon: string; title: string; text: string }> = {
   house: { icon: '🏠', title: 'Nytt: Hus', text: 'Ett hus tål två hugg. Varje hugg kostar vikingen en bärplats – två vikingar i samma färg kan dela på det.' },
@@ -20,6 +20,9 @@ export const INTROS: Record<Mechanic, { icon: string; title: string; text: strin
   gold: { icon: '🪙', title: 'Nytt: Gyllene skatten', text: 'Guldet har ingen färg – vilken viking som helst kan ta det, och det kostar en bärplats. Välj vem som ska ta det.' },
   gate: { icon: '🚪', title: 'Nytt: Valhalls port', text: 'Porten öppnas först när tillräckligt många andra skatter i dess färg har plundrats, var som helst på ön. Siffran visar hur många som är kvar.' },
   valkyrie: { icon: '🪽', title: 'Nytt: Valkyrian', text: 'Valkyrian bär ingenting. Hon lyfter den viking som väntat längst på skeppet och ställer den sist i kön – med lasten kvar. Platsen blir fri, men vikingen kommer tillbaka.' },
+  wisp: { icon: '✨', title: 'Nytt: Irrbloss', text: 'Irrblosset byter mellan sina två färger efter varje drag. Skicka rätt viking medan det lyser i rätt färg.' },
+  chain: { icon: '🔗', title: 'Nytt: Kedjan', text: 'Två kedjade skatter tas alltid tillsammans, av samma viking. Båda måste gå att nå, och vikingen behöver två lediga bärplatser.' },
+  draug: { icon: '💀', title: 'Nytt: Draugen', text: 'Draugen är en odöd viking som inte bär något. När du skickar honom lägger han tillbaka den senast plundrade skatten på sin plats. Välj när han gör minst skada.' },
 }
 
 /** Mechanics used by a level, in the order they are introduced in Fjordarna. */
@@ -41,5 +44,8 @@ export function mechanicsOf(level: Level): Mechanic[] {
   if (level.loot.some(l => l.gold)) found.push('gold')
   if (level.loot.some(l => l.gate)) found.push('gate')
   if (level.queue.some(q => typeof q !== 'string' && q.kind === 'valkyrie')) found.push('valkyrie')
+  if (level.loot.some(l => l.wisp)) found.push('wisp')
+  if (level.loot.some(l => l.chain)) found.push('chain')
+  if (level.queue.some(q => typeof q !== 'string' && q.kind === 'draug')) found.push('draug')
   return found
 }

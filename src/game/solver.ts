@@ -23,7 +23,11 @@ function key(s: GameState): string {
   // relative to the tide, so it is part of the key.
   const waiting = s.waiting.map(v => `${v.id}:${v.color ?? '?'}:${v.collectedCount}:${v.ship}`).join(',')
   const tides = s.tides.length ? `|${s.tides.map(p => p.join('.')).join('/')}` : ''
-  return `${loot}|${queue}|${waiting}${tides}`
+  // 0.7: a will-o'-wisp's colour, and – while draugar are left – what they would put back.
+  const wisps = s.loot.some(l => l.wisp) ? `|${s.loot.map(l => (l.wisp && !l.collected ? l.color![0] : '')).join('')}` : ''
+  const draugs = s.queue.filter(v => v.kind === 'draug').length
+  const taken = draugs ? `|${s.taken.slice(-2 * draugs).join('.')}` : ''
+  return `${loot}|${queue}|${waiting}${tides}${wisps}${taken}`
 }
 
 function searcher() {

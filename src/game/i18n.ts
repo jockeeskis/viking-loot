@@ -53,6 +53,7 @@ export const SV: Dict = {
   'who.wild': 'Ylva',
   'who.scout': 'Sigrid',
   'who.valkyrie': 'valkyrian',
+  'who.draug': 'draugen',
   'fatal.button': '🔎 Var gick det fel?',
   'fatal.text': 'Räden gick att vinna fram till drag {n}. Där skickades {who} – efter det fanns ingen väg till seger.',
   'fatal.undo': 'Det var sista draget, så Ångra tar tillbaka just det.',
@@ -66,6 +67,9 @@ export const SV: Dict = {
   'block.gold': '🪙 Guld – vilken viking som helst kan ta det nu.',
   'block.gate.one': '🚪 Valhalls port – plundra 1 skatt till i samma färg först.',
   'block.gate.other': '🚪 Valhalls port – plundra {n} skatter till i samma färg först.',
+  'block.wisp': '✨ Irrbloss – kan tas nu av {who}. Efter nästa drag lyser det {colors}.',
+  'block.chain': '🔗 Kedjad – {who} med två lediga platser tar båda skatterna på en gång.',
+  'block.chainPartner': '🔗 Kedjad – skatten i andra änden av kedjan måste också gå att nå.',
   'settings.motion': '🌀 Mindre rörelse',
   'settings.motionNote': 'Inga skakningar, mindre konfetti och stillare skepp.',
   'settings.saver': '🔋 Spara batteri',
@@ -258,6 +262,7 @@ export const EN: Dict = {
   'who.wild': 'Ylva',
   'who.scout': 'Sigrid',
   'who.valkyrie': 'the valkyrie',
+  'who.draug': 'the draug',
   'fatal.button': '🔎 Where did it go wrong?',
   'fatal.text': 'The raid could still be won until move {n}. Then {who} was sent – after that no path led to victory.',
   'fatal.undo': 'That was the last move, so Undo takes back exactly that one.',
@@ -271,6 +276,9 @@ export const EN: Dict = {
   'block.gold': '🪙 Gold – any viking can take it now.',
   'block.gate.one': '🚪 Valhalla’s gate – plunder 1 more treasure of its colour first.',
   'block.gate.other': '🚪 Valhalla’s gate – plunder {n} more treasures of its colour first.',
+  'block.wisp': '✨ Will-o’-wisp – can be taken now by {who}. After the next move it glows {colors}.',
+  'block.chain': '🔗 Chained – {who} with two free slots takes both treasures at once.',
+  'block.chainPartner': '🔗 Chained – the treasure at the other end of the chain must be reachable too.',
   'settings.motion': '🌀 Reduce motion',
   'settings.motionNote': 'No shaking, less confetti and calmer ships.',
   'settings.saver': '🔋 Battery saver',
@@ -466,6 +474,12 @@ export const DATA_EN: Dict = {
   'intro.gate.text': 'The gate only opens when enough other treasures of its colour have been plundered, anywhere on the island. The number shows how many are left.',
   'intro.valkyrie.title': 'New: The valkyrie',
   'intro.valkyrie.text': 'The valkyrie carries nothing. She lifts the viking that has waited longest on the ship and puts it last in the queue – with its load. The seat is freed, but the viking comes back.',
+  'intro.wisp.title': 'New: Will-o’-wisps',
+  'intro.wisp.text': 'A will-o’-wisp switches between its two colours after every move. Send the right viking while it glows in the right colour.',
+  'intro.chain.title': 'New: The chain',
+  'intro.chain.text': 'Two chained treasures are always taken together, by the same viking. Both must be reachable, and the viking needs two free carry slots.',
+  'intro.draug.title': 'New: The draug',
+  'intro.draug.text': 'The draug is an undead viking who carries nothing. When you send him, he puts the most recently plundered treasure back in its place. Choose when he does the least harm.',
   'intro.cage.title': 'New: The prisoner in the cage',
   'intro.cage.text': 'Plunder the cage and the prisoner steps up to the front of the queue – an extra viking you can send at once.',
   'intro.raven.title': 'New: The raven',
@@ -650,6 +664,7 @@ export function whoText(w: Who): string {
   if (w.kind === 'wild' && !w.color) return t('who.wild')
   if (w.kind === 'scout') return t('who.scout')
   if (w.kind === 'valkyrie') return t('who.valkyrie')
+  if (w.kind === 'draug') return t('who.draug')
   return t(w.kind === 'jarl' ? 'who.jarl' : 'who.normal', { c: t(`colorA.${w.color}`) })
 }
 

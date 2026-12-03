@@ -6,16 +6,17 @@ import type { Level } from './levels.ts'
 /** Mechanics by world. Kusten has none; the generated raids only use worlds the player has completed. */
 const WORLD_MECHANICS: Mechanic[][] = [
   [], ['house', 'stone', 'jarl', 'wild', 'hidden'], ['key', 'ice', 'ships', 'scout'], ['keg', 'tide', 'cage', 'raven'],
-  ['gold', 'gate', 'valkyrie'],
+  ['gold', 'gate', 'valkyrie'], ['wisp', 'chain', 'draug'],
 ]
-export type Tier = 0 | 1 | 2 | 3 | 4
+export type Tier = 0 | 1 | 2 | 3 | 4 | 5
 
-/** 0 = only plain loot, 1 = + Fjordarna, 2 = + Isriket, 3 = + Muspelheim, 4 = + Asgård. `completed[w]` = world w's last level is won. */
+/** 0 = only plain loot, 1 = + Fjordarna, 2 = + Isriket, 3 = + Muspelheim, 4 = + Asgård, 5 = + Niflheim. `completed[w]` = world w's last level is won. */
 export function tierFor(completed: boolean[]): Tier {
   if (!completed[1]) return 0
   if (!completed[2]) return 1
   if (!completed[3]) return 2
-  return completed[4] ? 4 : 3
+  if (!completed[4]) return 3
+  return completed[5] ? 5 : 4
 }
 export const mechanicsForTier = (tier: Tier): Mechanic[] => WORLD_MECHANICS.slice(0, tier + 1).flat()
 
@@ -37,6 +38,9 @@ export function withMechanic(spec: Spec, m: Mechanic, rand: () => number): Spec 
     case 'gold': return { ...spec, gold: 1 + Math.floor(rand() * 2) }
     case 'gate': return { ...spec, gates: 1 }
     case 'valkyrie': return { ...spec, valkyries: 1 }
+    case 'wisp': return { ...spec, wisps: 1 + Math.floor(rand() * 2) }
+    case 'chain': return { ...spec, chains: 1 }
+    case 'draug': return { ...spec, draugs: 1 }
   }
 }
 
