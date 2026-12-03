@@ -175,7 +175,7 @@ export function stacks(columns: string[]): LevelLootPlaced[] {
     if (key) l = { ...l, key: true, kind: 'key' }
     if (keg) l = { ...l, keg: true, blasts: blastOf(c, row), kind: 'keg' }
     if (cage) l = { ...l, cage, kind: 'cage' }
-    if (wisp) l = { ...l, wisp }
+    if (wisp) l = { ...l, wisp, kind: 'wisp' }
     const partner = partnerOf(id)
     if (partner) l = { ...l, chain: partner }
     if (tidal[c]) l = { ...l, tidePile: tideIndex(c) }
@@ -641,6 +641,91 @@ export const levels: Level[] = [
     queue: [Y, VALK, B, R, Y, SCOUT, Y, B, B, R, WILD, Y],
     loot: stacks(['?b?y?b?br', '?y?r?b?$%2y', '?b?$?Y?y%3y', '?r?b?yb']),
   },
+  // ---------------------------------------------------------------- Niflheim (0.7)
+  {
+    name: 'Dimmans strand',
+    par: 0,
+    hint: 'Irrblosset byter färg efter varje drag. Skicka vikingen i den färg det lyser i just nu.',
+    queue: [Y, B, Y, R],
+    loot: stacks(['byy', 'yy', 'rrb/y']),
+  },
+  {
+    name: 'Irrblosskärret',
+    par: 2,
+    hint: 'Två irrbloss. Räkna dragen: vilken färg lyser de i när din viking kommer fram?',
+    queue: [R, R, Y, Y, B, R, Y, B],
+    loot: stacks(['rbr/yr', 'yybb', 'ybyy', 'rrr/yy']),
+  },
+  {
+    name: 'Kedjebron',
+    par: 1,
+    hint: 'Två kedjade skatter tas alltid tillsammans – av en viking med två lediga platser.',
+    queue: [R, Y, Y, B],
+    loot: stacks(['yr-y', 'b-y', 'rby']),
+  },
+  {
+    name: 'Smedens bojor',
+    par: 2,
+    hint: 'Två kedjor. En viking som redan bär något får inte plats med båda skatterna.',
+    queue: [B, B, B, R, R, Y, R, Y],
+    loot: stacks(['yr-yb', 'b-yyb', '-rbrb', '-rrrb']),
+  },
+  {
+    name: 'Draugens hög',
+    par: 0,
+    hint: 'Draugen lägger tillbaka den senast plundrade skatten. Skicka honom när det gör minst skada.',
+    queue: [R, Y, R, R, DRAUG, B, Y],
+    loot: stacks(['bby', 'yr', 'rrr']),
+  },
+  {
+    name: 'Gravfältet',
+    par: 1,
+    hint: 'Väntar en viking i rätt färg på skeppet när draugen kommer, tar den skatten igen direkt – och platsen blir fri.',
+    queue: [Y, R, Y, Y, R, DRAUG, B, B, B, Y],
+    loot: stacks(['yryr', 'bbry', 'yyyy', 'byrb']),
+  },
+  {
+    name: 'Frostdimman',
+    par: 2,
+    hint: 'Ett irrbloss, en kedja och ett hus. Håll ordning på färgerna.',
+    queue: [B, R, B, B, Y, B, B, Y, R],
+    loot: stacks(['r-by/bB', 'byyb', '-bybr', 'rbbrb']),
+  },
+  {
+    name: 'Isgraven',
+    par: 1,
+    hint: 'Is, ett irrbloss och en draug. Här är tajming allt.',
+    queue: [Y, Y, B, DRAUG, B, B, Y, R, Y, R],
+    loot: stacks(['bryb', 'yr~5yy', 'yyby', 'yr/yrb']),
+  },
+  {
+    name: 'Gjallarbron',
+    par: 2,
+    hint: 'Allt är dolt utom porten. En kedja och guld väntar på andra sidan bron.',
+    queue: [B, R, Y, R, B, R, B, Y, B],
+    loot: stacks(['?b?y?rb', '%2b?b?b?rr', '?y?b-r$', '-r?r?y?by']),
+  },
+  {
+    name: 'Nidhöggs rötter',
+    par: 2,
+    hint: 'Tidvatten, en kedja och en draug. Både vågen och draugen ändrar vad som står främst.',
+    queue: [B, R, B, Y, Y, DRAUG, R, R, Y, R, B],
+    loot: stacks(['≈rrbrr', 'r-yrr', 'y-yyb', 'bbyyr']),
+  },
+  {
+    name: 'Hels grind',
+    par: 3,
+    hint: 'Två irrbloss, en nyckel, en sten och valkyrian. Låt valkyrian köpa dig tid.',
+    queue: [R, VALK, R, Y, B, R, R, B, B, Y],
+    loot: stacks(['rrbsy', 'byrr', 'yb#rbb', '!ry/brr/yb']),
+  },
+  {
+    name: 'Nåstrand',
+    par: 2,
+    hint: 'Den sista räden: irrbloss, kedja, draug, port och jarlen – och allt är dolt.',
+    queue: [R, B, R, B, jarl(Y), DRAUG, R, Y, R, Y, Y],
+    loot: stacks(['?r?yr/b?yy', '?r?y-y?rr', '?r?b?b?rb', '?y?b-y%2r']),
+  },
 ]
 
 /** Worlds on the map. */
@@ -650,4 +735,5 @@ export const worlds = [
   { name: 'Isriket', first: 24, last: 35 },
   { name: 'Muspelheim', first: 36, last: 47 },
   { name: 'Asgård', first: 48, last: 59 },
+  { name: 'Niflheim', first: 60, last: 71 },
 ]

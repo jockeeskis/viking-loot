@@ -87,10 +87,12 @@ type Sprite = Phaser.GameObjects.Container
 function islandStyleOf(data: Level): IslandStyle {
   const index = levels.indexOf(data)
   if (index >= 0) {
+    if (index >= (worlds[5]?.first ?? Infinity)) return 'mist'
     if (index >= (worlds[4]?.first ?? Infinity)) return 'gold'
     return index >= (worlds[3]?.first ?? Infinity) ? 'lava' : index >= (worlds[2]?.first ?? Infinity) ? 'snow' : 'grass'
   }
   const m = mechanicsOf(data)
+  if (m.some(x => x === 'wisp' || x === 'chain' || x === 'draug')) return 'mist'
   if (m.some(x => x === 'gold' || x === 'gate' || x === 'valkyrie')) return 'gold'
   if (m.some(x => x === 'keg' || x === 'tide' || x === 'cage' || x === 'raven')) return 'lava'
   return m.some(x => x === 'key' || x === 'ice' || x === 'ships' || x === 'scout') ? 'snow' : 'grass'
@@ -128,6 +130,7 @@ export class RaidScene extends Phaser.Scene {
   private title?: Phaser.GameObjects.Text
   private lootOffsetY = 0
   private lootScale = 1
+  private chainGfx?: Phaser.GameObjects.Graphics
   private ready = false
   // The state before the latest move. Only one step can be undone; then a new move is needed first.
   private history: GameState[] = []
@@ -327,7 +330,11 @@ export class RaidScene extends Phaser.Scene {
   private drawEventDecor() {
     this.eventDecor.forEach(o => o.destroy()); this.eventDecor = []; this.deckDecor = undefined
     const look = this.eventLook
-    if (!look) return
+    // 0.7: Niflheim lies in mist, outside the events too.
+    if (!look) {
+      if (this.levelData && islandStyleOf(this.levelData) === 'mist') this.drawMist()
+      return
+    }
     const gen = this.generation
     ensureDecor(this, look.decor, () => {
       if (gen !== this.generation || this.eventLook !== look) return
@@ -337,13 +344,16 @@ export class RaidScene extends Phaser.Scene {
       this.deckDecor = img
       this.syncOverlays()
     })
-    if (look.mist) {
-      for (let i = 0; i < 4; i++) {
-        const y = 120 + i * 70
-        const g = this.add.ellipse(60 + ((i * 97) % 240), y, 280, 64, 0xc9d2e6, 0.26).setDepth(2.9) // a thin haze over the loot
-        this.eventDecor.push(g)
-        if (!this.reduced) this.tweens.add({ targets: g, x: g.x + 70, duration: 5200 + i * 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' })
-      }
+    if (look.mist) this.drawMist()
+  }
+
+  /** A thin drifting haze over the loot (Alvablot and Niflheim). */
+  private drawMist() {
+    for (let i = 0; i < 4; i++) {
+      const y = 120 + i * 70
+      const g = this.add.ellipse(60 + ((i * 97) % 240), y, 280, 64, 0xc9d2e6, 0.26).setDepth(2.9)
+      this.eventDecor.push(g)
+      if (!this.reduced) this.tweens.add({ targets: g, x: g.x + 70, duration: 5200 + i * 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' })
     }
   }
 
@@ -688,7 +698,17 @@ export class RaidScene extends Phaser.Scene {
       const a = lootAsset()!
       const shadow = this.add.ellipse(0, 22, 54, 15, 0x000000, 0.22)
       const img = this.add.image(0, 22, LOOT_KEY, frame).setOrigin(a.originX, a.originY).setScale(LOOT_W / a.frameWidth).setName('img')
-      return this.add.container(0, 0, [shadow, img, ...this.mark(color, 25, 12, 7)]).setName('art')
+      const parts: Phaser.GameObjects.GameObject[] = [shadow, img, ...this.mark(color, 25, 12, 7)]
+      if (kind === 'wisp') {
+        // 0.7: the will-o'-wisp glows and floats a little (not with less motion).
+        const glow = this.add.circle(0, -6, 30, COLORS[color], 0.22)
+        parts.unshift(glow)
+        if (!this.reduced) {
+          this.tweens.add({ targets: glow, scale: { from: 0.85, to: 1.15 }, alpha: { from: 0.14, to: 0.3 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' })
+          this.tweens.add({ targets: img, y: 18, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' })
+        }
+      }
+      return this.add.container(0, 0, parts).setName('art')
     }
     const g = this.add.graphics()
     drawLoot(g, kind, color)
@@ -780,6 +800,48 @@ export class RaidScene extends Phaser.Scene {
     return this.add.container(0, 0, parts).setName('gate')
   }
 
+  /** The small badge on a will-o'-wisp: the colour it glows after the next move (0.7). */
+  private makeWispNext(color: LootColor): Phaser.GameObjects.GameObject {
+    const g = this.add.graphics()
+    g.fillStyle(INK); g.fillCircle(-25, -26, 10)
+    g.fillStyle(COLORS[color]); g.fillCircle(-25, -26, 8)
+    const arrow = this.add.text(-25, -40, '⟳', cartoonText(11, '#ffffff')).setOrigin(0.5)
+    return this.add.container(0, 0, [g, arrow, ...this.mark(color, -25, -26, 5)]).setName('wispNext')
+  }
+
+  /** The iron shackle on a chained item (0.7): the rendered overlay, or a drawn ring. */
+  private makeShackle(): Phaser.GameObjects.GameObject {
+    const frame = namedLootFrame('shackle')
+    if (hasLoot(this) && frame !== undefined) {
+      const a = lootAsset()!
+      return this.add.image(0, 22, LOOT_KEY, frame).setOrigin(a.originX, a.originY).setScale(LOOT_W / a.frameWidth).setName('shackle')
+    }
+    const g = this.add.graphics().setName('shackle')
+    g.lineStyle(5, 0x4a4f57); g.strokeCircle(-14, 14, 9)
+    g.lineStyle(2, INK); g.strokeCircle(-14, 14, 11)
+    return g
+  }
+
+  /** Iron chains between the two items of every chained pair still on the island (0.7). */
+  private drawChains(state: GameState) {
+    this.chainGfx?.destroy(); this.chainGfx = undefined
+    const pairs = state.loot.filter(l => l.chain && !l.collected && l.id < l.chain)
+    if (!pairs.length) return
+    const g = this.add.graphics().setDepth(1.95)
+    for (const l of pairs) {
+      const a = this.lootSprites.get(l.id), b = this.lootSprites.get(l.chain!)
+      if (!a || !b) continue
+      const steps = Math.max(3, Math.round(Phaser.Math.Distance.Between(a.x, a.y, b.x, b.y) / 12))
+      for (let k = 0; k <= steps; k++) {
+        const u = k / steps
+        const x = a.x + (b.x - a.x) * u, y = a.y + 14 + (b.y - a.y) * u + Math.sin(Math.PI * u) * 10 // a sagging chain
+        g.lineStyle(3, INK); g.strokeEllipse(x, y, k % 2 ? 7 : 11, k % 2 ? 11 : 7)
+        g.lineStyle(2, 0x8a929c); g.strokeEllipse(x, y, k % 2 ? 6 : 10, k % 2 ? 10 : 6)
+      }
+    }
+    this.chainGfx = g
+  }
+
   /** Update every gate's count after a move (with a little pulse when it changes). */
   private updateGates(state: GameState) {
     for (const item of state.loot) {
@@ -855,6 +917,9 @@ export class RaidScene extends Phaser.Scene {
       if (item.frozenLeft > 0) overlays.push(this.makeIce(), this.makeIceCounter(item.frozenLeft))
       // A shut gate stands over its loot and counts the items of its colour taken so far.
       if (item.gate && item.color && gateLeft(state, item) > 0) overlays.push(this.makeGate(item.color, item.gate - gateLeft(state, item), item.gate))
+      // 0.7: a will-o'-wisp shows the colour it turns into after the next move; a chained item wears a shackle.
+      if (item.wisp && !item.hidden) overlays.push(this.makeWispNext(item.wisp))
+      if (item.chain) overlays.push(this.makeShackle())
       const c = this.add.container(x, y, [art, shadeG, lock, ...overlays]).setScale(scale).setDepth(2 + depth * 0.01)
       c.setData('kind', kind).setData('color', item.color ?? p.color ?? (p.gold ? 'yellow' : undefined)).setData('stone', !!p.stone).setData('gold', !!p.gold)
       c.setSize(66, 62).setInteractive()
@@ -974,6 +1039,7 @@ export class RaidScene extends Phaser.Scene {
   }
 
   private refreshLocks(state: GameState, animate: boolean) {
+    this.drawChains(state)
     for (const item of state.loot) {
       const c = this.lootSprites.get(item.id)
       if (!c || item.collected) continue
@@ -1106,6 +1172,10 @@ export class RaidScene extends Phaser.Scene {
     if (v.kind === 'valkyrie') {
       extras.push(this.add.text(w / 2 - 14, -h / 2 + 14, '🪽', { fontSize: '16px', resolution: 2 }).setOrigin(0.5))
       extras.push(this.add.text(0, h / 2 - 12, t('scene.valkyrie'), cartoonText(10)).setOrigin(0.5))
+    }
+    if (v.kind === 'draug') {
+      extras.push(this.add.text(w / 2 - 14, -h / 2 + 14, '💀', { fontSize: '16px', resolution: 2 }).setOrigin(0.5))
+      extras.push(this.add.text(0, h / 2 - 12, t('scene.draug'), cartoonText(10)).setOrigin(0.5))
     }
     // A viking the valkyrie put back in the queue still carries its load.
     if (v.collectedCount > 0) extras.push(this.add.text(-w / 2 + 18, h / 2 - 30, `${v.collectedCount}/${v.capacity}`, { ...cartoonText(11), backgroundColor: '#3b2414cc', padding: { x: 3, y: 0 } }).setOrigin(0.5))
@@ -1471,19 +1541,30 @@ export class RaidScene extends Phaser.Scene {
 
       // 0.7: a will-o'-wisp changes colour. (Its own art and glow come in phase 4.)
       if (e.type === 'flicker') {
-        setLoot(e.lootId, { color: e.color })
+        const before = view.loot.find(l => l.id === e.lootId)
+        setLoot(e.lootId, { color: e.color, wisp: before?.color ?? null })
         const target = this.lootSprites.get(e.lootId)
         if (target) {
           target.setData('color', e.color)
           ;(target.getByName('art') as Sprite | null)?.destroy()
           target.addAt(this.artFor(target), 0)
+          const badge = target.getByName('wispNext')
+          if (badge && before?.color) { badge.destroy(); target.add(this.makeWispNext(before.color)) }
+          sparkle(this, target.x, target.y - 10)
           sfx.shimmer()
           this.tweens.add({ targets: target, scale: { from: target.scale * 0.85, to: target.scale }, duration: 220, ease: 'Back.easeOut' })
         }
         this.refreshLocks(view, false)
         continue
       }
-      if (e.type === 'chain') continue // the two collect events that follow do the work
+      if (e.type === 'chain') {
+        // The chain snaps open: a clang and a spark between the pair, then both are carried off.
+        const a = this.lootSprites.get(e.lootId), b = this.lootSprites.get(e.partnerId)
+        sfx.unlock()
+        if (a && b) sparkle(this, (a.x + b.x) / 2, (a.y + b.y) / 2 + 10)
+        this.chainGfx?.destroy(); this.chainGfx = undefined
+        continue
+      }
 
       // 0.5 board events: powder kegs, the tide, cages and the raven.
       if (e.type === 'explode') {
@@ -1603,8 +1684,11 @@ export class RaidScene extends Phaser.Scene {
       if (!actor) continue
 
       if (e.type === 'draug') {
-        // The draug walks onto the island and the last plundered item is back. (His own look comes in phase 4.)
-        await this.runTo(actor, 180, ISLAND_CY + 40)
+        // The draug walks to where the last plundered item lay, and it is back.
+        const spot = e.lootIds.length ? this.levelData.loot.find(l => l.id === e.lootIds[0])?.at : undefined
+        const to = spot ? this.lootPos(spot) : { x: 180, y: ISLAND_CY + 40 }
+        await this.runTo(actor, to.x, to.y + 34)
+        this.animate(actor, 'attack')
         sfx.thud()
         for (const id of e.lootIds) {
           setLoot(id, { collected: false, hitsLeft: 1 })
@@ -1614,6 +1698,7 @@ export class RaidScene extends Phaser.Scene {
           this.lootSprites.get(id)?.destroy()
           const c = this.placeLoot(p, item, view)
           dustPuff(this, c.x, c.y + 10)
+          iceShards(this, c.x, c.y - 4) // a cold puff of Niflheim
           this.tweens.add({ targets: c, scale: { from: c.scale * 0.4, to: c.scale }, duration: 320, ease: 'Back.easeOut' })
           if (item.tidePile >= 0) this.placeTidePile(view, item.tidePile, true)
         }

@@ -18,6 +18,8 @@ export type AssetManifest = {
   scout?: VikingAsset | null
   /** The valkyrie (0.6), with an extra 'fly' animation. */
   valkyrie?: VikingAsset | null
+  /** The draug (0.7): a pale undead viking. */
+  draug?: VikingAsset | null
   /** `gatePlaque`: where the gate overlay's plaque sits in a frame (0..1), for the count written on it (0.6). */
   loot: (SheetInfo & { frames: Record<string, number>; gatePlaque?: number[] }) | null
   ship: ShipAsset | null
@@ -31,6 +33,8 @@ export type AssetManifest = {
   islandLava?: IslandInfo | null
   /** Asgård's island with marble pillars and the rainbow bridge (0.6). */
   islandGold?: IslandInfo | null
+  /** Niflheim's misty island with dead trees and rune stones (0.7). */
+  islandMist?: IslandInfo | null
   /** The raven that carries off waiting vikings (0.5). */
   raven?: (SheetInfo & { anims: { fly: AnimRange } }) | null
   /** The four bosses (0.5): idle frames plus a portrait for the story cards. */
@@ -55,8 +59,9 @@ export const ISLAND_KEY = 'island'
 export const ISLAND_SNOW_KEY = 'island-snow'
 export const ISLAND_LAVA_KEY = 'island-lava'
 export const ISLAND_GOLD_KEY = 'island-gold'
+export const ISLAND_MIST_KEY = 'island-mist'
 export const RAVEN_KEY = 'raven'
-export type IslandStyle = 'grass' | 'snow' | 'lava' | 'gold'
+export type IslandStyle = 'grass' | 'snow' | 'lava' | 'gold' | 'mist'
 export const BOATS_KEY = 'boats'
 
 /** Animations that play once and stop on their last frame. */
@@ -68,6 +73,7 @@ export function assetFor(v: { kind: VikingKind; color: LootColor | null }): Viki
   if (v.kind === 'wild') return MANIFEST.wild ?? MANIFEST.vikings.yellow
   if (v.kind === 'scout') return MANIFEST.scout ?? MANIFEST.vikings.blue
   if (v.kind === 'valkyrie') return MANIFEST.valkyrie ?? MANIFEST.scout ?? MANIFEST.vikings.yellow
+  if (v.kind === 'draug') return MANIFEST.draug ?? MANIFEST.vikings.blue
   return v.color ? MANIFEST.vikings[v.color] : undefined
 }
 export const teamAsset = (c: LootColor) => MANIFEST.vikings[c]
@@ -138,13 +144,14 @@ export function islandKey(style: IslandStyle = 'grass') {
   if (style === 'snow' && MANIFEST.islandSnow) return ISLAND_SNOW_KEY
   if (style === 'lava' && MANIFEST.islandLava) return ISLAND_LAVA_KEY
   if (style === 'gold' && MANIFEST.islandGold) return ISLAND_GOLD_KEY
+  if (style === 'mist' && MANIFEST.islandMist) return ISLAND_MIST_KEY
   return ISLAND_KEY
 }
 export const ravenAsset = () => MANIFEST.raven ?? null
 export const boatsAsset = () => MANIFEST.boats ?? null
 export const lootFrame = (kind: LootKind | 'house-open' | 'padlock' | 'gate', color: LootColor) => MANIFEST.loot?.frames[`${kind}-${color}`]
-/** Colourless loot frames: 'stone', 'hidden' (loot under a tarp), the 'ice' overlay and Asgård's 'gold'. */
-export const namedLootFrame = (name: 'stone' | 'hidden' | 'ice' | 'gold') => MANIFEST.loot?.frames[name]
+/** Colourless loot frames: 'stone', 'hidden' (loot under a tarp), the 'ice' overlay, Asgård's 'gold' and the chain's 'shackle'. */
+export const namedLootFrame = (name: 'stone' | 'hidden' | 'ice' | 'gold' | 'shackle') => MANIFEST.loot?.frames[name]
 
 function queueViking(scene: Phaser.Scene, a: VikingAsset) {
   if (!scene.textures.exists(sheetKey(a))) scene.load.spritesheet(sheetKey(a), a.sheet, { frameWidth: a.frameWidth, frameHeight: a.frameHeight })
@@ -162,6 +169,7 @@ export function preloadAssets(scene: Phaser.Scene) {
   if (MANIFEST.islandSnow) scene.load.image(ISLAND_SNOW_KEY, MANIFEST.islandSnow.image)
   if (MANIFEST.islandLava) scene.load.image(ISLAND_LAVA_KEY, MANIFEST.islandLava.image)
   if (MANIFEST.islandGold) scene.load.image(ISLAND_GOLD_KEY, MANIFEST.islandGold.image)
+  if (MANIFEST.islandMist) scene.load.image(ISLAND_MIST_KEY, MANIFEST.islandMist.image)
   const raven = MANIFEST.raven
   if (raven) scene.load.spritesheet(RAVEN_KEY, raven.sheet, { frameWidth: raven.frameWidth, frameHeight: raven.frameHeight })
   const boats = MANIFEST.boats
@@ -183,7 +191,7 @@ export function ensureVikings(scene: Phaser.Scene, assets: VikingAsset[], done: 
 /** Create animations for every loaded character (safe to call again after a lazy load). */
 export function createAnims(scene: Phaser.Scene) {
   const all = [
-    ...Object.values(MANIFEST.vikings), ...Object.values(MANIFEST.jarls ?? {}), MANIFEST.wild, MANIFEST.scout, MANIFEST.valkyrie,
+    ...Object.values(MANIFEST.vikings), ...Object.values(MANIFEST.jarls ?? {}), MANIFEST.wild, MANIFEST.scout, MANIFEST.valkyrie, MANIFEST.draug,
   ].filter((a): a is VikingAsset => !!a)
   for (const a of all) {
     if (!scene.textures.exists(sheetKey(a))) continue

@@ -6,6 +6,8 @@ export type StoryId =
   | 'boss-2-before' | 'boss-2-after' | 'boss-3-before' | 'boss-3-after' | 'finale'
   // 0.6: Asgård and Loke. 'finale' is now the end of the first four worlds; 'finale-2' ends the game.
   | 'world-4' | 'boss-4-before' | 'boss-4-after' | 'finale-2'
+  // 0.7: Niflheim and Hel; 'finale-3' ends the game.
+  | 'world-5' | 'boss-5-before' | 'boss-5-after' | 'finale-3'
   // 0.6 fas 5: the events
   | 'event-midvinterblot' | 'event-varblot' | 'event-midsommar' | 'event-alvablot'
 
@@ -216,6 +218,63 @@ export const STORY: StoryCard[] = [
         sv: 'Tack, vän. Utan dig hade vi fortfarande stått på stranden och grälat om vem som skulle gå först. Skål!',
         en: 'Thank you, friend. Without you we would still be standing on the beach arguing about who goes first. Skål!',
       },
+      {
+        sv: 'Fast … vad är det för dimma som drar in från norr? Freja säger att den kommer från Niflheim. Björn säger att han inte är rädd. Han är rädd.',
+        en: 'Although … what is that mist rolling in from the north? Freja says it comes from Niflheim. Björn says he is not afraid. He is afraid.',
+      },
+    ],
+  },
+  // 0.7: Niflheim and Hel
+  {
+    id: 'world-5', icon: '🌙', title: { sv: 'Till Niflheim', en: 'To Niflheim' },
+    pages: [
+      {
+        sv: 'Niflheim. Dimman är så tät att jag inte ser fören härifrån. Det är kallt, det är tyst och det luktar … gammalt.',
+        en: 'Niflheim. The mist is so thick I cannot see the prow from here. It is cold, it is quiet and it smells … old.',
+      },
+      {
+        sv: 'Irrbloss dansar över skatterna och byter färg så fort man blinkar. Vissa skatter är kedjade två och två – de måste tas tillsammans.',
+        en: 'Will-o\'-wisps dance over the loot and change colour the moment you blink. Some treasures are chained in pairs – they must be taken together.',
+      },
+      {
+        sv: 'Och draugarna … döda vikingar som lägger tillbaka det vi just tagit. Skicka dem när det kostar minst. Och titta inte dem i ögonen.',
+        en: 'And the draugar … dead vikings who put back what we just took. Send them when it costs the least. And do not look them in the eye.',
+      },
+    ],
+  },
+  {
+    id: 'boss-5-before', icon: '🌗', title: { sv: 'Hels hall', en: 'Hel\'s hall' },
+    pages: [
+      {
+        sv: 'Där, i dimman: Hel själv, Lokes dotter och de dödas drottning. Ena halvan av henne är blek som snö, den andra mörk som natten.',
+        en: 'There, in the mist: Hel herself, Loke\'s daughter and queen of the dead. One half of her is pale as snow, the other dark as night.',
+      },
+      {
+        sv: 'Hon har skickat två draugar till vår kö, och hennes kalla vind har frusit fast en av platserna på skeppet. Två platser kvar – och den andra sänker oss.',
+        en: 'She has sent two draugar into our queue, and her cold wind has frozen one of the seats on the ship. Two seats left – and the second one sinks us.',
+      },
+    ],
+  },
+  {
+    id: 'boss-5-after', icon: '🌗', title: { sv: 'Hel släpper taget', en: 'Hel lets go' },
+    pages: [
+      {
+        sv: 'Hel såg på oss länge. Sedan log hon – med den ljusa halvan – och drog sig tillbaka in i dimman. Draugarna följde efter henne.',
+        en: 'Hel looked at us for a long time. Then she smiled – with the pale half – and withdrew into the mist. The draugar followed her.',
+      },
+    ],
+  },
+  {
+    id: 'finale-3', icon: '🏆', title: { sv: 'Ljuset återvänder', en: 'The light returns' },
+    pages: [
+      {
+        sv: 'Dimman lättar. Solen bryter igenom, för första gången sedan vi seglade norrut. Alla sex är besegrade – från Havsormen till Hel.',
+        en: 'The mist lifts. The sun breaks through, for the first time since we sailed north. All six are defeated – from the Sea Serpent to Hel.',
+      },
+      {
+        sv: 'Björn säger att han aldrig var rädd. Freja skrattar så att hon nästan ramlar överbord. Jag säger ingenting. Jag är bara glad att du var med.',
+        en: 'Björn says he was never afraid. Freja laughs so hard she nearly falls overboard. I say nothing. I am just glad you were with us.',
+      },
     ],
   },
   // 0.6 fas 5: the events, told the first time each one is opened
@@ -275,5 +334,5 @@ export const STORY: StoryCard[] = [
 
 export const storyCard = (id: string) => STORY.find(c => c.id === id)
 /** The arrival card of a world (none for Kusten – the start card covers it). */
-export const worldStory = (world: number): StoryId | null => (world >= 1 && world <= 4 ? (`world-${world}` as StoryId) : null)
+export const worldStory = (world: number): StoryId | null => (world >= 1 && world <= 5 ? (`world-${world}` as StoryId) : null)
 export const bossStory = (world: number, when: 'before' | 'after') => `boss-${world}-${when}` as StoryId

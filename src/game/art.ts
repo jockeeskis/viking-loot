@@ -4,7 +4,7 @@
 import Phaser from 'phaser'
 import type { LootColor } from './engine'
 
-export type LootKind = 'barrel' | 'house' | 'chest' | 'key' | 'keg' | 'cage'
+export type LootKind = 'barrel' | 'house' | 'chest' | 'key' | 'keg' | 'cage' | 'wisp'
 type G = Phaser.GameObjects.Graphics
 
 // Tokens from ui-settings.md §2 (color.red / color.blue / color.yellow)
@@ -46,7 +46,17 @@ export function drawLoot(g: G, kind: LootKind, color: LootColor) {
   else if (kind === 'key') drawKey(g, COLORS[color])
   else if (kind === 'keg') drawKeg(g, COLORS[color])
   else if (kind === 'cage') drawCage(g, COLORS[color])
+  else if (kind === 'wisp') drawWisp(g, COLORS[color])
   else drawChest(g, COLORS[color])
+}
+
+/** Fallback will-o'-wisp (0.7): a glowing drop of light in the team colour over a pale stone. */
+function drawWisp(g: G, c: number) {
+  g.fillStyle(0xc9d6df); g.fillEllipse(0, 18, 40, 12)
+  g.fillStyle(c, 0.35); g.fillCircle(0, -4, 22)
+  g.fillStyle(c); g.fillCircle(0, 0, 14); g.fillTriangle(-12, -6, 12, -6, 0, -30)
+  g.lineStyle(2.5, INK); g.strokeCircle(0, 0, 14)
+  g.fillStyle(0xffffff, 0.9); g.fillCircle(-4, -2, 4)
 }
 
 /** Fallback powder keg: a small dark keg with a band in the team colour and a lit fuse. */

@@ -226,6 +226,7 @@ export const SV: Dict = {
   'scene.carries3': 'BÄR 3',
   'scene.scout': 'SPEJAR',
   'scene.valkyrie': 'LYFTER',
+  'scene.draug': 'ÅNGRAR',
   'scene.lastVikings': 'Sista vikingarna!',
   'scene.emptyQueue': 'Kön är tom',
   'world.0': 'Kusten',
@@ -233,6 +234,7 @@ export const SV: Dict = {
   'world.2': 'Isriket',
   'world.3': 'Muspelheim',
   'world.4': 'Asgård',
+  'world.5': 'Niflheim',
 }
 
 export const EN: Dict = {
@@ -435,6 +437,7 @@ export const EN: Dict = {
   'scene.carries3': 'CARRIES 3',
   'scene.scout': 'SCOUT',
   'scene.valkyrie': 'LIFTS',
+  'scene.draug': 'UNDOES',
   'scene.lastVikings': 'Last vikings!',
   'scene.emptyQueue': 'The queue is empty',
   'world.0': 'The Coast',
@@ -442,6 +445,7 @@ export const EN: Dict = {
   'world.2': 'The Ice Realm',
   'world.3': 'Muspelheim',
   'world.4': 'Asgard',
+  'world.5': 'Niflheim',
 }
 
 /** English for game data defined in Swedish elsewhere (intros, achievements, ships), by id. */
@@ -500,9 +504,9 @@ export const DATA_EN: Dict = {
   'ach.kegs-25.title': 'Powder monkey',
   'ach.kegs-25.text': 'Blow up 25 powder kegs.',
   'ach.boss-hunter.title': 'Boss hunter',
-  'ach.boss-hunter.text': 'Defeat all five bosses.',
+  'ach.boss-hunter.text': 'Defeat all six bosses.',
   'ach.ragnarok.title': 'Ragnarök',
-  'ach.ragnarok.text': 'Three stars on all five bosses.',
+  'ach.ragnarok.text': 'Three stars on all six bosses.',
   'ach.gold-coast.title': 'Golden Coast',
   'ach.gold-coast.text': 'Three stars on every level on the Coast.',
   'ach.all-gold.title': 'The whole North in gold',
@@ -538,6 +542,14 @@ export const DATA_EN: Dict = {
   'ship.surt.text': 'A sail that glows like lava and a dragon black as soot.',
   'ship.gyllene.name': 'The Golden Dragon',
   'ship.gyllene.text': 'A gold and white sail with a star, and a dragon of pure gold.',
+  'ship.naglfar.name': 'Naglfar',
+  'ship.naglfar.text': 'The ship from Niflheim: a mist-grey sail with a half moon and a dragon white as bone.',
+  'ach.niflheim.title': 'Lord of Niflheim',
+  'ach.niflheim.text': 'Win every level in Niflheim.',
+  'ach.helfard.title': 'Journey to Hel',
+  'ach.helfard.text': 'Defeat Hel, queen of the dead.',
+  'ach.mist-gold.title': 'Light in the mist',
+  'ach.mist-gold.text': 'Three stars on every level in Niflheim.',
   // 0.6 – sails, shields and relics
   'cos.sail-midvinter.name': 'Snowflake sail',
   'cos.sail-midvinter.text': 'A white snowflake on night blue, from the Midwinter Blot.',
@@ -609,6 +621,8 @@ export const DATA_EN: Dict = {
   'relic.relic-glod.text': 'An ember from the fire giant\'s forge. It is still warm.',
   'relic.relic-mask.name': 'Loke\'s mask',
   'relic.relic-mask.text': 'The mask that fell. Behind it there was only a laugh.',
+  'relic.relic-halvmane.name': 'Hel\'s half moon',
+  'relic.relic-halvmane.text': 'A jewel, half silver and half black iron. It is cold to hold.',
   'relic.relic-julbock.name': 'The Yule goat',
   'relic.relic-julbock.text': 'Woven from straw for the Midwinter Blot.',
   'relic.relic-varkvist.name': 'The spring twig',

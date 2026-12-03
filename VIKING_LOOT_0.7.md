@@ -1,6 +1,6 @@
 # Viking Loot 0.7 – Niflheim, dagliga uppdrag och mer liv i ljud och bild
 
-> **Status (2026-12-03):** Fas 1–3 är klara: finputs och testarnas feedback, musik per värld och nya ljud, och regelmotorn för Niflheims tre mekaniker. Nästa: fas 4 (Niflheim, bana 61–72, och Hel). Användaren startar varje fas själv.
+> **Status (2026-12-03):** Fas 1–4 är klara: finputs och testarnas feedback, musik per värld och nya ljud, regelmotorn för Niflheims tre mekaniker, och Niflheim (bana 61–72) med bossen Hel, berättelsen och grafiken. Nästa: fas 5 (dagliga uppdrag och Skattkistan). Användaren startar varje fas själv.
 
 ## Syfte
 
@@ -149,6 +149,48 @@ Varje mekanik får:
 - **Prestationer:** till exempel "Helfärd" (besegra Hel) och tre stjärnor på hela Niflheim.
 - **Genererade lägen:** nivå 5 med Niflheims mekaniker när Asgård är klarad.
 
+**Så blev det (fas 4):**
+
+- **Banorna 61–72** togs fram med generatorn (`npm run generate-levels`) och kontrolleras av lösaren. Varje mekanik introduceras på en bana som inte går att förlora och används sedan i ett pussel:
+
+  | Bana | Namn | Innehåll | Vinstandel |
+  |---|---|---|---|
+  | 61–62 | Dimmans strand, Irrblosskärret | irrbloss | 100 %, 33 % |
+  | 63–64 | Kedjebron, Smedens bojor | kedjan | 100 %, 27 % |
+  | 65–66 | Draugens hög, Gravfältet | draugen | 100 %, 22 % |
+  | 67–71 | Frostdimman … Hels grind | blandningar med äldre mekaniker | 19 → 11 % |
+  | 72 | Nåstrand | finalen: irrbloss, kedja, draug, port och jarlen, allt dolt | 6 % |
+
+  - Svårighetskurvan är jämn enligt `check-levels`.
+  - Draugens introbana (65) har en extra viking i kön, så att den inte kan förloras.
+- **Bossen Hel, de dödas drottning** (🌗, efter Niflheim):
+  - Två draugar i kön, två irrbloss och en kedja.
+  - Bara två platser på skeppet, som hos Havsormen.
+  - Vinstandelen är 17 % och par är 1.
+- **Berättelsen:**
+  - Nya kort: *Till Niflheim*, *Hels hall*, *Hel släpper taget* och slutet *Ljuset återvänder* (`finale-3`), som visas när alla sex bossar är besegrade.
+  - *Hem till hallen* visas nu efter de fem första bossarna och har fått en tredje sida där dimman drar in från norr.
+- **Grafiken** är renderad i Blender (`render_assets.py`):
+  - Niflheim-ön: frostblå mark, döda träd, runstenar, mörka dimpölar, svävande andeljus och ben.
+  - Irrblosset: en lysande låga i sin färg över en blek sten.
+  - Kedjans boja: en järnring med länkar, som läggs ovanpå skatten.
+  - Draugen: en blek gröngrå viking med lysande ögon, vitt skägg, rostig hjälm med ett avbrutet horn och trasig mantel.
+  - Hel: ansiktet till hälften snövitt och till hälften mörkt, en järnkrona och en stav med en blek andelåga, på en klippa i dimman.
+  - Skeppet *Naglfar*: ett dimgrått segel med en halvmåne och en drake vit som ben.
+- **Scenen:**
+  - Niflheim spelas på den nya ön med en drivande dimma (inte med Mindre rörelse).
+  - Irrblosset glöder och svävar. En liten bricka visar färgen efter nästa drag, och när färgen byts gnistrar det.
+  - En järnkedja hänger mellan skatterna i ett par. När paret tas slås kedjan upp med ett klang.
+  - Draugen har ett eget kort med 💀 och texten ÅNGRAR. Han går fram till platsen där skatten låg, och skatten dyker upp igen i ett kallt moln.
+  - Genererade räder med Niflheims mekaniker spelas också på Niflheim-ön.
+- **Följdändringar:**
+  - Nya prestationer: *Niflheims herre*, *Helfärd* (besegra Hel) och *Ljus i dimman* (tre stjärnor på hela Niflheim).
+  - Bossjägare och Ragnarök kräver alla sex bossar. Den som redan har dem behåller dem.
+  - *Naglfar* låses upp vid 200 ★, och max är nu 234 ★.
+  - "Hela Norden i guld" räknar alla 72 banor.
+  - Hel lämnar reliken *Hels halvmåne* till samlaralbumet.
+  - Niflheim finns på svenska och engelska.
+
 ## 5. Dagliga uppdrag och Skattkistan
 
 - **Tre uppdrag per dag.** Alla får samma uppdrag samma dag: de seedas på datumet, som Dagens räd, och styrs av telefonens datum. Exempel:
@@ -177,8 +219,8 @@ Varje mekanik får:
 ## 7. Acceptanskriterier
 
 - [x] Banorna 1–60, bossarna och händelserna har samma siffror från lösaren som i 0.6.
-- [ ] Varje ny mekanik har tester och en introbana som inte går att förlora.
-- [ ] Alla 72 banor och de sex bossarna är vinnbara, och `par` stämmer med lösaren.
+- [x] Varje ny mekanik har tester och en introbana som inte går att förlora (`niflheim.test.ts`, `progress.test.ts`).
+- [x] Alla 72 banor och de sex bossarna är vinnbara, och `par` stämmer med lösaren (`engine.test.ts`, `bosses.test.ts`, `check-levels`).
 - [ ] Uppdragen är desamma under samma dag, och belöningar delas bara ut en gång.
 - [ ] Gamla sparningar laddas och migreras.
 - [ ] Musiken går att stänga av, och Mindre rörelse och Spara batteri respekteras.

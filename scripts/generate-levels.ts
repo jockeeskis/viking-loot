@@ -9,24 +9,26 @@ import type { QueueEntry } from '../src/game/engine.ts'
 
 type Spec = BaseSpec & { label: string; seed: number; tries?: number }
 
-// Asgård (0.6): each mechanic is introduced on a level that cannot be lost, then used in a puzzle;
-// 55–59 mix them with older mechanics and 60 is the finale. Puzzles go from about 40 down to 8 %.
-// (Muspelheim, levels 37–48, was found with the 0.5 version of these specs; see git history.)
+// Niflheim (0.7): each mechanic is introduced on a level that cannot be lost, then used in a puzzle;
+// 67–71 mix them with older mechanics and 72 is the finale. Puzzles go from about 40 down to 6 %.
+// (Asgård, levels 49–60, was found with the 0.6 version of these specs; see git history.)
 const SPECS: Spec[] = [
-  { label: '49', heights: [3, 2, 3], gold: 1, min: 1, max: 1, seed: 49 },
-  { label: '50', heights: [4, 4, 4, 4], gold: 2, min: 0.3, max: 0.45, seed: 50, tries: 40000 },
-  { label: '51', heights: [3, 2, 3], gates: 1, min: 1, max: 1, seed: 51 },
-  { label: '52', heights: [4, 4, 4, 4], gates: 2, min: 0.25, max: 0.4, seed: 52, tries: 40000 },
-  { label: '53', heights: [3, 2, 3], valkyries: 1, min: 1, max: 1, seed: 53 },
-  { label: '54', heights: [4, 5, 4, 5], valkyries: 1, min: 0.22, max: 0.4, seed: 54, tries: 60000 },
-  { label: '55', heights: [4, 4, 4, 5], gold: 1, gates: 1, houses: 1, min: 0.18, max: 0.32, seed: 55, tries: 40000 },
-  { label: '56', heights: [4, 4, 4, 4], valkyries: 1, raven: 4, ice: 1, min: 0.15, max: 0.28, seed: 56, tries: 40000 },
-  { label: '57', heights: [4, 5, 4, 4], gates: 1, keys: 1, hidden: true, stones: 1, min: 0.12, max: 0.24, seed: 57, tries: 60000 },
-  { label: '58', heights: [4, 5, 4, 5], gold: 1, valkyries: 1, tides: 1, cages: 1, min: 0.1, max: 0.2, seed: 58, tries: 60000 },
-  { label: '59', heights: [5, 4, 4, 5], gold: 1, gates: 1, valkyries: 1, kegs: 1, stones: 1, jarls: 1, min: 0.08, max: 0.16, seed: 59, tries: 80000 },
-  { label: '60', heights: [5, 5, 5, 4], gold: 2, gates: 2, valkyries: 1, houses: 1, wilds: 1, hidden: true, scouts: 1, min: 0.05, max: 0.12, seed: 60, tries: 80000 },
+  { label: '61', heights: [3, 2, 3], wisps: 1, min: 1, max: 1, seed: 61 },
+  { label: '62', heights: [4, 4, 4, 4], wisps: 2, min: 0.28, max: 0.42, seed: 62, tries: 40000 },
+  { label: '63', heights: [3, 2, 3], chains: 1, min: 1, max: 1, seed: 63 },
+  { label: '64', heights: [4, 4, 4, 4], chains: 2, min: 0.22, max: 0.38, seed: 64, tries: 40000 },
+  // 65 cannot be lost only with one more spare viking than the generator adds: found with this spec plus
+  // an extra viking at the end of the queue (["bby","yr","rrr"], R Y R R DRAUG B Y, 390 lines, all win).
+  { label: '65', heights: [3, 2, 3], draugs: 1, min: 1, max: 1, seed: 65 },
+  { label: '66', heights: [4, 4, 4, 4], draugs: 1, min: 0.2, max: 0.36, seed: 66, tries: 60000 },
+  { label: '67', heights: [4, 4, 4, 5], wisps: 1, chains: 1, houses: 1, min: 0.16, max: 0.3, seed: 67, tries: 40000 },
+  { label: '68', heights: [4, 4, 4, 4], draugs: 1, wisps: 1, ice: 1, min: 0.14, max: 0.26, seed: 68, tries: 60000 },
+  { label: '69', heights: [4, 5, 4, 5], chains: 1, gold: 1, gates: 1, hidden: true, min: 0.12, max: 0.22, seed: 69, tries: 60000 },
+  { label: '70', heights: [5, 4, 4, 5], draugs: 1, chains: 1, tides: 1, min: 0.1, max: 0.18, seed: 70, tries: 80000 },
+  { label: '71', heights: [5, 4, 5, 5], wisps: 2, valkyries: 1, keys: 1, stones: 1, min: 0.08, max: 0.15, seed: 71, tries: 80000 },
+  { label: '72', heights: [5, 5, 5, 4], wisps: 1, chains: 1, draugs: 1, gates: 1, jarls: 1, hidden: true, min: 0.05, max: 0.11, seed: 72, tries: 100000 },
 ]
-// The boss raids, one per world, using only that world's mechanics plus a twist (Loke: 0.6).
+// The boss raids, one per world, using only that world's mechanics plus a twist (Loke: 0.6, Hel: 0.7).
 // Run with `npm run generate-levels -- --bosses [label ...]`.
 const BOSS_SPECS: Spec[] = [
   { label: 'serpent', heights: [4, 4, 4, 4], mainSlots: 2, houses: 1, stones: 1, min: 0.15, max: 0.35, seed: 101, tries: 40000 },
@@ -35,6 +37,8 @@ const BOSS_SPECS: Spec[] = [
   { label: 'surt', heights: [5, 4, 4, 5], kegs: 2, stones: 2, tides: 1, cages: 1, raven: 4, min: 0.05, max: 0.2, seed: 104, tries: 80000 },
   // Loke's lies: gold, gates and a valkyrie, and nearly everything hidden (gates show their colour).
   { label: 'loke', heights: [5, 4, 5, 4], gold: 2, gates: 2, valkyries: 1, hidden: true, min: 0.05, max: 0.2, seed: 105, tries: 80000 },
+  // Hel (0.7): two draugar who give the dead back, will-o'-wisps and a chain, and only two seats on the ship.
+  { label: 'hel', heights: [5, 4, 5, 4], draugs: 2, wisps: 2, chains: 1, mainSlots: 2, min: 0.04, max: 0.2, seed: 106, tries: 100000 },
 ]
 // The handmade finales of the events (0.6), one per event: a fair puzzle with the event's theme.
 // Run with `npm run generate-levels -- --events [label ...]`.

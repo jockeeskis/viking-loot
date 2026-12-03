@@ -164,7 +164,11 @@ export const MANIFEST: AssetManifest = {
       "gold": 27,
       "gate-red": 28,
       "gate-blue": 29,
-      "gate-yellow": 30
+      "gate-yellow": 30,
+      "wisp-red": 31,
+      "wisp-blue": 32,
+      "wisp-yellow": 33,
+      "shackle": 34
     },
     "gatePlaque": [
       0.3876,
@@ -507,6 +511,20 @@ export const MANIFEST: AssetManifest = {
           "fps": 8
         }
       }
+    },
+    "naglfar": {
+      "sheet": "assets/ships/longship-naglfar.webp",
+      "frameWidth": 424,
+      "frameHeight": 272,
+      "originX": 0.4722,
+      "originY": 0.6977,
+      "anims": {
+        "bob": {
+          "start": 0,
+          "end": 11,
+          "fps": 8
+        }
+      }
     }
   },
   "islandLava": {
@@ -586,6 +604,19 @@ export const MANIFEST: AssetManifest = {
     "loke": {
       "sheet": "assets/bosses/loke.webp",
       "portrait": "assets/bosses/loke-portrait.webp",
+      "frameWidth": 240,
+      "frameHeight": 240,
+      "anims": {
+        "idle": {
+          "start": 0,
+          "end": 3,
+          "fps": 4
+        }
+      }
+    },
+    "hel": {
+      "sheet": "assets/bosses/hel.webp",
+      "portrait": "assets/bosses/hel-portrait.webp",
       "frameWidth": 240,
       "frameHeight": 240,
       "anims": {
@@ -680,5 +711,53 @@ export const MANIFEST: AssetManifest = {
     "bjorkris": "assets/decor/bjorkris.webp",
     "majstang": "assets/decor/majstang.webp",
     "lyktor": "assets/decor/lyktor.webp"
+  },
+  "draug": {
+    "name": "draug",
+    "sheet": "assets/characters/draug/draug.webp",
+    "portrait": "assets/characters/draug/portrait.webp",
+    "frameWidth": 192,
+    "frameHeight": 192,
+    "originX": 0.5,
+    "originY": 0.8382,
+    "anims": {
+      "idle": {
+        "start": 0,
+        "end": 11,
+        "fps": 8
+      },
+      "run": {
+        "start": 12,
+        "end": 21,
+        "fps": 16
+      },
+      "attack": {
+        "start": 22,
+        "end": 31,
+        "fps": 18
+      },
+      "carry": {
+        "start": 32,
+        "end": 41,
+        "fps": 14
+      },
+      "victory": {
+        "start": 42,
+        "end": 51,
+        "fps": 12
+      },
+      "fail": {
+        "start": 52,
+        "end": 61,
+        "fps": 9
+      }
+    }
+  },
+  "islandMist": {
+    "image": "assets/island/island-mist.webp",
+    "x": 0,
+    "y": 36,
+    "width": 360,
+    "height": 372
   }
 }

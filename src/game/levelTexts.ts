@@ -65,6 +65,19 @@ export const LEVEL_EN: { name: string; hint: string }[] = [
   { name: 'Rainbow Surf', hint: 'Tide, a prisoner, gold and a valkyrie. The wave decides what is in front.' },
   { name: 'Bifrost Keep', hint: 'The jarl, a powder keg, gold, a gate and the valkyrie – nearly everything at once.' },
   { name: 'The Gates of Valhalla', hint: 'The last raid: two gates, gold, Ylva, Sigrid and the valkyrie – and everything is hidden.' },
+  // Niflheim (0.7)
+  { name: 'Shore of Mist', hint: 'The will-o’-wisp changes colour after every move. Send the viking of the colour it glows right now.' },
+  { name: 'Wisp Marsh', hint: 'Two will-o’-wisps. Count the moves: what colour will they glow when your viking gets there?' },
+  { name: 'Chain Bridge', hint: 'Two chained treasures are always taken together – by one viking with two free slots.' },
+  { name: 'The Smith’s Fetters', hint: 'Two chains. A viking that already carries something has no room for both treasures.' },
+  { name: 'The Draug’s Barrow', hint: 'The draug puts the most recently plundered treasure back. Send him when it does the least harm.' },
+  { name: 'The Grave Field', hint: 'If a viking of the right colour waits on the ship when the draug comes, it takes the treasure again at once – and the seat is freed.' },
+  { name: 'Frost Mist', hint: 'A will-o’-wisp, a chain and a house. Keep track of the colours.' },
+  { name: 'The Ice Tomb', hint: 'Ice, a will-o’-wisp and a draug. Timing is everything here.' },
+  { name: 'Gjallar Bridge', hint: 'Everything is hidden but the gate. A chain and gold wait on the other side of the bridge.' },
+  { name: 'Nidhogg’s Roots', hint: 'Tide, a chain and a draug. Both the wave and the draug change what is in front.' },
+  { name: 'Hel’s Gate', hint: 'Two will-o’-wisps, a key, a stone and the valkyrie. Let the valkyrie buy you time.' },
+  { name: 'Corpse Strand', hint: 'The last raid: a will-o’-wisp, a chain, the draug, a gate and the jarl – and everything is hidden.' },
 ]
 
 /** English names and hints of the boss raids, by world (0.5). */
@@ -74,4 +87,5 @@ export const BOSS_EN: { name: string; hint: string }[] = [
   { name: 'Ymer the Frost Giant', hint: 'The giant has frozen almost everything. The ice breaks in waves – count the moves and use the red ship.' },
   { name: 'Surtr the Fire Giant', hint: 'Powder kegs, the tide, a prisoner and the raven every fourth move – Surtr\'s final trial.' },
   { name: 'Loke the Liar', hint: 'Loke’s lies: nearly everything is hidden, and the gold and the gates are where you least expect them.' },
+  { name: 'Hel, Queen of the Dead', hint: 'Hel gives the dead back: two draugar in the queue, will-o’-wisps and a chain – and only two seats on the ship.' },
 ]
