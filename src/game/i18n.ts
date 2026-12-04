@@ -54,6 +54,7 @@ export const SV: Dict = {
   'who.scout': 'Sigrid',
   'who.valkyrie': 'valkyrian',
   'who.draug': 'draugen',
+  'who.danny': 'Danny Dingus',
   'fatal.button': '🔎 Var gick det fel?',
   'fatal.text': 'Räden gick att vinna fram till drag {n}. Där skickades {who} – efter det fanns ingen väg till seger.',
   'fatal.undo': 'Det var sista draget, så Ångra tar tillbaka just det.',
@@ -70,6 +71,7 @@ export const SV: Dict = {
   'block.wisp': '✨ Irrbloss – kan tas nu av {who}. Efter nästa drag lyser det {colors}.',
   'block.chain': '🔗 Kedjad – {who} med två lediga platser tar båda skatterna på en gång.',
   'block.chainPartner': '🔗 Kedjad – skatten i andra änden av kedjan måste också gå att nå.',
+  'block.swap': '🔀 Danny Dingus byter plats på den här skatten och den andra 🔀-skatten när han kommer fram.',
   'settings.motion': '🌀 Mindre rörelse',
   'settings.motionNote': 'Inga skakningar, mindre konfetti och stillare skepp.',
   'settings.saver': '🔋 Spara batteri',
@@ -227,6 +229,7 @@ export const SV: Dict = {
   'scene.scout': 'SPEJAR',
   'scene.valkyrie': 'LYFTER',
   'scene.draug': 'ÅNGRAR',
+  'scene.danny': 'BYTER',
   'scene.lastVikings': 'Sista vikingarna!',
   'scene.emptyQueue': 'Kön är tom',
   'world.0': 'Kusten',
@@ -265,6 +268,7 @@ export const EN: Dict = {
   'who.scout': 'Sigrid',
   'who.valkyrie': 'the valkyrie',
   'who.draug': 'the draug',
+  'who.danny': 'Danny Dingus',
   'fatal.button': '🔎 Where did it go wrong?',
   'fatal.text': 'The raid could still be won until move {n}. Then {who} was sent – after that no path led to victory.',
   'fatal.undo': 'That was the last move, so Undo takes back exactly that one.',
@@ -281,6 +285,7 @@ export const EN: Dict = {
   'block.wisp': '✨ Will-o’-wisp – can be taken now by {who}. After the next move it glows {colors}.',
   'block.chain': '🔗 Chained – {who} with two free slots takes both treasures at once.',
   'block.chainPartner': '🔗 Chained – the treasure at the other end of the chain must be reachable too.',
+  'block.swap': '🔀 Danny Dingus swaps this treasure with the other 🔀 treasure when he reaches the front.',
   'settings.motion': '🌀 Reduce motion',
   'settings.motionNote': 'No shaking, less confetti and calmer ships.',
   'settings.saver': '🔋 Battery saver',
@@ -438,6 +443,7 @@ export const EN: Dict = {
   'scene.scout': 'SCOUT',
   'scene.valkyrie': 'LIFTS',
   'scene.draug': 'UNDOES',
+  'scene.danny': 'SWAPS',
   'scene.lastVikings': 'Last vikings!',
   'scene.emptyQueue': 'The queue is empty',
   'world.0': 'The Coast',
@@ -482,6 +488,8 @@ export const DATA_EN: Dict = {
   'intro.wisp.text': 'A will-o’-wisp switches between its two colours after every move. Send the right viking while it glows in the right colour.',
   'intro.chain.title': 'New: The chain',
   'intro.chain.text': 'Two chained treasures are always taken together, by the same viking. Both must be reachable, and the viking needs two free carry slots.',
+  'intro.danny.title': 'New: Danny Dingus',
+  'intro.danny.text': 'Danny Dingus plays himself. As soon as he reaches the front three he swaps the treasures marked 🔀 – and then he is gone. Plan for how the island looks after his swap.',
   'intro.draug.title': 'New: The draug',
   'intro.draug.text': 'The draug is an undead viking who carries nothing. When you send him, he puts the most recently plundered treasure back in its place. Choose when he does the least harm.',
   'intro.cage.title': 'New: The prisoner in the cage',
@@ -679,6 +687,7 @@ export function whoText(w: Who): string {
   if (w.kind === 'scout') return t('who.scout')
   if (w.kind === 'valkyrie') return t('who.valkyrie')
   if (w.kind === 'draug') return t('who.draug')
+  if (w.kind === 'danny') return t('who.danny')
   return t(w.kind === 'jarl' ? 'who.jarl' : 'who.normal', { c: t(`colorA.${w.color}`) })
 }
 

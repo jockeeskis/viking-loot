@@ -1,6 +1,6 @@
 # Viking Loot 0.7 – Niflheim, dagliga uppdrag och mer liv i ljud och bild
 
-> **Status (2026-12-03):** Fas 1–4 är klara: finputs och testarnas feedback, musik per värld och nya ljud, regelmotorn för Niflheims tre mekaniker, och Niflheim (bana 61–72) med bossen Hel, berättelsen och grafiken. Nästa: fas 5 (dagliga uppdrag och Skattkistan). Användaren startar varje fas själv.
+> **Status (2026-12-04):** Fas 1–4 och mellanfasen med Danny Dingus är klara: finputs och testarnas feedback, musik per värld och nya ljud, regelmotorn för Niflheims tre mekaniker, Niflheim (bana 61–72) med bossen Hel, och specialvikingen Danny Dingus i två banor per värld. Nästa: fas 5 (dagliga uppdrag och Skattkistan). Användaren startar varje fas själv.
 
 ## Syfte
 
@@ -190,6 +190,40 @@ Varje mekanik får:
   - "Hela Norden i guld" räknar alla 72 banor.
   - Hel lämnar reliken *Hels halvmåne* till samlaralbumet.
   - Niflheim finns på svenska och engelska.
+
+## Mellanfas: Danny Dingus
+
+Önskemål från användaren: en specialviking som finns i några banor i varje värld. Han står i kön som alla andra, men spelar sig själv så fort han kommer fram bland de tre första. Där byter han plats på 1–2 skatter.
+
+**Så blev det:**
+
+- **Regeln** (`engine.ts`):
+  - Danny (`DANNY`, `kind: 'danny'`) kan aldrig väljas och bär ingenting.
+  - I slutet av draget som tar fram honom bland de tre första byter han färg på varje 🔀-par där ingen av skatterna har tagits (händelsen `danny`).
+  - Sedan försvinner han, och väntande vikingar får direkt en chans på det som flyttats.
+  - Bytet räknas inte som ett drag, så is, tidvatten, korp och irrbloss påverkas inte.
+  - Har draget redan vunnit räden gör han ingenting.
+- **Banan bestämmer paren:**
+  - `^r` i `stacks()` märker en bytesskatt, och paren bildas i läsordning som kedjan. Det blir högst två par.
+  - Paren är vanliga färgade skatter med olika färg: inga hus, irrbloss, dolda eller låsta skatter.
+  - Det finns högst en Danny per bana, och han står aldrig bland de tre första från start.
+- **Lösaren** tar med bytesskatternas färger i nyckeln. Banor utan Danny ger samma siffror som förut.
+- **Banorna:**
+  - Två pusselbanor per värld har byggts om med Danny: 7, 10, 22, 23, 33, 35, 45, 47, 56, 58, 68 och 70.
+  - `scripts/add-danny.ts` sökte fram Dannys plats i kön och paren. Svårigheten ligger nära den gamla, men Danny ska göra skillnad: vinstandelen eller par ska ändras.
+  - Kurvan är fortfarande jämn. Par ändrades på 45, 47, 56, 58, 68 och 70.
+  - Ledtrådarna har fått en mening om Danny.
+- **Regressionstesterna** jämför banorna utan Danny (`withoutDanny`) med det gamla facit, så resten av banan är bevisat orörd.
+- **Grafiken:** Danny är renderad i Blender. Han har en rutig tunika i lila och turkos, ett hängande horn, en lockig mustasch, rött hår och ett stort flin.
+- **Scenen:**
+  - Varje bytesskatt har en 🔀-bricka i parets färg (lila, turkos), med en prickad båge mellan paret.
+  - Danny har ett eget kort (🔀 BYTER) och en lila ring i kön.
+  - När han kommer fram hoppar han ut, springer till ön och jublar. Skatterna flyger i en båge till varandras platser med ett visslande ljud och landar med varandras utseende.
+  - Med Mindre rörelse blir det ett direkt byte.
+- **Övrigt:**
+  - Ett introkort och en förklaring när man trycker på en 🔀-skatt, på svenska och engelska.
+  - De genererade lägena är orörda, eftersom Dagens räd annars skulle ändras för alla.
+- **Test:** `danny.test.ts` testar regeln, paren som hoppas över, väntande vikingar, kontrollen av banan, lösaren mot en sökning utan minne och att Danny gör skillnad på sina tolv banor.
 
 ## 5. Dagliga uppdrag och Skattkistan
 

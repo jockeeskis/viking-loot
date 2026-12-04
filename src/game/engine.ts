@@ -36,10 +36,13 @@
 //   two free carry slots; both must be reachable at the same time
 // - the draug: a queue entry that carries nothing; he puts the most recently plundered item (both items
 //   of a chain) back where it was
+// - Danny Dingus (0.7): a queue entry nobody picks. At the end of the move that brings him among the
+//   SELECTABLE front vikings he plays himself – free, no move is counted – and swaps the colours of every
+//   pair of items with `swap` pointing at each other that are both still on the island, then leaves
 
 export type LootColor = 'red' | 'blue' | 'yellow'
 export type ItemKind = 'loot' | 'stone'
-export type VikingKind = 'normal' | 'jarl' | 'wild' | 'scout' | 'valkyrie' | 'draug'
+export type VikingKind = 'normal' | 'jarl' | 'wild' | 'scout' | 'valkyrie' | 'draug' | 'danny'
 
 export type LootItem = {
   id: string
@@ -61,6 +64,7 @@ export type LootItem = {
   gate: number // Valhalla's gate: other items of this colour to take before it opens (0 = no gate)
   wisp: LootColor | null // a will-o'-wisp: the other colour it switches to after every move
   chain: string | null // the item this one is chained to (taken together)
+  swap: string | null // the item Danny Dingus swaps this one with
 }
 
 export type Viking = {
@@ -99,6 +103,7 @@ export type GameEvent =
   | { type: 'flicker'; lootId: string; color: LootColor } // a will-o'-wisp changed colour at the end of the move
   | { type: 'chain'; vikingId: string; lootId: string; partnerId: string } // a chained pair is taken (two collect events follow)
   | { type: 'draug'; vikingId: string; lootIds: string[] } // the draug put these items back (empty: nothing taken yet)
+  | { type: 'danny'; vikingId: string; pairs: [string, string][] } // Danny Dingus swapped these pairs and left
 
 export type GameState = {
   loot: LootItem[]
@@ -142,10 +147,11 @@ export type LevelLoot = {
   gate?: number
   wisp?: LootColor
   chain?: string
+  swap?: string
 }
 /** Level-wide options (0.5). */
 export type GameOptions = { raven?: number }
-export type QueueEntry = LootColor | { kind: 'jarl'; color: LootColor } | { kind: 'wild' } | { kind: 'scout' } | { kind: 'valkyrie' } | { kind: 'draug' }
+export type QueueEntry = LootColor | { kind: 'jarl'; color: LootColor } | { kind: 'wild' } | { kind: 'scout' } | { kind: 'valkyrie' } | { kind: 'draug' } | { kind: 'danny' }
 export type ShipSpec = { slots: number; color?: LootColor }
 /** One ship with WAITING_SLOTS seats, as in every level before 0.4. */
 export const DEFAULT_SHIPS: ShipSpec[] = [{ slots: WAITING_SLOTS }]
@@ -157,6 +163,7 @@ export function makeViking(entry: QueueEntry, index: number): Viking {
   if (entry.kind === 'scout') return { ...base, kind: 'scout', color: null, capacity: 0 }
   if (entry.kind === 'valkyrie') return { ...base, kind: 'valkyrie', color: null, capacity: 0 }
   if (entry.kind === 'draug') return { ...base, kind: 'draug', color: null, capacity: 0 }
+  if (entry.kind === 'danny') return { ...base, kind: 'danny', color: null, capacity: 0 }
   return { ...base, kind: 'wild', color: null, capacity: CAPACITY }
 }
 
@@ -164,6 +171,8 @@ export function createGame(loot: LevelLoot[], queue: QueueEntry[], ships: ShipSp
   // A chain may be written on one item only; both ends know their partner.
   const partner = new Map<string, string>()
   for (const l of loot) if (l.chain) { partner.set(l.id, l.chain); partner.set(l.chain, l.id) }
+  const swapWith = new Map<string, string>()
+  for (const l of loot) if (l.swap) { swapWith.set(l.id, l.swap); swapWith.set(l.swap, l.id) }
   const items: LootItem[] = loot.map(l => ({
     id: l.id,
     kind: l.stone ? 'stone' : 'loot',
@@ -184,6 +193,7 @@ export function createGame(loot: LevelLoot[], queue: QueueEntry[], ships: ShipSp
     gate: l.gate ?? 0,
     wisp: l.wisp ?? null,
     chain: partner.get(l.id) ?? null,
+    swap: swapWith.get(l.id) ?? null,
   }))
   // Tide piles keep the level order of their items (back→front).
   const tides: string[][] = []
@@ -235,8 +245,8 @@ export function gateLeft(state: GameState, item: LootItem): number {
   return Math.max(0, item.gate - taken)
 }
 
-/** Vikings that carry nothing: Sigrid the scout, the valkyrie and the draug. */
-export const carriesNothing = (v: Pick<Viking, 'kind'>) => v.kind === 'scout' || v.kind === 'valkyrie' || v.kind === 'draug'
+/** Vikings that carry nothing: Sigrid the scout, the valkyrie, the draug and Danny Dingus. */
+export const carriesNothing = (v: Pick<Viking, 'kind'>) => v.kind === 'scout' || v.kind === 'valkyrie' || v.kind === 'draug' || v.kind === 'danny'
 
 /** Loot (not stones) that a viking could take right now. */
 export function getAvailableLoot(state: GameState): LootItem[] {
@@ -244,7 +254,8 @@ export function getAvailableLoot(state: GameState): LootItem[] {
 }
 
 export function getSelectableVikings(state: GameState): Viking[] {
-  return state.status === 'playing' ? state.queue.slice(0, SELECTABLE) : []
+  // Danny Dingus plays himself, so he is never picked (he leaves as soon as he reaches the front three).
+  return state.status === 'playing' ? state.queue.slice(0, SELECTABLE).filter(v => v.kind !== 'danny') : []
 }
 
 const isFull = (v: Viking) => v.collectedCount >= v.capacity
@@ -419,13 +430,41 @@ function resolveWaiting(state: GameState, events: GameEvent[]): GameState {
  * vikings get a chance at the new colours. Only levels with wisps change here.
  */
 function endMove(state: GameState, events: GameEvent[]): GameState {
-  if (!state.loot.some(l => l.wisp && !l.collected)) return state
+  let s = state
+  if (s.loot.some(l => l.wisp && !l.collected)) {
+    const loot = s.loot.map(l => {
+      if (!l.wisp || l.collected) return l
+      events.push({ type: 'flicker', lootId: l.id, color: l.wisp })
+      return { ...l, color: l.wisp, wisp: l.color }
+    })
+    s = resolveWaiting({ ...s, loot }, events)
+  }
+  return isWon(s) ? s : dannyVisit(s, events)
+}
+
+/**
+ * Danny Dingus (0.7): once he stands among the front SELECTABLE vikings he plays himself – no move is
+ * counted – swapping the colours of every swap pair still on the island. Then he leaves
+ * and the waiting vikings get a chance at what moved.
+ */
+function dannyVisit(state: GameState, events: GameEvent[]): GameState {
+  const danny = state.queue.slice(0, SELECTABLE).find(v => v.kind === 'danny')
+  if (!danny) return state
+  const byId = new Map(state.loot.map(l => [l.id, l]))
+  const pairs: [string, string][] = []
+  for (const l of state.loot) {
+    const other = l.swap ? byId.get(l.swap) : undefined
+    if (!other || l.collected || other.collected || pairs.some(p => p.includes(l.id))) continue
+    pairs.push([l.id, other.id])
+  }
+  events.push({ type: 'danny', vikingId: danny.id, pairs })
   const loot = state.loot.map(l => {
-    if (!l.wisp || l.collected) return l
-    events.push({ type: 'flicker', lootId: l.id, color: l.wisp })
-    return { ...l, color: l.wisp, wisp: l.color }
+    const pair = pairs.find(p => p.includes(l.id))
+    if (!pair) return l
+    const other = byId.get(pair[0] === l.id ? pair[1] : pair[0])!
+    return { ...l, color: other.color }
   })
-  return resolveWaiting({ ...state, loot }, events)
+  return resolveWaiting({ ...state, loot, queue: state.queue.filter(v => v !== danny) }, events)
 }
 
 /** The draug puts the most recently taken item back where it was – both items, if it was a chained pair. */
@@ -607,6 +646,19 @@ export function validateLevelGraph(loot: LevelLoot[], ships: ShipSpec[] = DEFAUL
       if (loot.some(o => o.id !== l.id && o.chain === l.chain)) throw new Error(`${l.chain} is chained twice`)
       if (!plain || p.stone || p.gold || p.color !== l.color) throw new Error(`Chained items ${l.id} and ${p.id} must be plain loot of one colour`)
     }
+    // Danny Dingus: swap pairs are plain coloured loot that shows its colour (so a swap is a swap of places).
+    if (l.swap !== undefined) {
+      const p = byId.get(l.swap)
+      if (!p || p.id === l.id) throw new Error(`${l.id} swaps with unknown ${l.swap}`)
+      if (p.swap !== undefined && p.swap !== l.id) throw new Error(`${p.id} swaps twice`)
+      if (loot.some(o => o.id !== l.id && o.swap === l.swap)) throw new Error(`${l.swap} swaps twice`)
+      for (const x of [l, p]) {
+        if (x.stone || x.gold || x.key || x.keg || x.cage || x.gate || x.chain || x.wisp || (x.hits ?? 1) > 1 || x.lockedBy?.length || x.hidden || x.tidePile !== undefined) {
+          throw new Error(`Danny can only swap plain coloured loot (${x.id})`)
+        }
+      }
+      if (p.color === l.color) throw new Error(`Swapping ${l.id} and ${p.id} changes nothing (same colour)`)
+    }
     if (l.tidePile !== undefined) {
       if (!(Number.isInteger(l.tidePile) && l.tidePile >= 0)) throw new Error(`${l.id} has a bad tide pile`)
       if (l.stone || l.lockedBy?.length) throw new Error(`No stones or locked chests in a tide pile (${l.id})`)
@@ -659,9 +711,19 @@ export function validateLevelGraph(loot: LevelLoot[], ships: ShipSpec[] = DEFAUL
     }
     for (const g of loot.filter(l => l.gate)) if (!reach.has(g.id)) throw new Error(`Gate ${g.id} can never open`)
   }
-  if (queue?.some(q => typeof q !== 'string' && q.kind === 'valkyrie') && queue.every(q => typeof q !== 'string' && (q.kind === 'valkyrie' || q.kind === 'scout' || q.kind === 'draug'))) {
+  if (queue?.some(q => typeof q !== 'string' && q.kind === 'valkyrie') && queue.every(q => typeof q !== 'string' && (q.kind === 'valkyrie' || q.kind === 'scout' || q.kind === 'draug' || q.kind === 'danny'))) {
     throw new Error('A valkyrie needs vikings to lift')
   }
+  // 0.7: Danny Dingus – at most one, never among the front three from the start, and 1–2 swap pairs.
+  const dannies = queue?.filter(q => typeof q !== 'string' && q.kind === 'danny').length ?? 0
+  const swapPairs = loot.filter(l => l.swap).length
+  if (queue) {
+    if (dannies > 1) throw new Error('Only one Danny Dingus per level')
+    if (dannies && queue.findIndex(q => typeof q !== 'string' && q.kind === 'danny') < SELECTABLE) throw new Error('Danny Dingus cannot start among the front three')
+    if (dannies && !swapPairs) throw new Error('Danny Dingus needs swap pairs')
+    if (!dannies && swapPairs) throw new Error('Swap pairs need Danny Dingus in the queue')
+  }
+  if (swapPairs > 4) throw new Error('Danny Dingus swaps at most two pairs')
   // 0.7: a cage the draug put back would free a second prisoner.
   if (queue?.some(q => typeof q !== 'string' && q.kind === 'draug') && loot.some(l => l.cage)) {
     throw new Error('The draug cannot be used with cages')

@@ -20,6 +20,8 @@ export type AssetManifest = {
   valkyrie?: VikingAsset | null
   /** The draug (0.7): a pale undead viking. */
   draug?: VikingAsset | null
+  /** Danny Dingus (0.7): swaps treasures by himself. */
+  danny?: VikingAsset | null
   /** `gatePlaque`: where the gate overlay's plaque sits in a frame (0..1), for the count written on it (0.6). */
   loot: (SheetInfo & { frames: Record<string, number>; gatePlaque?: number[] }) | null
   ship: ShipAsset | null
@@ -74,6 +76,7 @@ export function assetFor(v: { kind: VikingKind; color: LootColor | null }): Viki
   if (v.kind === 'scout') return MANIFEST.scout ?? MANIFEST.vikings.blue
   if (v.kind === 'valkyrie') return MANIFEST.valkyrie ?? MANIFEST.scout ?? MANIFEST.vikings.yellow
   if (v.kind === 'draug') return MANIFEST.draug ?? MANIFEST.vikings.blue
+  if (v.kind === 'danny') return MANIFEST.danny ?? MANIFEST.vikings.yellow
   return v.color ? MANIFEST.vikings[v.color] : undefined
 }
 export const teamAsset = (c: LootColor) => MANIFEST.vikings[c]
@@ -191,7 +194,7 @@ export function ensureVikings(scene: Phaser.Scene, assets: VikingAsset[], done: 
 /** Create animations for every loaded character (safe to call again after a lazy load). */
 export function createAnims(scene: Phaser.Scene) {
   const all = [
-    ...Object.values(MANIFEST.vikings), ...Object.values(MANIFEST.jarls ?? {}), MANIFEST.wild, MANIFEST.scout, MANIFEST.valkyrie, MANIFEST.draug,
+    ...Object.values(MANIFEST.vikings), ...Object.values(MANIFEST.jarls ?? {}), MANIFEST.wild, MANIFEST.scout, MANIFEST.valkyrie, MANIFEST.draug, MANIFEST.danny,
   ].filter((a): a is VikingAsset => !!a)
   for (const a of all) {
     if (!scene.textures.exists(sheetKey(a))) continue

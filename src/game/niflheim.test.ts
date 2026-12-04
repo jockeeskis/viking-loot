@@ -5,7 +5,7 @@ import {
   createGame, selectViking, getSelectableVikings, validateLevelGraph, isAvailable, evaluateGameStatus,
   type GameState, type LootColor, type LevelLoot, type QueueEntry,
 } from './engine.ts'
-import { levels, stacks, startGame, DRAUG, WILD } from './levels.ts'
+import { levels, stacks, startGame, withoutDanny, DRAUG, WILD } from './levels.ts'
 import { bosses } from './bosses.ts'
 import { EVENTS } from './events.ts'
 import { solve, hint, winnable } from './solver.ts'
@@ -28,7 +28,7 @@ test('regression: levels 1–60, the five bosses and the event finales give the 
   const all = [...levels.slice(0, 60), ...bosses.filter(b => b.world < 5).map(b => b.level), ...EVENTS.map(e => e.finale)]
   assert.equal(all.length, v06.length)
   all.forEach((l, i) => {
-    const r = solve(startGame(l))
+    const r = solve(startGame(withoutDanny(l))) // Danny Dingus joined twelve of these levels afterwards
     assert.deepEqual([r.winningLines, r.losingLines, r.minWaits], v06[i], l.name)
   })
 })

@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createGame, selectViking, getSelectableVikings, validateLevelGraph, isAvailable, type GameState, type LootColor } from './engine.ts'
-import { levels, stacks, startGame, VALK, WILD } from './levels.ts'
+import { levels, stacks, startGame, withoutDanny, VALK, WILD } from './levels.ts'
 import { bosses } from './bosses.ts'
 import { solve, hint, winnable } from './solver.ts'
 import { blockReason, findsNothing } from './feedback.ts'
@@ -21,7 +21,7 @@ test('regression: levels 1–48 and the four bosses give exactly the same solver
   const all = [...levels.slice(0, 48), ...bosses.filter(b => b.world < 4).map(b => b.level)]
   assert.equal(all.length, v05.length)
   all.forEach((l, i) => {
-    const r = solve(startGame(l))
+    const r = solve(startGame(withoutDanny(l))) // 0.7: Danny Dingus joined some levels
     assert.deepEqual([r.winningLines, r.losingLines, r.minWaits], v05[i], l.name)
   })
 })

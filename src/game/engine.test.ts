@@ -4,7 +4,7 @@ import {
   createGame, selectViking, getAvailableLoot, getSelectableVikings, resolveWaitingVikings,
   evaluateGameStatus, validateLevelGraph, type GameState, type LevelLoot, type LootColor,
 } from './engine.ts'
-import { levels, stacks, SCOUT, startGame } from './levels.ts'
+import { levels, stacks, SCOUT, startGame, withoutDanny } from './levels.ts'
 import { solve, hint } from './solver.ts'
 
 const R: LootColor = 'red', B: LootColor = 'blue', Y: LootColor = 'yellow'
@@ -230,7 +230,8 @@ test('levels 1–12 keep their 0.2 solver numbers', () => {
     [22, 28], [52, 91], [168, 360], [104, 340], [208, 1055], [88, 419],
   ]
   expected.forEach(([wins, losses], i) => {
-    const r = solve(createGame(levels[i].loot, levels[i].queue))
+    const l = withoutDanny(levels[i]) // 0.7: Danny Dingus joined some levels; the rest of the level is unchanged
+    const r = solve(createGame(l.loot, l.queue))
     assert.deepEqual([r.winningLines, r.losingLines], [wins, losses], levels[i].name)
   })
 })
@@ -487,7 +488,7 @@ test('regression: levels 1–36 give exactly the same solver numbers as in 0.4',
   // [winning lines, losing lines, par] per level, computed with the 0.4 engine.
   const v04 = [[1458, 0, 0], [6, 0, 0], [18, 0, 0], [122, 34, 1], [68, 83, 1], [256, 429, 2], [22, 28, 1], [52, 91, 1], [168, 360, 2], [104, 340, 2], [208, 1055, 1], [88, 419, 2], [54, 0, 0], [180, 210, 1], [18, 0, 0], [20, 33, 1], [18, 0, 1], [308, 722, 2], [18, 0, 0], [154, 331, 1], [18, 0, 0], [162, 324, 2], [366, 923, 1], [510, 3852, 0], [18, 0, 0], [74, 76, 2], [18, 0, 0], [42, 70, 2], [18, 0, 1], [276, 280, 2], [54, 0, 0], [4308, 6963, 1], [392, 892, 2], [224, 742, 2], [259, 969, 2], [1296, 9594, 3]]
   v04.forEach((want, i) => {
-    const r = solve(startGame(levels[i]))
+    const r = solve(startGame(withoutDanny(levels[i])))
     assert.deepEqual([r.winningLines, r.losingLines, r.minWaits], want, levels[i].name)
   })
 })

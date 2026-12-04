@@ -51,6 +51,8 @@ P = {
     'mist': '#C9D6DF', 'frost': '#9FB4BF', 'bone': '#EDE6D3', 'bone_shade': '#C9C0A8', 'draug': '#55635E', 'draug_skin': '#B9C9BF',
     'rust': '#8A6A55', 'rust_dark': '#5E4636', 'spirit': '#9FE6FF', 'hel': '#2B2F45', 'hel_dark': '#171A28', 'hel_skin': '#E8EEF2',
     'iron': '#4A4F57', 'deadwood': '#4A4038',
+    # 0.7 – Danny Dingus
+    'danny': '#8E5CC4', 'danny_check': '#2FB8A6',
 }
 RAINBOW = ('#E5484D', '#F28C38', '#F5C542', '#5BBF5A', '#458FC4', '#6B5BC4')
 TEAM = {'ragnar': 'red', 'bjorn': 'blue', 'freja': 'yellow'}
@@ -319,7 +321,7 @@ def build_viking(who, color=None):
     """who: ragnar, bjorn, freja, harald (the jarl, any team colour), ylva (the wild viking) or sigrid (the scout)."""
     team = P[color] if color else P['sail_cream'] if who == 'ylva' else P['cloak'] if who == 'sigrid' \
         else P['ulvhild'] if who == 'ulvhild' else P['valkyrie'] if who == 'valkyrie' else P['loke'] if who == 'loke' \
-        else P['draug'] if who == 'draug' else P['hel'] if who == 'hel' else P[TEAM[who]]
+        else P['draug'] if who == 'draug' else P['hel'] if who == 'hel' else P['danny'] if who == 'danny' else P[TEAM[who]]
     # 0.7: the draug is pale and grey-green, Hel's face is half snow-white, half dark.
     skin = P['draug_skin'] if who == 'draug' else P['hel_skin'] if who == 'hel' else P['skin']
     sleeve = shade(team, -0.18)
@@ -361,6 +363,10 @@ def build_viking(who, color=None):
         part('cape', box(scale=(0.52, 0.05, 0.5), rot=(-0.12, 0, 0), loc=(0, 0.25, 0.08)), shade(team, -0.3), hips, smooth=False, bevel=0.03)
         part('clasp', sphere(0.045, loc=(0, -0.2, 0.33)), P['gold'], hips)
     part('belt', torus(0.285, 0.035, scale=(1, 0.88, 1), loc=(0, 0, 0.09)), P['wood_dark'], hips)
+    if who == 'danny':  # a chequered tunic: turquoise squares on the purple
+        for k, (x, z) in enumerate(((-0.12, 0.3), (0.06, 0.3), (-0.03, 0.2), (0.15, 0.2), (-0.12, 0.13), (0.06, 0.13))):
+            part('check', box(scale=(0.075, 0.02, 0.06), loc=(x, -0.255 + 0.02 * abs(x) / 0.15, z)), P['danny_check'], hips,
+                 smooth=False, outline=False)
     part('buckle', box(scale=(0.08, 0.03, 0.07), loc=(0, -0.255, 0.09)), P['gold'], hips, smooth=False, bevel=0.01)
 
     # legs
@@ -402,15 +408,21 @@ def build_viking(who, color=None):
         part('smile', sphere(1, seg=16, rings=10, cut=('below', 0), scale=(0.075, 0.03, 0.06), loc=(0, -0.252, 0.085)), P['mouth'], head, outline=False)
         browc = shade(hair, -0.25)
     else:
-        beard = {'ragnar': P['beard_red'], 'bjorn': P['beard_grey'], 'harald': P['beard_brown'], 'loke': P['hair_red'], 'draug': P['bone']}[who]
+        beard = {'ragnar': P['beard_red'], 'bjorn': P['beard_grey'], 'harald': P['beard_brown'], 'loke': P['hair_red'], 'draug': P['bone'],
+                 'danny': P['hair_red']}[who]
         long = who in ('bjorn', 'harald', 'draug')
         if who == 'loke':  # only a thin pointed goatee: the trickster keeps his grin in view
             part('goatee', cyl(0.07, 0.0, 0.2, seg=10, rot=(math.pi + 0.3, 0, 0), loc=(0, -0.2, -0.08)), beard, head, smooth=False)
+        elif who == 'danny':  # no beard – a big curly moustache and ginger tufts under the helmet
+            for sx in (-1, 1):
+                part('curl', torus(0.045, 0.018, seg=16, ring=8, rot=(math.pi / 2, 0, 0), loc=(sx * 0.19, -0.24, 0.13)), beard, head)
+                part('tuft', sphere(0.07, seg=12, rings=8, loc=(sx * 0.27, 0.0, 0.26)), beard, head)
+                part('tuft2', sphere(0.05, seg=12, rings=8, loc=(sx * 0.28, 0.08, 0.18)), beard, head)
         else:
             part('beard', sphere(1, scale=(0.25, 0.17, 0.25 if long else 0.2), loc=(0, -0.12, -0.06 if long else -0.04)), beard, head)
         for sx in (-1, 1):
             part('mustache', sphere(1, scale=(0.11, 0.07, 0.055), rot=(0, sx * 0.35, 0), loc=(sx * 0.075, -0.25, 0.105)), shade(beard, 0.08), head)
-        if who in ('ragnar', 'harald', 'loke'):  # loud, open grin
+        if who in ('ragnar', 'harald', 'loke', 'danny'):  # loud, open grin
             part('mouth', sphere(1, seg=16, rings=10, scale=(0.075, 0.03, 0.05), loc=(0, -0.262, 0.035)), P['mouth'], head, outline=False)
         browc = shade(beard, -0.15)
     stern = who in ('bjorn', 'draug', 'hel')
@@ -481,6 +493,9 @@ def build_viking(who, color=None):
         part('horn', cyl(0.07, 0.035, 0.2, rot=(0, sx * 1.0, 0), loc=(sx * 0.32, 0, hz + 0.12)), P['horn'], head)
         if who == 'draug' and sx > 0:
             continue  # one horn broken off
+        if who == 'danny' and sx > 0:  # Danny's right horn droops: it points down instead of up
+            part('horntip', cyl(0.038, 0.004, 0.16, rot=(0, math.pi - 0.5, 0), loc=(sx * 0.43, 0, hz - 0.02)), P['horn'], head)
+            continue
         part('horntip', cyl(0.038, 0.004, 0.16, rot=(0, sx * 0.25, 0), loc=(sx * 0.41, 0, hz + 0.26)), P['horn'], head)
 
     # props
@@ -1283,6 +1298,7 @@ CHARACTERS = {
     'ragnar': ('ragnar', 'red'), 'bjorn': ('bjorn', 'blue'), 'freja': ('freja', 'yellow'),
     'harald-red': ('harald', 'red'), 'harald-blue': ('harald', 'blue'), 'harald-yellow': ('harald', 'yellow'),
     'ylva': ('ylva', None), 'sigrid': ('sigrid', None), 'valkyrie': ('valkyrie', None), 'draug': ('draug', None),
+    'danny': ('danny', None),
 }
 EXTRA_ANIMS = {'sigrid': [('look', 10, 10)], 'valkyrie': [('fly', 8, 14)]}  # character-specific animations
 VIKING_FRAME = 192  # shown at ~92 logical px = 184 px on the 2x canvas
@@ -1331,6 +1347,8 @@ def render_viking(key, manifest):
         manifest['valkyrie'] = entry
     elif who == 'draug':
         manifest['draug'] = entry
+    elif who == 'danny':
+        manifest['danny'] = entry
     else:
         manifest['vikings'][color] = entry
 

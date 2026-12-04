@@ -39,6 +39,7 @@ export function blockReason(s: GameState, id: string): Text | null {
   if (!item || item.collected) return null
   if (item.kind === 'stone') return { key: 'block.stone' }
   if (item.frozenLeft > 0) return { key: 'block.ice', params: { n: item.frozenLeft } }
+  if (item.swap && s.queue.some(v => v.kind === 'danny') && !s.loot.find(l => l.id === item.swap)?.collected) return { key: 'block.swap' }
   if (isAvailable(s, item)) {
     if (item.gold) return { key: 'block.gold' }
     // 0.7: a chained pair needs one viking with two free slots; a will-o'-wisp says what it turns into.

@@ -439,6 +439,12 @@ export const sfx = {
     tone(294, 0.5, { type: 'sawtooth', vol: 0.05, slide: 330, lowpass: 1200, attack: 0.06 })
     ;[392, 494, 587, 784].forEach(f => tone(f, 1.1, { type: 'triangle', vol: 0.06, at: 0.45, attack: 0.03 }))
   },
+  /** Danny Dingus swaps treasures: a rising and a falling whistle that cross, and a boing (0.7). */
+  swap() {
+    tone(520, 0.5, { type: 'triangle', vol: 0.07, slide: 1040 })
+    tone(1040, 0.5, { type: 'triangle', vol: 0.06, slide: 520 })
+    tone(180, 0.25, { type: 'sine', vol: 0.12, slide: 320, at: 0.5 })
+  },
   /** The ship sails into a newly opened world on the map: wind and a horn (0.7). */
   sail() {
     noise(0.8, 900, 0.18)

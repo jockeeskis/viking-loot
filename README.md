@@ -2,7 +2,7 @@
 
 Mobilanpassat pusselspel med Vue 3, TypeScript och Phaser 3.
 
-- Spelregler och acceptanskriterier: `VIKING_LOOT_0.2.md` (klar) , `VIKING_LOOT_0.3.md` (klar), `VIKING_LOOT_0.4.md` (klar) och `VIKING_LOOT_0.5.md` (klar) och `VIKING_LOOT_0.6.md` (klar, version 0.6.0, testad på Android) och `VIKING_LOOT_0.7.md` (pågår: fas 1–4 klara – finputs, musik per värld, Niflheim och Hel; kvar: dagliga uppdrag och avslut)
+- Spelregler och acceptanskriterier: `VIKING_LOOT_0.2.md` (klar) , `VIKING_LOOT_0.3.md` (klar), `VIKING_LOOT_0.4.md` (klar) och `VIKING_LOOT_0.5.md` (klar) och `VIKING_LOOT_0.6.md` (klar, version 0.6.0, testad på Android) och `VIKING_LOOT_0.7.md` (pågår: fas 1–4 klara – finputs, musik per värld, Niflheim och Hel – plus Danny Dingus; kvar: dagliga uppdrag och avslut)
 - Visuell stil, UI och plan för 3D-assets: `ui-settings.md`
 
 Repo: https://github.com/jockeeskis/viking-loot

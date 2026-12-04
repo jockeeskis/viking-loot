@@ -41,6 +41,7 @@ export function withMechanic(spec: Spec, m: Mechanic, rand: () => number): Spec 
     case 'wisp': return { ...spec, wisps: 1 + Math.floor(rand() * 2) }
     case 'chain': return { ...spec, chains: 1 }
     case 'draug': return { ...spec, draugs: 1 }
+    case 'danny': return spec // Danny Dingus only visits the campaign levels (not the generated raids)
   }
 }
 

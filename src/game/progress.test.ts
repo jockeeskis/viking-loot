@@ -79,11 +79,11 @@ test('Fjordarna, Isriket, Muspelheim, Asgård and Niflheim introduce each mechan
     [60, 'wisp'], [62, 'chain'], [64, 'draug'], // Niflheim
   ]
   const seen = new Set<string>()
-  levels.slice(0, 12).forEach(l => mechanicsOf(l).forEach(m => seen.add(m)))
-  assert.equal(seen.size, 0, 'Kusten uses none of the new mechanics')
+  levels.slice(0, 12).forEach(l => mechanicsOf(l).filter(m => m !== 'danny').forEach(m => seen.add(m)))
+  assert.equal(seen.size, 0, 'Kusten uses none of the new mechanics (Danny Dingus visits every world)')
   for (const [i, m] of intros) {
     const l = levels[i]
-    const fresh = mechanicsOf(l).filter(x => !seen.has(x))
+    const fresh = mechanicsOf(l).filter(x => !seen.has(x) && x !== 'danny')
     assert.deepEqual(fresh, [m], `${l.name} introduces exactly ${m}`)
     fresh.forEach(x => seen.add(x))
     assert.equal(solve(startGame(l)).lossPath, null, `${l.name} cannot be lost`)

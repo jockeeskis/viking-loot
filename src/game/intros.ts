@@ -1,7 +1,7 @@
 // Short introductions shown the first time a level uses a new mechanic.
 import type { Level } from './levels.ts'
 
-export type Mechanic = 'house' | 'stone' | 'jarl' | 'wild' | 'hidden' | 'key' | 'ice' | 'ships' | 'scout' | 'keg' | 'tide' | 'cage' | 'raven' | 'gold' | 'gate' | 'valkyrie' | 'wisp' | 'chain' | 'draug'
+export type Mechanic = 'house' | 'stone' | 'jarl' | 'wild' | 'hidden' | 'key' | 'ice' | 'ships' | 'scout' | 'keg' | 'tide' | 'cage' | 'raven' | 'gold' | 'gate' | 'valkyrie' | 'wisp' | 'chain' | 'draug' | 'danny'
 
 export const INTROS: Record<Mechanic, { icon: string; title: string; text: string }> = {
   house: { icon: '🏠', title: 'Nytt: Hus', text: 'Ett hus tål två hugg. Varje hugg kostar vikingen en bärplats – två vikingar i samma färg kan dela på det.' },
@@ -22,6 +22,7 @@ export const INTROS: Record<Mechanic, { icon: string; title: string; text: strin
   valkyrie: { icon: '🪽', title: 'Nytt: Valkyrian', text: 'Valkyrian bär ingenting. Hon lyfter den viking som väntat längst på skeppet och ställer den sist i kön – med lasten kvar. Platsen blir fri, men vikingen kommer tillbaka.' },
   wisp: { icon: '✨', title: 'Nytt: Irrbloss', text: 'Irrblosset byter mellan sina två färger efter varje drag. Skicka rätt viking medan det lyser i rätt färg.' },
   chain: { icon: '🔗', title: 'Nytt: Kedjan', text: 'Två kedjade skatter tas alltid tillsammans, av samma viking. Båda måste gå att nå, och vikingen behöver två lediga bärplatser.' },
+  danny: { icon: '🔀', title: 'Nytt: Danny Dingus', text: 'Danny Dingus spelar sig själv. Så fort han kommer fram bland de tre första byter han plats på skatterna som är märkta med 🔀 – och sedan är han borta. Planera för hur ön ser ut efter hans byte.' },
   draug: { icon: '💀', title: 'Nytt: Draugen', text: 'Draugen är en odöd viking som inte bär något. När du skickar honom lägger han tillbaka den senast plundrade skatten på sin plats. Välj när han gör minst skada.' },
 }
 
@@ -47,5 +48,6 @@ export function mechanicsOf(level: Level): Mechanic[] {
   if (level.loot.some(l => l.wisp)) found.push('wisp')
   if (level.loot.some(l => l.chain)) found.push('chain')
   if (level.queue.some(q => typeof q !== 'string' && q.kind === 'draug')) found.push('draug')
+  if (level.queue.some(q => typeof q !== 'string' && q.kind === 'danny')) found.push('danny')
   return found
 }

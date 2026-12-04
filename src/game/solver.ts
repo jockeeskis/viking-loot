@@ -27,7 +27,9 @@ function key(s: GameState): string {
   const wisps = s.loot.some(l => l.wisp) ? `|${s.loot.map(l => (l.wisp && !l.collected ? l.color![0] : '')).join('')}` : ''
   const draugs = s.queue.filter(v => v.kind === 'draug').length
   const taken = draugs ? `|${s.taken.slice(-2 * draugs).join('.')}` : ''
-  return `${loot}|${queue}|${waiting}${tides}${wisps}${taken}`
+  // Danny Dingus: which pairs he swapped depends on what was still there, so the swap items key their colours.
+  const swaps = s.loot.some(l => l.swap) ? `|${s.loot.map(l => (l.swap && !l.collected ? l.color![0] : '')).join('')}` : ''
+  return `${loot}|${queue}|${waiting}${tides}${wisps}${taken}${swaps}`
 }
 
 function searcher() {

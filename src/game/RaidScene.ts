@@ -58,6 +58,9 @@ const SCOUT_COLOR = 0x3e7d6a
 const VALKYRIE_COLOR = 0x7fb6dc
 /** 0.7: the draug, a pale undead viking (his own art comes in phase 4). */
 const DRAUG_COLOR = 0x8a9a8c
+/** 0.7: Danny Dingus, and the colours of his two swap pairs. */
+const DANNY_COLOR = 0x8e5cc4
+const SWAP_COLORS = [0xb05cd9, 0x2fb8a6]
 const TAP_SLOP = 24 // game pixels a finger may move and still count as a tap
 const boatSeatPos = (i: number, seats: number) => ({ x: BOAT.x + (i - (seats - 1) / 2) * 28, y: BOAT.y - 10 })
 const PREVIEW_MAX = 6
@@ -809,6 +812,31 @@ export class RaidScene extends Phaser.Scene {
     return this.add.container(0, 0, [g, arrow, ...this.mark(color, -25, -26, 5)]).setName('wispNext')
   }
 
+  /** Danny Dingus' pairs in level order: 0 for the first pair, 1 for the second. */
+  private swapPairNo(id: string): number {
+    const firsts: string[] = []
+    for (const l of this.levelData.loot) if (l.swap && !firsts.includes(l.swap)) firsts.push(l.id)
+    const item = this.levelData.loot.find(l => l.id === id)
+    return Math.max(0, firsts.indexOf(firsts.includes(id) ? id : item?.swap ?? id))
+  }
+
+  /** The look of an item: after Danny's swap it keeps the look of the item that landed here (0.7). */
+  private lookKindOf(p: LevelLootPlaced, item: GameState['loot'][number]): LootKind {
+    const own = p.kind ?? this.kindOf(p.id)
+    if (!item.swap || item.color === p.color) return own
+    const other = this.levelData.loot.find(l => l.id === item.swap)
+    return other ? other.kind ?? this.kindOf(other.id) : own
+  }
+
+  /** The 🔀 badge on an item Danny Dingus will swap (0.7), in the colour of its pair. */
+  private makeSwapBadge(pair: number): Phaser.GameObjects.GameObject {
+    const g = this.add.graphics()
+    g.fillStyle(INK); g.fillCircle(25, -28, 11)
+    g.fillStyle(SWAP_COLORS[pair % 2]); g.fillCircle(25, -28, 9)
+    const icon = this.add.text(25, -28, '🔀', { fontSize: '11px', resolution: 2 }).setOrigin(0.5)
+    return this.add.container(0, 0, [g, icon]).setName('swapBadge')
+  }
+
   /** The iron shackle on a chained item (0.7): the rendered overlay, or a drawn ring. */
   private makeShackle(): Phaser.GameObjects.GameObject {
     const frame = namedLootFrame('shackle')
@@ -826,8 +854,23 @@ export class RaidScene extends Phaser.Scene {
   private drawChains(state: GameState) {
     this.chainGfx?.destroy(); this.chainGfx = undefined
     const pairs = state.loot.filter(l => l.chain && !l.collected && l.id < l.chain)
-    if (!pairs.length) return
+    const swaps = state.queue.some(v => v.kind === 'danny')
+      ? state.loot.filter(l => l.swap && !l.collected && l.id < l.swap && !state.loot.find(o => o.id === l.swap)?.collected) : []
+    if (!pairs.length && !swaps.length) return
     const g = this.add.graphics().setDepth(1.95)
+    for (const l of swaps) {
+      // A dotted arc between the two items Danny Dingus will swap, in the pair's colour.
+      const a = this.lootSprites.get(l.id), b = this.lootSprites.get(l.swap!)
+      if (!a || !b) continue
+      const col = SWAP_COLORS[this.swapPairNo(l.id) % 2]
+      const steps = Math.max(4, Math.round(Phaser.Math.Distance.Between(a.x, a.y, b.x, b.y) / 10))
+      for (let k = 1; k < steps; k++) {
+        const u = k / steps
+        const x = a.x + (b.x - a.x) * u, y = a.y - 30 + (b.y - a.y) * u - Math.sin(Math.PI * u) * 22
+        g.fillStyle(INK); g.fillCircle(x, y, 3.2)
+        g.fillStyle(col); g.fillCircle(x, y, 2.2)
+      }
+    }
     for (const l of pairs) {
       const a = this.lootSprites.get(l.id), b = this.lootSprites.get(l.chain!)
       if (!a || !b) continue
@@ -896,9 +939,9 @@ export class RaidScene extends Phaser.Scene {
     const depth = [...placed].sort((a, b) => a.at[1] - b.at[1]).indexOf(p)
     {
       const { x, y } = this.lootPos(p.at)
-      const kind = p.kind ?? this.kindOf(p.id)
+      const kind = this.lookKindOf(p, item)
       // A will-o'-wisp is drawn in the colour it has right now (0.7).
-      const art = this.makeItemGraphic(item.wisp ? { ...p, color: item.color ?? p.color } : p, item.hidden)
+      const art = this.makeItemGraphic(item.wisp || item.swap ? { ...p, kind, color: item.color ?? p.color } : p, item.hidden)
       if (p.cage && !item.hidden) this.addPrisoner(art, p.cage)
       const shadeG = this.add.graphics().setName('shade')
       // Sprites are darkened with a tint instead (see refreshLocks); the box is only for drawn art.
@@ -920,6 +963,8 @@ export class RaidScene extends Phaser.Scene {
       // 0.7: a will-o'-wisp shows the colour it turns into after the next move; a chained item wears a shackle.
       if (item.wisp && !item.hidden) overlays.push(this.makeWispNext(item.wisp))
       if (item.chain) overlays.push(this.makeShackle())
+      // Danny Dingus has not swapped yet: a 🔀 badge in the pair's colour.
+      if (item.swap && state.queue.some(v => v.kind === 'danny')) overlays.push(this.makeSwapBadge(this.swapPairNo(p.id)))
       const c = this.add.container(x, y, [art, shadeG, lock, ...overlays]).setScale(scale).setDepth(2 + depth * 0.01)
       c.setData('kind', kind).setData('color', item.color ?? p.color ?? (p.gold ? 'yellow' : undefined)).setData('stone', !!p.stone).setData('gold', !!p.gold)
       c.setSize(66, 62).setInteractive()
@@ -1136,7 +1181,7 @@ export class RaidScene extends Phaser.Scene {
   private makeCard(v: Viking, index: number): Sprite {
     const color = lookOf(v)
     const asset = assetFor(v)
-    const c = v.kind === 'scout' ? SCOUT_COLOR : v.kind === 'valkyrie' ? VALKYRIE_COLOR : v.kind === 'draug' ? DRAUG_COLOR : v.kind === 'wild' && !v.color ? GOLD : COLORS[color]
+    const c = v.kind === 'scout' ? SCOUT_COLOR : v.kind === 'valkyrie' ? VALKYRIE_COLOR : v.kind === 'draug' ? DRAUG_COLOR : v.kind === 'danny' ? DANNY_COLOR : v.kind === 'wild' && !v.color ? GOLD : COLORS[color]
     const { w, h } = CARD
     const g = this.add.graphics()
     g.fillStyle(0x000000, 0.3); g.fillRoundedRect(-w / 2 + 2, -h / 2 + 5, w, h, 16)
@@ -1176,6 +1221,10 @@ export class RaidScene extends Phaser.Scene {
     if (v.kind === 'draug') {
       extras.push(this.add.text(w / 2 - 14, -h / 2 + 14, '💀', { fontSize: '16px', resolution: 2 }).setOrigin(0.5))
       extras.push(this.add.text(0, h / 2 - 12, t('scene.draug'), cartoonText(10)).setOrigin(0.5))
+    }
+    if (v.kind === 'danny') {
+      extras.push(this.add.text(w / 2 - 14, -h / 2 + 14, '🔀', { fontSize: '16px', resolution: 2 }).setOrigin(0.5))
+      extras.push(this.add.text(0, h / 2 - 12, t('scene.danny'), cartoonText(10)).setOrigin(0.5))
     }
     // A viking the valkyrie put back in the queue still carries its load.
     if (v.collectedCount > 0) extras.push(this.add.text(-w / 2 + 18, h / 2 - 30, `${v.collectedCount}/${v.capacity}`, { ...cartoonText(11), backgroundColor: '#3b2414cc', padding: { x: 3, y: 0 } }).setOrigin(0.5))
@@ -1236,7 +1285,7 @@ export class RaidScene extends Phaser.Scene {
     rest.slice(0, PREVIEW_MAX).forEach((v, i) => {
       const x = QUEUE_PANEL.x + 24 + i * 29, y = PANEL_Y + 34
       g.fillStyle(0x2a190c); g.fillCircle(x, y, 13)
-      g.lineStyle(v.kind === 'jarl' ? 3.5 : 2.5, v.kind === 'scout' ? SCOUT_COLOR : v.kind === 'valkyrie' ? VALKYRIE_COLOR : v.kind === 'draug' ? DRAUG_COLOR : v.color ? COLORS[v.color] : GOLD); g.strokeCircle(x, y, 13)
+      g.lineStyle(v.kind === 'jarl' ? 3.5 : 2.5, v.kind === 'scout' ? SCOUT_COLOR : v.kind === 'valkyrie' ? VALKYRIE_COLOR : v.kind === 'draug' ? DRAUG_COLOR : v.kind === 'danny' ? DANNY_COLOR : v.color ? COLORS[v.color] : GOLD); g.strokeCircle(x, y, 13)
       const asset = assetFor(v)
       if (asset && this.textures.exists(portraitKey(asset))) {
         const head = this.add.image(x, y + 1, portraitKey(asset)).setDepth(6)
@@ -1333,7 +1382,7 @@ export class RaidScene extends Phaser.Scene {
       const chip = this.add.container(x, Y)
       const g = this.add.graphics()
       g.fillStyle(0x3b2414); g.fillCircle(0, 0, R)
-      g.lineStyle(2.5, v.kind === 'scout' ? SCOUT_COLOR : v.kind === 'valkyrie' ? VALKYRIE_COLOR : v.kind === 'draug' ? DRAUG_COLOR : v.color ? COLORS[v.color] : GOLD)
+      g.lineStyle(2.5, v.kind === 'scout' ? SCOUT_COLOR : v.kind === 'valkyrie' ? VALKYRIE_COLOR : v.kind === 'draug' ? DRAUG_COLOR : v.kind === 'danny' ? DANNY_COLOR : v.color ? COLORS[v.color] : GOLD)
       g.strokeCircle(0, 0, R)
       chip.add(g)
       const asset = assetFor(v)
@@ -1563,6 +1612,65 @@ export class RaidScene extends Phaser.Scene {
         sfx.unlock()
         if (a && b) sparkle(this, (a.x + b.x) / 2, (a.y + b.y) / 2 + 10)
         this.chainGfx?.destroy(); this.chainGfx = undefined
+        continue
+      }
+
+      // 0.7: Danny Dingus steps out of the queue by himself, swaps his pairs and leaves.
+      if (e.type === 'danny') {
+        const index = Math.max(0, view.queue.findIndex(v => v.id === e.vikingId))
+        const danny = view.queue[index]
+        view = { ...view, queue: view.queue.filter(v => v.id !== e.vikingId) }
+        const actor = danny ? this.makeActor(danny).setPosition(cardX(index), CARD.y - 10).setScale(0.4) : undefined
+        if (actor) {
+          await this.tween({ targets: actor, scale: 1, y: CARD.y - 46, duration: 180, ease: 'Back.easeOut' })
+          await this.runTo(actor, 180, ISLAND_CY + 60)
+          this.animate(actor, 'victory')
+        }
+        sfx.swap()
+        const moves = e.pairs.map(([a, b]) => {
+          const sa = this.lootSprites.get(a), sb = this.lootSprites.get(b)
+          if (!sa || !sb) return Promise.resolve()
+          const flyTo = (s: Sprite, x: number, y: number) => {
+            const from = { x: s.x, y: s.y }
+            s.setDepth(s.depth + 1)
+            if (this.reduced) return Promise.resolve()
+            return this.tween({
+              targets: { u: 0 }, u: 1, duration: 620, ease: 'Sine.easeInOut',
+              onUpdate: (tw: Phaser.Tweens.Tween) => {
+                const u = tw.getValue() ?? 0
+                s.setPosition(from.x + (x - from.x) * u, from.y + (y - from.y) * u - Math.sin(Math.PI * u) * 46)
+              },
+            })
+          }
+          const pa = { x: sa.x, y: sa.y, d: sa.depth }, pb = { x: sb.x, y: sb.y, d: sb.depth }
+          return Promise.all([flyTo(sa, pb.x, pb.y), flyTo(sb, pa.x, pa.y)]).then(() => {
+            // Back to their own places, now wearing each other's look and colour.
+            sa.setPosition(pa.x, pa.y).setDepth(pa.d); sb.setPosition(pb.x, pb.y).setDepth(pb.d)
+            const look = (s: Sprite) => ({ kind: s.getData('kind'), color: s.getData('color') })
+            const la = look(sa), lb = look(sb)
+            sa.setData('kind', lb.kind).setData('color', lb.color)
+            sb.setData('kind', la.kind).setData('color', la.color)
+            for (const s of [sa, sb]) {
+              ;(s.getByName('art') as Sprite | null)?.destroy()
+              s.getByName('swapBadge')?.destroy()
+              s.addAt(this.artFor(s), 0)
+              sparkle(this, s.x, s.y - 8)
+            }
+          })
+        })
+        await Promise.all(moves)
+        for (const [a, b] of e.pairs) {
+          const ca = view.loot.find(l => l.id === a)?.color ?? null, cb = view.loot.find(l => l.id === b)?.color ?? null
+          setLoot(a, { color: cb }); setLoot(b, { color: ca })
+        }
+        // Badges of pairs that were not swapped (one of the two was already taken) go too.
+        this.lootSprites.forEach(s => s.getByName('swapBadge')?.destroy())
+        this.refreshLocks(view, true)
+        if (actor) {
+          await this.delay(200)
+          await this.tween({ targets: actor, y: actor.y - 30, alpha: 0, scale: 0.6, duration: 360, ease: 'Sine.easeIn' })
+          actor.destroy()
+        }
         continue
       }
 

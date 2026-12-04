@@ -37,18 +37,28 @@ export const SCOUT: QueueEntry = { kind: 'scout' }
 export const VALK: QueueEntry = { kind: 'valkyrie' }
 /** 0.7: the draug puts the most recently plundered item back. */
 export const DRAUG: QueueEntry = { kind: 'draug' }
+/** 0.7: Danny Dingus plays himself as soon as he reaches the front three and swaps the 🔀 pairs. */
+export const DANNY: QueueEntry = { kind: 'danny' }
+/** A level as it was before Danny Dingus joined it (the regression tests compare these with older numbers). */
+export function withoutDanny<L extends { loot: LevelLoot[]; queue: QueueEntry[] }>(l: L): L {
+  return {
+    ...l,
+    queue: l.queue.filter(q => typeof q === 'string' || q.kind !== 'danny'),
+    loot: l.loot.map(x => { if (!x.swap) return x; const { swap: _, ...rest } = x; return rest as typeof x }),
+  }
+}
 
 const code: Record<string, LootColor> = { r: R, b: B, y: Y }
 
 type Token = {
   ch: string; hidden: boolean; frozen: number; key: boolean; chest: boolean; keg: boolean; cage: LootColor | null; gate: number
-  chain: boolean; wisp: LootColor | null
+  chain: boolean; wisp: LootColor | null; swap: boolean
 }
-const fresh = (): Omit<Token, 'ch'> => ({ hidden: false, frozen: 0, key: false, chest: false, keg: false, cage: null, gate: 0, chain: false, wisp: null })
+const fresh = (): Omit<Token, 'ch'> => ({ hidden: false, frozen: 0, key: false, chest: false, keg: false, cage: null, gate: 0, chain: false, wisp: null, swap: false })
 /**
  * Split a pile string into tokens. Prefixes (any order) apply to the next letter: `?` hidden, `~N` ice,
  * `!` key, `#` locked chest, `*` powder keg, `%N` gate, `-` chain. `&rb` is a red cage holding a blue prisoner,
- * `r/b` a will-o'-wisp switching between red and blue.
+ * `r/b` a will-o'-wisp switching between red and blue, `^` an item Danny Dingus swaps.
  * A leading `≈` marks a tide pile (handled by `stacks`).
  */
 function tokens(col: string): Token[] {
@@ -61,6 +71,7 @@ function tokens(col: string): Token[] {
     else if (c === '#') t.chest = true
     else if (c === '*') t.keg = true
     else if (c === '-') t.chain = true
+    else if (c === '^') t.swap = true
     else if (c === '&') {
       const [loot, prisoner] = [col[i + 1], col[i + 2]]
       if (!loot || !prisoner || !/[rby]/.test(loot) || !/[rby]/.test(prisoner)) throw new Error(`"&" needs a cage colour and a prisoner colour in "${col}"`)
@@ -107,7 +118,8 @@ function tokens(col: string): Token[] {
  * three other red items have been taken anywhere on the island.
  * 0.7: `r/b` a will-o'-wisp, red now and blue after the next move, switching after every move ·
  * `-r` a red item in a chain: chained items pair up in reading order (first with second, third with
- * fourth, piles left to right and back→front) and are only taken together.
+ * fourth, piles left to right and back→front) and are only taken together · `^r` an item Danny Dingus
+ * swaps when he reaches the front three; pairs form in reading order like chains (at most two pairs).
  * A stone crumbles when an item next to it (in a neighbouring pile, at about the same
  * depth) is plundered. What stands behind a stone also stays behind the item in front of
  * the stone, so a pile is always emptied front to back.
@@ -139,6 +151,9 @@ export function stacks(columns: string[]): LevelLootPlaced[] {
   const chained = piles.flatMap((p, c) => p.flatMap((t, row) => (t.chain ? [idOf(c, row)] : [])))
   if (chained.length % 2) throw new Error(`Chained items come in pairs (${chained.length} found)`)
   const partnerOf = (id: string) => { const k = chained.indexOf(id); return k < 0 ? undefined : chained[k ^ 1] }
+  const swapped = piles.flatMap((p, c) => p.flatMap((t, row) => (t.swap ? [idOf(c, row)] : [])))
+  if (swapped.length % 2) throw new Error(`Danny's swaps come in pairs (${swapped.length} found)`)
+  const swapOf = (id: string) => { const k = swapped.indexOf(id); return k < 0 ? undefined : swapped[k ^ 1] }
   return piles.flatMap((pile, c) => pile.map(({ ch, hidden, frozen, key, chest, keg, cage, gate, wisp }, row) => {
     const id = idOf(c, row)
     const at: [number, number] = [xOf(c), yOf(c, row)]
@@ -178,6 +193,8 @@ export function stacks(columns: string[]): LevelLootPlaced[] {
     if (wisp) l = { ...l, wisp, kind: 'wisp' }
     const partner = partnerOf(id)
     if (partner) l = { ...l, chain: partner }
+    const swapWith = swapOf(id)
+    if (swapWith) l = { ...l, swap: swapWith }
     if (tidal[c]) l = { ...l, tidePile: tideIndex(c) }
     if (chest) {
       const lockedBy = keysOf(color)
@@ -251,9 +268,9 @@ export const levels: Level[] = [
   {
     name: 'Klosterön',
     par: 1,
-    hint: 'Tre högar igen – men nu måste du välja vem som får vänta.',
-    queue: [B, R, B, Y, R],
-    loot: stacks(['rrb', 'bbyr', 'bry']),
+    hint: 'Tre högar igen – men nu måste du välja vem som får vänta. 🔀 Danny Dingus byter plats på de märkta skatterna när han kommer fram.',
+    queue: [B, R, B, DANNY, Y, R],
+    loot: stacks(['rr^b', 'bbyr', 'b^ry']),
   },
   {
     name: 'Bärnstensviken',
@@ -272,9 +289,9 @@ export const levels: Level[] = [
   {
     name: 'Jarlens gård',
     par: 2,
-    hint: 'Höga högar och sju vikingar. Spara väntplatserna tills de verkligen behövs.',
-    queue: [B, R, Y, Y, R, Y, B],
-    loot: stacks(['ybbbr', 'yyyy', 'rrrby']),
+    hint: 'Höga högar och sju vikingar. Spara väntplatserna tills de verkligen behövs. 🔀 Danny Dingus byter plats på de märkta skatterna när han kommer fram.',
+    queue: [B, R, Y, Y, R, DANNY, Y, B],
+    loot: stacks(['yb^bbr', '^yyyy', 'rrrby']),
   },
   {
     name: 'Runstensfältet',
@@ -358,16 +375,16 @@ export const levels: Level[] = [
   {
     name: 'Dimfjorden',
     par: 2,
-    hint: 'Fyra högar i dimma. Planera med det du ser – och håll en plats ledig på skeppet.',
-    queue: [B, Y, B, Y, B, B, R, R],
-    loot: stacks(['?r?b?bb', '?b?y?rb', '?b?b?yr', '?y?b?yr']),
+    hint: 'Fyra högar i dimma. Planera med det du ser – och håll en plats ledig på skeppet. 🔀 Danny Dingus byter plats på de märkta skatterna när han kommer fram.',
+    queue: [B, Y, B, Y, DANNY, B, B, R, R],
+    loot: stacks(['?r?b?b^b', '?b?y?rb', '?b?b?yr', '?y?b?y^r']),
   },
   {
     name: 'Stormnäset',
     par: 1,
-    hint: 'Hus, sten, dimma och en jarl – allt du har lärt dig på en och samma ö.',
-    queue: [Y, R, R, R, Y, B, jarl(R), B],
-    loot: stacks(['?y?b?rr', '?b?R?rr', '?y?Y?br', '?rs?rb']),
+    hint: 'Hus, sten, dimma och en jarl – allt du har lärt dig på en och samma ö. 🔀 Danny Dingus byter plats på de märkta skatterna när han kommer fram.',
+    queue: [Y, R, R, R, Y, DANNY, B, jarl(R), B],
+    loot: stacks(['?y?b?rr', '?b?R?r^r', '?y?Y?br', '?rs?r^b']),
   },
   {
     name: 'Valhalls port',
@@ -438,9 +455,9 @@ export const levels: Level[] = [
   {
     name: 'Glaciären',
     par: 2,
-    hint: 'Nyckel, kista och is på samma ö. Tänk på i vilket drag isen släpper.',
-    queue: [Y, R, R, Y, Y, R, B, B],
-    loot: stacks(['rbyb', 'b!ry~3y', '#r~2ryb', 'ryyr']),
+    hint: 'Nyckel, kista och is på samma ö. Tänk på i vilket drag isen släpper. 🔀 Danny Dingus byter plats på de märkta skatterna när han kommer fram.',
+    queue: [Y, R, R, Y, Y, DANNY, R, B, B],
+    loot: stacks(['rbyb', '^b!r^y~3y', '#r~2ryb', 'ryyr']),
   },
   {
     name: 'Norrskenet',
@@ -453,10 +470,10 @@ export const levels: Level[] = [
   {
     name: 'Ishallen',
     par: 2,
-    hint: 'Dold kista, frusen skatt och Harald i slutet av kön. Sigrid hjälper dig att planera.',
-    queue: [R, SCOUT, Y, R, R, B, Y, Y, jarl(B)],
+    hint: 'Dold kista, frusen skatt och Harald i slutet av kön. Sigrid hjälper dig att planera. 🔀 Danny Dingus byter plats på de märkta skatterna när han kommer fram.',
+    queue: [R, SCOUT, Y, R, R, DANNY, B, Y, Y, jarl(B)],
     ships: [{ slots: 3 }, { slots: 1, color: B }],
-    loot: stacks(['?r?~2y?by', '?r?r?#r?bb', '?!r?y?by', '?r?b?yy']),
+    loot: stacks(['?r?~2y?by', '?r?r?#r?b^b', '?!r?y?b^y', '?r?b?yy']),
   },
   {
     name: 'Ymers hjärta',
@@ -527,10 +544,10 @@ export const levels: Level[] = [
   },
   {
     name: 'Lavafloden',
-    par: 1,
-    hint: 'Krutfat, tidvatten och ett hus. Låt vågen jobba åt dig.',
-    queue: [B, R, B, Y, Y, B, R, R],
-    loot: stacks(['brbr', '≈yBrr', 'y*ybr', 'yrsb']),
+    par: 2,
+    hint: 'Krutfat, tidvatten och ett hus. Låt vågen jobba åt dig. 🔀 Danny Dingus byter plats på de märkta skatterna när han kommer fram.',
+    queue: [B, R, B, Y, Y, DANNY, B, R, R],
+    loot: stacks(['brbr', '≈yBrr', 'y*ybr', '^y^rsb']),
   },
   {
     name: 'Rökslöjan',
@@ -542,10 +559,10 @@ export const levels: Level[] = [
   },
   {
     name: 'Eldfjället',
-    par: 2,
-    hint: 'Is i elden, krutfat, en bur och tidvatten – allt på en och samma ö.',
-    queue: [B, Y, B, B, R, Y, Y, Y],
-    loot: stacks(['rYyy', '*r~3bsbb', 'bybr', '≈ryy&yrb']),
+    par: 1,
+    hint: 'Is i elden, krutfat, en bur och tidvatten – allt på en och samma ö. 🔀 Danny Dingus byter plats på de märkta skatterna när han kommer fram.',
+    queue: [B, Y, B, B, R, Y, Y, DANNY, Y],
+    loot: stacks(['rY^yy', '*r~3bsb^b', 'b^y^br', '≈ryy&yrb']),
   },
   {
     name: 'Surts smedja',
@@ -607,11 +624,11 @@ export const levels: Level[] = [
   },
   {
     name: 'Vindarnas tinne',
-    par: 1,
-    hint: 'Korpen tar, valkyrian lyfter och isen smälter. Håll räkningen på dragen.',
-    queue: [R, VALK, R, Y, B, B, B, B, Y, B],
+    par: 2,
+    hint: 'Korpen tar, valkyrian lyfter och isen smälter. Håll räkningen på dragen. 🔀 Danny Dingus byter plats på de märkta skatterna när han kommer fram.',
+    queue: [R, VALK, R, Y, DANNY, B, B, B, B, Y, B],
     raven: 4,
-    loot: stacks(['rbbb', 'ybry', 'brb~5y', 'rbby']),
+    loot: stacks(['^rbb^b', '^yb^ry', 'brb~5y', 'rbby']),
   },
   {
     name: 'Dimmans port',
@@ -622,10 +639,10 @@ export const levels: Level[] = [
   },
   {
     name: 'Regnbågsvågen',
-    par: 1,
-    hint: 'Tidvatten, en fånge, guld och en valkyria. Vågen bestämmer vad som står främst.',
-    queue: [B, R, R, B, R, VALK, B, Y, Y],
-    loot: stacks(['≈rbbr', 'brby&ry', 'ybry', 'ryy$b']),
+    par: 0,
+    hint: 'Tidvatten, en fånge, guld och en valkyria. Vågen bestämmer vad som står främst. 🔀 Danny Dingus byter plats på de märkta skatterna när han kommer fram.',
+    queue: [B, R, R, B, R, VALK, B, DANNY, Y, Y],
+    loot: stacks(['≈rbbr', 'brby&ry', 'yb^ry', 'r^yy$b']),
   },
   {
     name: 'Bifrosts fäste',
@@ -693,10 +710,10 @@ export const levels: Level[] = [
   },
   {
     name: 'Isgraven',
-    par: 1,
-    hint: 'Is, ett irrbloss och en draug. Här är tajming allt.',
-    queue: [Y, Y, B, DRAUG, B, B, Y, R, Y, R],
-    loot: stacks(['bryb', 'yr~5yy', 'yyby', 'yr/yrb']),
+    par: 2,
+    hint: 'Is, ett irrbloss och en draug. Här är tajming allt. 🔀 Danny Dingus byter plats på de märkta skatterna när han kommer fram.',
+    queue: [Y, Y, B, DRAUG, B, DANNY, B, Y, R, Y, R],
+    loot: stacks(['bryb', 'y^r~5yy', 'yy^by', 'yr/yrb']),
   },
   {
     name: 'Gjallarbron',
@@ -707,10 +724,10 @@ export const levels: Level[] = [
   },
   {
     name: 'Nidhöggs rötter',
-    par: 2,
-    hint: 'Tidvatten, en kedja och en draug. Både vågen och draugen ändrar vad som står främst.',
-    queue: [B, R, B, Y, Y, DRAUG, R, R, Y, R, B],
-    loot: stacks(['≈rrbrr', 'r-yrr', 'y-yyb', 'bbyyr']),
+    par: 1,
+    hint: 'Tidvatten, en kedja och en draug. Både vågen och draugen ändrar vad som står främst. 🔀 Danny Dingus byter plats på de märkta skatterna när han kommer fram.',
+    queue: [B, R, B, Y, DANNY, Y, DRAUG, R, R, Y, R, B],
+    loot: stacks(['≈rrbrr', 'r-yrr', 'y-yyb', 'bb^yy^r']),
   },
   {
     name: 'Hels grind',
