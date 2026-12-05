@@ -1460,6 +1460,9 @@ SAILS = {
     'alva': lambda u, v: _lanterns(u, v),
     'vagor': lambda u, v: P['white'] if (((v - 0.5) * 0.82 + 0.035 * math.sin((u - 0.5) * 6 * math.pi)) * 5.5) % 1 < 0.24 else '#2F6FA8',
     'sparre': lambda u, v: P['sail_red'] if (((u - 0.5) + (v - 0.5) * 0.82) * 4.5) % 1 < 0.5 else P['gold'],
+    # 0.7 – Skattkistan
+    'runor': lambda u, v: _runes(u, v),
+    'nattsol': lambda u, v: _midnight_sun(u, v),
 }
 
 
@@ -1472,6 +1475,42 @@ def _seg_dist(x, y, ax, ay, bx, by):
     dx, dy = bx - ax, by - ay
     t = max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)))
     return math.hypot(x - ax - t * dx, y - ay - t * dy)
+
+
+# Rune shapes as strokes in a 0..1 cell (x right, y up): ᚱ, ᛉ, ᛏ, ᚠ.
+RUNES = [
+    [(0.3, 0.05, 0.3, 0.95), (0.3, 0.95, 0.72, 0.75), (0.72, 0.75, 0.3, 0.55), (0.3, 0.55, 0.72, 0.05)],
+    [(0.5, 0.05, 0.5, 0.95), (0.5, 0.55, 0.2, 0.9), (0.5, 0.55, 0.8, 0.9)],
+    [(0.5, 0.05, 0.5, 0.95), (0.5, 0.95, 0.2, 0.68), (0.5, 0.95, 0.8, 0.68)],
+    [(0.3, 0.05, 0.3, 0.95), (0.3, 0.9, 0.75, 0.68), (0.3, 0.62, 0.75, 0.4)],
+]
+
+
+def _runes(u, v):
+    """Skattkistan's rune sail: a band of golden runes across dark red, gold edges top and bottom."""
+    if v < 0.07 or v > 0.93:
+        return P['gold']
+    if not 0.3 <= v <= 0.7:
+        return '#6E1E16'
+    k = min(3, int(u * 4))
+    cx, cy = u * 4 - k, (v - 0.3) / 0.4
+    if any(_seg_dist(cx, cy, *seg) < 0.075 for seg in RUNES[k]):
+        return P['gold']
+    return '#8A2A1E'
+
+
+def _midnight_sun(u, v):
+    """The midnight sun sitting on a night-blue sea, with a gold path on the water and a few stars."""
+    x, y = u - 0.5, v - 0.32
+    if v < 0.32:  # the sea, with the sun's path
+        return P['gold'] if abs(x) < 0.05 + 0.1 * (0.32 - v) and int(v * 30) % 2 == 0 else '#1B2A4E'
+    r = math.hypot(x, y * 0.82)
+    if r < 0.18:
+        return '#F2A33A' if r > 0.15 else P['gold']
+    for sx, sy in ((0.15, 0.85), (0.8, 0.78), (0.65, 0.92), (0.3, 0.7)):
+        if math.hypot(u - sx, (v - sy) * 0.82) < 0.018:
+            return P['white']
+    return '#22365F'
 
 
 def _snowflake(u, v):
@@ -1530,6 +1569,9 @@ SHIELDS = {
     'krut': lambda i, a, r: P['lava'] if int((a % (2 * math.pi)) / (math.pi / 3)) % 2 else P['soot'],
     'drake': lambda i, a, r: ('#3E8E5A', P['gold'])[(int((a % (2 * math.pi)) / (math.pi / 2)) + i) % 2],
     'guld': lambda i, a, r: P['gold_dark'] if 0.45 < r < 0.7 else P['gold'],
+    # 0.7 – Skattkistan
+    'runor': lambda i, a, r: P['gold'] if 0.5 < r < 0.68 and int((a % (2 * math.pi)) / (math.pi / 6)) % 2 else ('#6E1E16' if r < 0.5 or r >= 0.68 else '#8A2A1E'),
+    'ek': lambda i, a, r: ('#8C624A', '#B9875A')[(int(r * 6 + 0.4 * math.sin(a * 3 + i)) + i) % 2],
 }
 
 

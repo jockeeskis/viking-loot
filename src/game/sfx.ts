@@ -439,6 +439,12 @@ export const sfx = {
     tone(294, 0.5, { type: 'sawtooth', vol: 0.05, slide: 330, lowpass: 1200, attack: 0.06 })
     ;[392, 494, 587, 784].forEach(f => tone(f, 1.1, { type: 'triangle', vol: 0.06, at: 0.45, attack: 0.03 }))
   },
+  /** Skattkistan opens (0.7): a creaking lid, then a bright jingle of coins and a chord. */
+  chest() {
+    tone(140, 0.4, { type: 'sawtooth', vol: 0.05, slide: 220, lowpass: 700, attack: 0.05 })
+    ;[1319, 1568, 1976, 2349, 2637].forEach((f, i) => tone(f, 0.22, { type: 'triangle', vol: 0.07, at: 0.35 + i * 0.06 }))
+    ;[523, 659, 784, 1047].forEach(f => tone(f, 0.9, { type: 'triangle', vol: 0.05, at: 0.7, attack: 0.03 }))
+  },
   /** Danny Dingus swaps treasures: a rising and a falling whistle that cross, and a boing (0.7). */
   swap() {
     tone(520, 0.5, { type: 'triangle', vol: 0.07, slide: 1040 })

@@ -695,7 +695,9 @@ export const MANIFEST: AssetManifest = {
       "midsommar": "assets/ships/sail-midsommar.webp",
       "alva": "assets/ships/sail-alva.webp",
       "vagor": "assets/ships/sail-vagor.webp",
-      "sparre": "assets/ships/sail-sparre.webp"
+      "sparre": "assets/ships/sail-sparre.webp",
+      "runor": "assets/ships/sail-runor.webp",
+      "nattsol": "assets/ships/sail-nattsol.webp"
     },
     "shields": {
       "delad": "assets/ships/shields-delad.webp",
@@ -703,7 +705,9 @@ export const MANIFEST: AssetManifest = {
       "havet": "assets/ships/shields-havet.webp",
       "lag": "assets/ships/shields-lag.webp",
       "drake": "assets/ships/shields-drake.webp",
-      "guld": "assets/ships/shields-guld.webp"
+      "guld": "assets/ships/shields-guld.webp",
+      "runor": "assets/ships/shields-runor.webp",
+      "ek": "assets/ships/shields-ek.webp"
     }
   },
   "decor": {

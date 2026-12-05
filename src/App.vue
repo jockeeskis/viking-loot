@@ -24,6 +24,10 @@ import {
 import { shipSheet, cosmeticSheet } from './game/assets'
 import { COSMETICS, equip, owns, allOwned, overlayOf, cosmetic, grant, weeklyReward, type Slot, type Source, type OwnCtx } from './game/cosmetics'
 import { RELICS } from './game/relics'
+import {
+  loadQuests, saveQuests, startDay, todaysQuests, recordQuestWin, chestItems, runesToChest, QUEST_ICONS, RUNES_PER_CHEST,
+  type Quest, type QuestWin,
+} from './game/quests'
 import LevelMap from './components/LevelMap.vue'
 import SettingsPanel from './components/Settings.vue'
 import {
@@ -114,6 +118,33 @@ if (!savedMeta.migrated) {
 }
 /** Generated raids only use mechanics from worlds the player has completed. */
 const tier = computed(() => tierFor(worlds.map(w => (progress.value.stars[w.last] ?? 0) > 0)))
+// ---------- the daily quests and Skattkistan (0.7) ----------
+const quests = ref(loadQuests())
+/** Today's quests as the player sees them (a new day starts with fresh counts for the current tier). */
+const questDay = computed(() => startDay(quests.value, today.value, tier.value))
+const NAMED: Mechanic[] = ['wild', 'danny'] // intro titles that are names keep their capital letter
+function mechName(m: Mechanic) {
+  const title = tr(INTROS[m].title, `intro.${m}.title`).replace(/^(Nytt|New): /, '')
+  return NAMED.includes(m) ? title : title.charAt(0).toLowerCase() + title.slice(1)
+}
+const questText = (q: Quest) => t(`quest.${q.kind}`, { n: q.n, m: q.mechanic ? mechName(q.mechanic) : '' })
+const questRows = computed(() => {
+  void lang.value
+  const d = questDay.value
+  return todaysQuests(d).map((q, i) => ({ icon: QUEST_ICONS[q.kind], text: questText(q), count: d.counts[i], n: q.n, done: d.done[i] }))
+})
+const runesNow = computed(() => runesToChest(quests.value))
+/** The item Skattkistan just gave ('' when the chest is empty), shown in its own box; null when closed. */
+const chestOpen = ref<string | null>(null)
+const chestView = computed(() => {
+  const id = chestOpen.value
+  if (id === null) return null
+  if (!id) return { icon: '✨', name: t('chest.emptyName'), text: t('chest.empty') }
+  const c = cosmetic(id)
+  if (c) return { icon: c.slot === 'sail' ? '⛵' : '🛡️', name: cosName(id), text: t(`chest.where.${c.slot}`) }
+  const r = RELICS.find(x => x.id === id)!
+  return { icon: r.icon, name: relicName(r), text: `${relicText(r)} ${t('chest.where.relic')}` }
+})
 
 // ---------- what is being played ----------
 type Mode = 'campaign' | 'daily' | 'endless' | 'boss' | 'weekly' | 'event'
@@ -187,6 +218,7 @@ function update(d: RaidUpdate) {
   if (tutorial.value === 'send' && d.moves > 0) advanceTutorial('moved')
   if (tutorial.value && d.status !== 'playing') endTutorial()
   if (justWon) {
+    const tierAtStart = tier.value // the quests of a day keep the tier the day started with
     lastStars.value = starsFor(d.waits, active.value.par)
     const shipsBefore = unlockedShips(progress.value)
     const rewardsBefore = allOwned(ownCtx.value)
@@ -236,6 +268,25 @@ function update(d: RaidUpdate) {
       stats: recordRaid(meta.value.stats, {
         mode: mode.value, stars: lastStars.value, par: active.value.par, loot, chests, kegs, usedUndo, usedHint,
       }),
+    }
+    // 0.7: the daily quests count every win; finished quests give runes, every tenth rune opens the chest.
+    today.value = dateKey(new Date())
+    const win: QuestWin = {
+      mode: mode.value, stars: lastStars.value, loot, usedUndo, usedHint, waits: d.waits,
+      gold: active.value.loot.filter(l => l.gold).length, mechanics: mechanicsOf(active.value),
+    }
+    const qr = recordQuestWin(quests.value, today.value, quests.value.day === today.value ? quests.value.tier : tierAtStart, win)
+    const openedBefore = quests.value.opened
+    quests.value = qr.qp
+    saveQuests(quests.value)
+    const todays = todaysQuests(qr.qp)
+    for (const i of qr.finished) toast('📜', t('toast.quest', { q: questText(todays[i]) }), t('toast.questText', { r: runesToChest(qr.qp), max: RUNES_PER_CHEST }))
+    if (qr.chests > 0) {
+      const items = chestItems(openedBefore, qr.qp.opened)
+      meta.value = grant(meta.value, items)
+      rewardsBefore.push(...items) // the chest shows them itself
+      chestOpen.value = items[0] ?? ''
+      sfx.chest()
     }
     checkAchievements()
     if (conquered.value !== null) sfx.conquer()
@@ -567,7 +618,7 @@ function dropToast() {
   toastTimer = toasts.value.length ? setTimeout(dropToast, toasts.value.length >= TOASTS_SHOWN ? 1600 : 2400) : undefined
 }
 function checkAchievements() {
-  const ids = newlyEarned(meta.value, { stats: meta.value.stats, progress: progress.value, modes: modes.value })
+  const ids = newlyEarned(meta.value, { stats: meta.value.stats, progress: progress.value, modes: modes.value, quests: quests.value })
   meta.value = unlock(meta.value, ids, dateKey(new Date()))
   saveMeta(meta.value)
   for (const id of ids) {
@@ -576,7 +627,7 @@ function checkAchievements() {
   }
 }
 const achievementView = computed(() => {
-  const c = { stats: meta.value.stats, progress: progress.value, modes: modes.value }
+  const c = { stats: meta.value.stats, progress: progress.value, modes: modes.value, quests: quests.value }
   return ACHIEVEMENTS.map(a => {
     const p = a.progress?.(c)
     return { ...a, title: achTitle(a), text: achText(a), earned: !!meta.value.unlocked[a.id], progressText: p ? `${p[0]}/${p[1]}` : '' }
@@ -625,6 +676,7 @@ function sourceText(src: Source) {
   if (src.kind === 'boss') { const b = bosses.find(x => x.id === src.id); return b ? t('reward.fromBoss', { name: bName(b.world) }) : '' }
   if (src.kind === 'event') return t('reward.fromEvent', { name: t(`event.${src.id}`) })
   if (src.kind === 'weekly') return t('reward.fromWeekly')
+  if (src.kind === 'chest') return t('reward.fromChest')
   return ''
 }
 /** The reward an achievement gives, shown under it in the list. */
@@ -697,7 +749,11 @@ const eventView = computed(() => {
 })
 const onVisible = () => { if (!document.hidden) today.value = dateKey(new Date()) }
 
+// A new day may start while the app is open: the quests and Dagens räd follow when it is shown again.
+function refreshDay() { if (!document.hidden) today.value = dateKey(new Date()) }
+onBeforeUnmount(() => document.removeEventListener('visibilitychange', refreshDay))
 onMounted(() => {
+  document.addEventListener('visibilitychange', refreshDay)
   setMusicTheme(themeNow())
   window.addEventListener('pointerdown', unlockAudio, { once: true })
   document.addEventListener('visibilitychange', onVisible)
@@ -854,6 +910,15 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
           <button class="close-btn" @click="showAlbum = false">{{ t('story.close') }}</button>
         </div>
       </div>
+      <div v-if="chestView" class="overlay chest-overlay" @click.self="chestOpen = null">
+        <div class="result chest-open" role="dialog" :aria-label="t('chest.title')">
+          <div class="chest-anim" :class="{ still: reduced }" aria-hidden="true">🧰</div>
+          <h2>{{ t('chest.title') }}</h2>
+          <p class="chest-item"><span class="relic-icon">{{ chestView.icon }}</span><strong>{{ chestView.name }}</strong></p>
+          <p><small>{{ chestView.text }}</small></p>
+          <button class="go" @click="chestOpen = null">{{ t('chest.ok') }}</button>
+        </div>
+      </div>
       <SettingsPanel
         v-if="showSettings" :t="t" :lang="lang" :music="music" :sound="!muted"
         :vibration="settings.vibration" :color-marks="settings.colorMarks"
@@ -888,6 +953,22 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
           <small>{{ t('endless.recordCard', { r: roundsText(modes.endless.best) }) }}</small>
         </span>
       </button>
+    </div>
+    <div class="mode-wide quests" :class="{ done: questRows.every(q => q.done) }">
+      <div class="mode-head">
+        <span class="mode-icon">📜</span>
+        <span class="mode-text"><strong>{{ t('quests.title') }}</strong><small>{{ t('quests.sub') }}</small></span>
+        <span class="chest-meter" :class="{ near: runesNow >= RUNES_PER_CHEST - 2 }" :title="t('quests.chest')">
+          <svg class="rune" viewBox="0 0 20 24" aria-hidden="true"><path d="M3 22 4 4Q10 0 16 4l1 18Z" fill="#8e9196" stroke="#3b2414" stroke-width="1.6"/><path d="M8 18V7l5 4-5 3 5 4" fill="none" stroke="#ffd45a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <b>{{ runesNow }}/{{ RUNES_PER_CHEST }}</b><span class="chest-icon">🧰</span>
+        </span>
+      </div>
+      <ul class="quest-list">
+        <li v-for="(q, i) in questRows" :key="i" :class="{ done: q.done }">
+          <span class="q-icon">{{ q.icon }}</span><span class="q-text">{{ q.text }}</span>
+          <span class="q-count">{{ q.done ? '✔' : `${q.count}/${q.n}` }}</span>
+        </li>
+      </ul>
     </div>
     <div class="mode-wide" :class="{ current: mode === 'weekly', done: weekView.done }">
       <div class="mode-head">

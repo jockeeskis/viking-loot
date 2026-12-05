@@ -13,6 +13,7 @@ export type Source =
   | { kind: 'boss'; id: BossId }
   | { kind: 'event'; id: string }
   | { kind: 'weekly' }
+  | { kind: 'chest' } // 0.7: Skattkistan, opened with runes from the daily quests
 export type Cosmetic = { id: string; slot: Slot; name: string; text: string; source: Source }
 
 export const DEFAULT_SAIL = 'sail-standard'
@@ -35,6 +36,9 @@ export const COSMETICS: Cosmetic[] = [
   { id: 'sail-alva', slot: 'sail', name: 'Lyktsegel', text: 'Lyktor som lyser i dimman, från Alvablot.', source: { kind: 'event', id: 'alvablot' } },
   { id: 'sail-vagor', slot: 'sail', name: 'Vågsegel', text: 'Vita vågor på blått.', source: { kind: 'weekly' } },
   { id: 'sail-sparre', slot: 'sail', name: 'Sparresegel', text: 'Rött och guld i sneda band.', source: { kind: 'weekly' } },
+  // 0.7: Skattkistan
+  { id: 'sail-runor', slot: 'sail', name: 'Runsegel', text: 'Gyllene runor på mörkrött – ristade en runa i taget.', source: { kind: 'chest' } },
+  { id: 'sail-nattsol', slot: 'sail', name: 'Nattsolsegel', text: 'Midnattssolen över ett nattblått hav.', source: { kind: 'chest' } },
   { id: DEFAULT_SHIELDS, slot: 'shields', name: 'Skeppets egna', text: 'Sköldarna som hör till skeppet.', source: { kind: 'default' } },
   { id: 'shields-havet', slot: 'shields', name: 'Havets sköldar', text: 'Blått och vitt som skummet på vågorna.', source: ach('loot-100') },
   { id: 'shields-lag', slot: 'shields', name: 'Lagets sköldar', text: 'Rött, blått och gult – Ragnar, Björn och Freja.', source: ach('perfect-10') },
@@ -42,6 +46,9 @@ export const COSMETICS: Cosmetic[] = [
   { id: 'shields-krut', slot: 'shields', name: 'Krutsköldar', text: 'Svart och eldorange, för den som sprängt sin beskärda del.', source: ach('kegs-25') },
   { id: 'shields-drake', slot: 'shields', name: 'Drakens sköldar', text: 'Grönt och guld i fyrdelade fält.', source: ach('endless-10') },
   { id: 'shields-guld', slot: 'shields', name: 'Guldsköldar', text: 'Rent guld – Hela Norden i guld.', source: ach('all-gold') },
+  // 0.7: Skattkistan
+  { id: 'shields-runor', slot: 'shields', name: 'Runsköldar', text: 'Mörkröda sköldar med en gyllene runring.', source: { kind: 'chest' } },
+  { id: 'shields-ek', slot: 'shields', name: 'Eksköldar', text: 'Sköldar av gammal ek, med årsringarna kvar.', source: { kind: 'chest' } },
 ]
 
 /** What decides ownership: earned achievements, beaten bosses and ids granted by events. */

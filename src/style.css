@@ -144,3 +144,26 @@ button:disabled{cursor:not-allowed;opacity:.4}
 .boss-go-icon{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ff9d5c,#c2412b 70%);border:2px solid #3b2414;font-size:16px}
 .less-motion .overlay,.less-motion .overlay>.result,.less-motion .result-stars i.on{animation:none}
 @media (prefers-reduced-motion:reduce){.overlay,.overlay>.result,.result-stars.perfect i.on{animation:none}}
+
+/* 0.7: the daily quests and Skattkistan */
+.mode-wide.quests{background:linear-gradient(#5a4a2f,#33281a)}
+.mode-wide.quests .mode-text{flex:1}
+.chest-meter{display:flex;align-items:center;gap:4px;padding:4px 8px;border-radius:12px;background:#00000033;font-size:13px;color:#ffd45a;white-space:nowrap}
+.chest-meter .rune{width:16px;height:19px}
+.chest-meter .chest-icon{font-size:18px}
+.chest-meter.near .chest-icon{animation:chest-glow 1.6s ease-in-out infinite}
+@keyframes chest-glow{0%,100%{filter:drop-shadow(0 0 0 #ffd45a00)}50%{filter:drop-shadow(0 0 6px #ffd45a)}}
+.quest-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
+.quest-list li{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;background:#00000026;font-size:13px}
+.quest-list .q-text{flex:1;line-height:1.25}
+.quest-list .q-count{font-weight:700;color:#ffd45a;min-width:34px;text-align:right}
+.quest-list li.done{background:#2b5a3c66}
+.quest-list li.done .q-text{opacity:.8;text-decoration:line-through;text-decoration-color:#ffd45a99}
+.chest-open{text-align:center}
+.chest-anim{font-size:64px;line-height:1;margin:4px 0 6px;animation:chest-pop .9s cubic-bezier(.3,1.5,.5,1) both,chest-shine 2.4s ease-in-out .9s infinite}
+.chest-anim.still{animation:none}
+@keyframes chest-pop{0%{transform:scale(.3) rotate(-12deg);opacity:0}60%{transform:scale(1.15) rotate(6deg);opacity:1}100%{transform:none}}
+@keyframes chest-shine{0%,100%{filter:drop-shadow(0 0 4px #ffd45a66)}50%{filter:drop-shadow(0 0 14px #ffd45a)}}
+.chest-item{display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px;margin:6px 0}
+.less-motion .chest-anim,.less-motion .chest-meter.near .chest-icon{animation:none}
+@media (prefers-reduced-motion:reduce){.chest-anim,.chest-meter.near .chest-icon{animation:none}}

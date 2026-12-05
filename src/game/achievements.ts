@@ -6,6 +6,7 @@ import { weekDone, eventDone, type ModeProgress } from './modes.ts'
 import { EVENTS, EVENT_NAMES, type EventId } from './events.ts'
 import { COSMETICS, DEFAULT_SAIL, DEFAULT_SHIELDS } from './cosmetics.ts'
 import { RELICS } from './relics.ts'
+import type { QuestProgress } from './quests.ts'
 
 export type Stats = {
   raidsWon: number // every win: campaign, Dagens räd and endless rounds
@@ -26,7 +27,7 @@ export type Meta = {
   owned: string[] // 0.6: cosmetics and relics given by events and the weekly challenge
 }
 /** What the game knows when deciding achievements. */
-export type Ctx = { stats: Stats; progress: Progress; modes: ModeProgress }
+export type Ctx = { stats: Stats; progress: Progress; modes: ModeProgress; quests?: QuestProgress }
 
 // ---------------------------------------------------------------- ships
 
@@ -150,6 +151,16 @@ export const ACHIEVEMENTS: Achievement[] = [
     id: 'endless-10', icon: '🐉', title: 'Oändlig', text: 'Klara tio rundor i den oändliga räden.',
     done: c => c.modes.endless.best >= 10, progress: c => [Math.min(c.modes.endless.best, 10), 10],
   },
+  // 0.7: the daily quests and Skattkistan
+  {
+    id: 'runristare', icon: '🪨', title: 'Runristare', text: 'Klara alla tre dagliga uppdrag sju dagar i rad.',
+    done: c => (c.quests?.full.best ?? 0) >= 7, progress: c => [Math.min(c.quests?.full.best ?? 0, 7), 7],
+  },
+  {
+    id: 'runes-100', icon: '📜', title: 'Hundra runor', text: 'Samla 100 runor från de dagliga uppdragen.',
+    done: c => (c.quests?.runes ?? 0) >= 100, progress: c => [Math.min(c.quests?.runes ?? 0, 100), 100],
+  },
+  { id: 'chest-1', icon: '🧰', title: 'Kistan öppnad', text: 'Öppna Skattkistan för första gången.', done: c => (c.quests?.opened ?? 0) >= 1 },
   // 0.6: the weekly challenge and the events
   { id: 'weekly-1', icon: '🗓️', title: 'Veckans hjälte', text: 'Klara alla tre öar i en veckas utmaning.', done: c => Object.keys(c.modes.weekly).some(w => weekDone(c.modes, w)) },
   ...EVENTS.map((e): Achievement => ({

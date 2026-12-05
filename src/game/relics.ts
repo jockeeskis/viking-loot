@@ -21,5 +21,10 @@ export const RELICS: Relic[] = [
   { id: 'relic-korpfjader', icon: '🪶', name: 'Korpfjädern', text: 'Från en av Odens korpar. Den vet mer än den säger.', source: { kind: 'weekly' } },
   { id: 'relic-barnsten', icon: '🟠', name: 'Bärnstenen', text: 'Havets guld, med en liten fluga inuti.', source: { kind: 'weekly' } },
   { id: 'relic-runsten', icon: '🪨', name: 'Runstenen', text: 'Runorna berättar om en räd som ingen annan minns.', source: { kind: 'weekly' } },
+  // Skattkistan (0.7), opened with runes from the daily quests
+  { id: 'relic-solsten', icon: '🔆', name: 'Solstenen', text: 'Håll upp den mot himlen, så visar den var solen står – även i dimma.', source: { kind: 'chest' } },
+  { id: 'relic-bagare', icon: '🏆', name: 'Silverbägaren', text: 'Ragnar säger att den är till mjöd. Björn dricker mjölk ur den.', source: { kind: 'chest' } },
+  { id: 'relic-runring', icon: '💍', name: 'Runringen', text: 'En ring av guld med runor runt om. Ingen har kunnat läsa dem.', source: { kind: 'chest' } },
+  { id: 'relic-kistnyckel', icon: '🗝️', name: 'Kistnyckeln', text: 'Nyckeln till Skattkistan själv. Nu är den din.', source: { kind: 'chest' } },
   { id: 'relic-mjodhorn', icon: '📯', name: 'Mjödhornet', text: 'Alltid fullt, hur mycket Ragnar än dricker.', source: { kind: 'weekly' } },
 ]

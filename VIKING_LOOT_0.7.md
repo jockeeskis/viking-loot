@@ -1,6 +1,6 @@
 # Viking Loot 0.7 – Niflheim, dagliga uppdrag och mer liv i ljud och bild
 
-> **Status (2026-12-04):** Fas 1–4 och mellanfasen med Danny Dingus är klara: finputs och testarnas feedback, musik per värld och nya ljud, regelmotorn för Niflheims tre mekaniker, Niflheim (bana 61–72) med bossen Hel, och specialvikingen Danny Dingus i två banor per värld. Nästa: fas 5 (dagliga uppdrag och Skattkistan). Användaren startar varje fas själv.
+> **Status (2026-12-05):** Fas 1–5 och mellanfasen med Danny Dingus är klara: finputs och testarnas feedback, musik per värld och nya ljud, regelmotorn för Niflheims tre mekaniker, Niflheim (bana 61–72) med bossen Hel, Danny Dingus i två banor per värld, och dagliga uppdrag med Skattkistan. Nästa: fas 6 (0.7.0 och test på Android). Användaren startar varje fas själv.
 
 ## Syfte
 
@@ -241,6 +241,48 @@ Varje mekanik får:
 - **Kartan:** ett uppdragskort bredvid Dagens räd.
 - **Fler prestationer:** till exempel uppdrag 7 dagar i rad och 100 runor.
 
+**Så blev det (fas 5):**
+
+- **Uppdragen** (`quests.ts`, ren modul) är tre om dagen, av olika slag:
+  - vinn N räder
+  - tre stjärnor
+  - vinn utan att någon väntar
+  - plundra N skatter
+  - Dagens räd
+  - utan att ångra eller ta tips
+  - N rundor i den oändliga räden
+  - vinn en räd med en viss mekanik
+  - ta N guld
+- **Vilka uppdrag som kommer:**
+  - De seedas på datum och nivå, så alla på samma nivå får samma uppdrag samma dag.
+  - Bara det spelaren redan kan kommer med: mekaniker efter Kusten och guld efter Asgård.
+  - Dagens nivå sparas, så uppdragen inte byts mitt på dagen.
+- **Räkningen:**
+  - Varje vinst räknas, i alla lägen.
+  - Ett klart uppdrag ger en runa, en enda gång.
+  - En ny dag börjar från noll men behåller runorna. Har appen varit öppen över midnatt byts uppdragen när den visas igen.
+- **Skattkistan:**
+  - Kistan öppnas vid var tionde runa och ger nästa föremål i poolen via `grant()`.
+  - Poolen har åtta föremål: *Runsegel*, *Solstenen*, *Runsköldar*, *Silverbägaren*, *Nattsolsegel*, *Runringen*, *Eksköldar* och *Kistnyckeln*.
+  - När poolen är slut är kistan tom, men runorna räknas vidare.
+  - Seglen och sköldarna är renderade i Blender som nya mönster: guldrunor på mörkrött, midnattssol över nattblått hav, en runring och ekens årsringar.
+- **Gränssnittet:**
+  - Kortet *Dagens uppdrag* ligger under Dagens räd. Det visar uppdragen med mätare och bockar, och runorna mot kistan med en ritad runsten. Kistan glöder när den är nära.
+  - Ett klart uppdrag ger notisen "Uppdrag klart! +1 runa".
+  - När kistan öppnas visas en egen ruta med föremålet, en animation (inte med Mindre rörelse) och ett eget ljud.
+- **Prestationer:** *Runristare* (alla tre uppdrag sju dagar i rad), *Hundra runor* och *Kistan öppnad*.
+- **Sparning:** egen nyckel `viking-loot-0.7-quests`, som tål trasig data. Gamla sparningar börjar från noll.
+- **Test:** `quests.test.ts` kontrollerar:
+  - samma uppdrag samma dag
+  - att uppdragen följer nivån
+  - räkningen för varje slag
+  - en runa per uppdrag
+  - en ny dag
+  - kistan och poolen
+  - strecket av hela dagar
+  - sparningen
+  - prestationerna
+
 ## 6. Faser
 
 1. Finputs och testarnas feedback
@@ -255,7 +297,7 @@ Varje mekanik får:
 - [x] Banorna 1–60, bossarna och händelserna har samma siffror från lösaren som i 0.6.
 - [x] Varje ny mekanik har tester och en introbana som inte går att förlora (`niflheim.test.ts`, `progress.test.ts`).
 - [x] Alla 72 banor och de sex bossarna är vinnbara, och `par` stämmer med lösaren (`engine.test.ts`, `bosses.test.ts`, `check-levels`).
-- [ ] Uppdragen är desamma under samma dag, och belöningar delas bara ut en gång.
+- [x] Uppdragen är desamma under samma dag, och belöningar delas bara ut en gång (`quests.test.ts`).
 - [ ] Gamla sparningar laddas och migreras.
 - [ ] Musiken går att stänga av, och Mindre rörelse och Spara batteri respekteras.
 - [ ] Testat på Android.
