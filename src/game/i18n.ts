@@ -54,6 +54,7 @@ export const SV: Dict = {
   'who.scout': 'Sigrid',
   'who.valkyrie': 'valkyrian',
   'who.draug': 'draugen',
+  'who.giant': 'jätten',
   'who.danny': 'Danny Dingus',
   'fatal.button': '🔎 Var gick det fel?',
   'fatal.text': 'Räden gick att vinna fram till drag {n}. Där skickades {who} – efter det fanns ingen väg till seger.',
@@ -61,6 +62,8 @@ export const SV: Dict = {
   'fatal.none': 'Den här ön gick inte att vinna härifrån.',
   'block.stone': '🪨 En sten – den rasar när en skatt bredvid plundras.',
   'block.ice': '❄️ Fruset – tinar om {n} drag.',
+  'block.snow': '🏔️ Under snö – smälter om {n} drag.',
+  'block.heavy': '🪨 Tung – {who} med två lediga platser bär den.',
   'block.tide': '🌊 Tidvatten – bara den främsta i högen kan tas.',
   'block.under': '⛔ Något ligger framför – plundra det först.',
   'block.lock': '🔒 Låst – plundra nyckeln först.',
@@ -279,6 +282,7 @@ export const SV: Dict = {
   'scene.scout': 'SPEJAR',
   'scene.valkyrie': 'LYFTER',
   'scene.draug': 'ÅNGRAR',
+  'scene.giant': 'FLYTTAR',
   'scene.danny': 'BYTER',
   'scene.lastVikings': 'Sista vikingarna!',
   'scene.emptyQueue': 'Kön är tom',
@@ -318,6 +322,7 @@ export const EN: Dict = {
   'who.scout': 'Sigrid',
   'who.valkyrie': 'the valkyrie',
   'who.draug': 'the draug',
+  'who.giant': 'the giant',
   'who.danny': 'Danny Dingus',
   'fatal.button': '🔎 Where did it go wrong?',
   'fatal.text': 'The raid could still be won until move {n}. Then {who} was sent – after that no path led to victory.',
@@ -325,6 +330,8 @@ export const EN: Dict = {
   'fatal.none': 'This island could not be won from here.',
   'block.stone': '🪨 A stone – it crumbles when a treasure next to it is plundered.',
   'block.ice': '❄️ Frozen – thaws in {n} moves.',
+  'block.snow': '🏔️ Under snow – melts in {n} moves.',
+  'block.heavy': '🪨 Heavy – {who} with two free slots can carry it.',
   'block.tide': '🌊 Tide – only the front item of the pile can be taken.',
   'block.under': '⛔ Something is in front – plunder that first.',
   'block.lock': '🔒 Locked – plunder the key first.',
@@ -543,6 +550,7 @@ export const EN: Dict = {
   'scene.scout': 'SCOUT',
   'scene.valkyrie': 'LIFTS',
   'scene.draug': 'UNDOES',
+  'scene.giant': 'MOVES',
   'scene.danny': 'SWAPS',
   'scene.lastVikings': 'Last vikings!',
   'scene.emptyQueue': 'The queue is empty',
@@ -592,6 +600,12 @@ export const DATA_EN: Dict = {
   'intro.danny.text': 'Danny Dingus plays himself. As soon as he reaches the front three he swaps the treasures marked 🔀 – and then he is gone. Plan for how the island looks after his swap.',
   'intro.draug.title': 'New: The draug',
   'intro.draug.text': 'The draug is an undead viking who carries nothing. When you send him, he puts the most recently plundered treasure back in its place. Choose when he does the least harm.',
+  'intro.heavy.title': 'New: Heavy treasure',
+  'intro.heavy.text': 'A heavy treasure fills both carry slots. Only a viking with two free slots can carry it – a viking that has already taken something must leave it. A jarl manages one heavy and one ordinary.',
+  'intro.avalanche.title': 'New: Avalanche',
+  'intro.avalanche.text': 'After every N-th move the snow comes down and covers the front treasure of every pile. During the next move they cannot be taken – then the snow has melted. Count the moves and save a viking who needs nothing.',
+  'intro.giant.title': 'New: The giant',
+  'intro.giant.text': 'The giant carries nothing. When you send him, he lifts the front treasure of the tallest pile and puts it in front of the shortest pile. It can open a way – or close one.',
   'intro.cage.title': 'New: The prisoner in the cage',
   'intro.cage.text': 'Plunder the cage and the prisoner steps up to the front of the queue – an extra viking you can send at once.',
   'intro.raven.title': 'New: The raven',
@@ -810,6 +824,7 @@ export function whoText(w: Who): string {
   if (w.kind === 'valkyrie') return t('who.valkyrie')
   if (w.kind === 'draug') return t('who.draug')
   if (w.kind === 'danny') return t('who.danny')
+  if (w.kind === 'giant') return t('who.giant')
   return t(w.kind === 'jarl' ? 'who.jarl' : 'who.normal', { c: t(`colorA.${w.color}`) })
 }
 

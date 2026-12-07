@@ -60,6 +60,7 @@ const VALKYRIE_COLOR = 0x7fb6dc
 const DRAUG_COLOR = 0x8a9a8c
 /** 0.7: Danny Dingus, and the colours of his two swap pairs. */
 const DANNY_COLOR = 0x8e5cc4
+const GIANT_COLOR = 0x6f8196 // 0.8: the giant, grey as the mountain
 const SWAP_COLORS = [0xb05cd9, 0x2fb8a6]
 const TAP_SLOP = 24 // game pixels a finger may move and still count as a tap
 const boatSeatPos = (i: number, seats: number) => ({ x: BOAT.x + (i - (seats - 1) / 2) * 28, y: BOAT.y - 10 })
@@ -163,6 +164,7 @@ export class RaidScene extends Phaser.Scene {
   private decor: Phaser.GameObjects.GameObject[] = [] // per-level marks on the island (tide water)
   private tideText?: Phaser.GameObjects.Text // moves until the tide turns
   private ravenText?: Phaser.GameObjects.Text // moves until the raven comes
+  private snowText?: Phaser.GameObjects.Text // 0.8: moves until the next avalanche
 
   constructor() { super('Raid') }
 
@@ -620,6 +622,7 @@ export class RaidScene extends Phaser.Scene {
     const badge = { ...cartoonText(12), padding: { x: 6, y: 2 } }
     this.tideText = this.add.text(38, 26, '', { ...badge, backgroundColor: '#1f6fb0ee' }).setOrigin(0.5).setDepth(41).setVisible(false)
     this.ravenText = this.add.text(322, 26, '', { ...badge, backgroundColor: '#2b2f38ee' }).setOrigin(0.5).setDepth(41).setVisible(false)
+    this.snowText = this.add.text(38, 26, '', { ...badge, backgroundColor: '#5f7f9cee' }).setOrigin(0.5).setDepth(41).setVisible(false)
   }
 
   private drawSlots(waiting: Viking[] = this.state.waiting) {
@@ -693,6 +696,19 @@ export class RaidScene extends Phaser.Scene {
   // ---------- Loot ----------
 
   private lootPos(at: [number, number]) { return { x: 54 + at[0] * 84, y: 112 + at[1] * ROW_H + this.lootOffsetY } }
+  /** Where an item stands now: its place in the level, or (0.8) just in front of the item the giant put it before. */
+  private itemPos(id: string, state: GameState, depth = 0): { x: number; y: number } {
+    const item = state.loot.find(l => l.id === id)
+    if (item?.onto && depth < 20) { const p = this.itemPos(item.onto, state, depth + 1); return { x: p.x, y: p.y + ROW_H * 0.55 } }
+    const at = this.levelData.loot.find(l => l.id === id)?.at ?? [1.5, 1.5]
+    return this.lootPos(at)
+  }
+  /** How many giant moves deep an item stands in front of its original place (draws it in front). */
+  private ontoDepth(id: string, state: GameState): number {
+    let n = 0
+    for (let item = state.loot.find(l => l.id === id); item?.onto && n < 20; item = state.loot.find(l => l.id === item!.onto)) n++
+    return n
+  }
 
   /** One loot object: a rendered sprite with a ground shadow, or the code-drawn fallback. */
   private makeLootGraphic(kind: LootKind, color: LootColor): Sprite {
@@ -936,9 +952,9 @@ export class RaidScene extends Phaser.Scene {
     const placed = this.levelData.loot
     const scale = this.lootScale
     const keyLevel = placed.some(l => l.lockedBy?.length)
-    const depth = [...placed].sort((a, b) => a.at[1] - b.at[1]).indexOf(p)
+    const depth = [...placed].sort((a, b) => a.at[1] - b.at[1]).indexOf(p) + this.ontoDepth(p.id, state) * placed.length
     {
-      const { x, y } = this.lootPos(p.at)
+      const { x, y } = this.itemPos(p.id, state)
       const kind = this.lookKindOf(p, item)
       // A will-o'-wisp is drawn in the colour it has right now (0.7).
       const art = this.makeItemGraphic(item.wisp || item.swap ? { ...p, kind, color: item.color ?? p.color } : p, item.hidden)
@@ -963,6 +979,8 @@ export class RaidScene extends Phaser.Scene {
       // 0.7: a will-o'-wisp shows the colour it turns into after the next move; a chained item wears a shackle.
       if (item.wisp && !item.hidden) overlays.push(this.makeWispNext(item.wisp))
       if (item.chain) overlays.push(this.makeShackle())
+      // 0.8: heavy loot carries a weight badge (its own art comes in phase 4).
+      if (item.heavy) overlays.push(this.makeHeavyBadge())
       // Danny Dingus has not swapped yet: a 🔀 badge in the pair's colour.
       if (item.swap && state.queue.some(v => v.kind === 'danny')) overlays.push(this.makeSwapBadge(this.swapPairNo(p.id)))
       const c = this.add.container(x, y, [art, shadeG, lock, ...overlays]).setScale(scale).setDepth(2 + depth * 0.01)
@@ -1038,8 +1056,7 @@ export class RaidScene extends Phaser.Scene {
   }
 
   /** A key flies in an arc from its spot on the island into a chest's padlock. */
-  private async flyKey(at: [number, number], color: LootColor, chest: Sprite, delay: number) {
-    const from = this.lootPos(at)
+  private async flyKey(from: { x: number; y: number }, color: LootColor, chest: Sprite, delay: number) {
     const frame = lootFrame('key', color)
     let key: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics
     if (hasLoot(this) && frame !== undefined) {
@@ -1076,6 +1093,11 @@ export class RaidScene extends Phaser.Scene {
     const g = this.add.graphics().setName('ice')
     g.fillStyle(0xbfe8f7, 0.55); g.fillRoundedRect(-30, -34, 60, 58, 10); g.lineStyle(2, 0xffffff, 0.8); g.strokeRoundedRect(-30, -34, 60, 58, 10)
     return g
+  }
+
+  private makeHeavyBadge() {
+    return this.add.text(22, 14, '🪨2', { ...cartoonText(11, '#ffffff'), backgroundColor: '#4a3a2cdd', padding: { x: 3, y: 1 } })
+      .setOrigin(0.5).setName('heavy')
   }
 
   private makeIceCounter(n: number) {
@@ -1181,7 +1203,7 @@ export class RaidScene extends Phaser.Scene {
   private makeCard(v: Viking, index: number): Sprite {
     const color = lookOf(v)
     const asset = assetFor(v)
-    const c = v.kind === 'scout' ? SCOUT_COLOR : v.kind === 'valkyrie' ? VALKYRIE_COLOR : v.kind === 'draug' ? DRAUG_COLOR : v.kind === 'danny' ? DANNY_COLOR : v.kind === 'wild' && !v.color ? GOLD : COLORS[color]
+    const c = v.kind === 'scout' ? SCOUT_COLOR : v.kind === 'valkyrie' ? VALKYRIE_COLOR : v.kind === 'draug' ? DRAUG_COLOR : v.kind === 'danny' ? DANNY_COLOR : v.kind === 'giant' ? GIANT_COLOR : v.kind === 'wild' && !v.color ? GOLD : COLORS[color]
     const { w, h } = CARD
     const g = this.add.graphics()
     g.fillStyle(0x000000, 0.3); g.fillRoundedRect(-w / 2 + 2, -h / 2 + 5, w, h, 16)
@@ -1221,6 +1243,10 @@ export class RaidScene extends Phaser.Scene {
     if (v.kind === 'draug') {
       extras.push(this.add.text(w / 2 - 14, -h / 2 + 14, '💀', { fontSize: '16px', resolution: 2 }).setOrigin(0.5))
       extras.push(this.add.text(0, h / 2 - 12, t('scene.draug'), cartoonText(10)).setOrigin(0.5))
+    }
+    if (v.kind === 'giant') {
+      extras.push(this.add.text(w / 2 - 14, -h / 2 + 14, '🧌', { fontSize: '16px', resolution: 2 }).setOrigin(0.5))
+      extras.push(this.add.text(0, h / 2 - 12, t('scene.giant'), cartoonText(10)).setOrigin(0.5))
     }
     if (v.kind === 'danny') {
       extras.push(this.add.text(w / 2 - 14, -h / 2 + 14, '🔀', { fontSize: '16px', resolution: 2 }).setOrigin(0.5))
@@ -1285,7 +1311,7 @@ export class RaidScene extends Phaser.Scene {
     rest.slice(0, PREVIEW_MAX).forEach((v, i) => {
       const x = QUEUE_PANEL.x + 24 + i * 29, y = PANEL_Y + 34
       g.fillStyle(0x2a190c); g.fillCircle(x, y, 13)
-      g.lineStyle(v.kind === 'jarl' ? 3.5 : 2.5, v.kind === 'scout' ? SCOUT_COLOR : v.kind === 'valkyrie' ? VALKYRIE_COLOR : v.kind === 'draug' ? DRAUG_COLOR : v.kind === 'danny' ? DANNY_COLOR : v.color ? COLORS[v.color] : GOLD); g.strokeCircle(x, y, 13)
+      g.lineStyle(v.kind === 'jarl' ? 3.5 : 2.5, v.kind === 'scout' ? SCOUT_COLOR : v.kind === 'valkyrie' ? VALKYRIE_COLOR : v.kind === 'draug' ? DRAUG_COLOR : v.kind === 'danny' ? DANNY_COLOR : v.kind === 'giant' ? GIANT_COLOR : v.color ? COLORS[v.color] : GOLD); g.strokeCircle(x, y, 13)
       const asset = assetFor(v)
       if (asset && this.textures.exists(portraitKey(asset))) {
         const head = this.add.image(x, y + 1, portraitKey(asset)).setDepth(6)
@@ -1326,6 +1352,9 @@ export class RaidScene extends Phaser.Scene {
     const left = (every: number) => every - (state.moves % every)
     this.tideText?.setVisible(state.tides.length > 0).setText(`🌊 ${left(TIDE_EVERY)}`)
     this.ravenText?.setVisible(state.raven > 0).setText(`🐦‍⬛ ${state.raven ? left(state.raven) : ''}`)
+    // The avalanche falls at the end of the N-th move, so the count is the moves left including that one.
+    this.snowText?.setVisible(state.avalanche > 0).setText(`🏔️ ${state.avalanche ? left(state.avalanche) : ''}`)
+      .setPosition(38, state.tides.length ? 54 : 26)
   }
 
   // ---------- Moves ----------
@@ -1382,7 +1411,7 @@ export class RaidScene extends Phaser.Scene {
       const chip = this.add.container(x, Y)
       const g = this.add.graphics()
       g.fillStyle(0x3b2414); g.fillCircle(0, 0, R)
-      g.lineStyle(2.5, v.kind === 'scout' ? SCOUT_COLOR : v.kind === 'valkyrie' ? VALKYRIE_COLOR : v.kind === 'draug' ? DRAUG_COLOR : v.kind === 'danny' ? DANNY_COLOR : v.color ? COLORS[v.color] : GOLD)
+      g.lineStyle(2.5, v.kind === 'scout' ? SCOUT_COLOR : v.kind === 'valkyrie' ? VALKYRIE_COLOR : v.kind === 'draug' ? DRAUG_COLOR : v.kind === 'danny' ? DANNY_COLOR : v.kind === 'giant' ? GIANT_COLOR : v.color ? COLORS[v.color] : GOLD)
       g.strokeCircle(0, 0, R)
       chip.add(g)
       const asset = assetFor(v)
@@ -1490,10 +1519,10 @@ export class RaidScene extends Phaser.Scene {
       // A collected item also leaves its tide pile.
       if (patch.collected) view = { ...view, tides: view.tides.map(p => p.filter(x => x !== id)) }
     }
-    const bumpWaiter = (actor: Sprite, vikingId: string) => {
+    const bumpWaiter = (actor: Sprite, vikingId: string, slots = 1) => {
       const seat = seatOf(vikingId)
       if (seat < 0) return
-      view = { ...view, waiting: view.waiting.map(v => (v.id === vikingId ? { ...v, collectedCount: v.collectedCount + 1 } : v)) }
+      view = { ...view, waiting: view.waiting.map(v => (v.id === vikingId ? { ...v, collectedCount: v.collectedCount + slots } : v)) }
       this.setBadge(actor, view.waiting[seat].collectedCount, view.waiting[seat].capacity)
     }
     for (let i = 0; i < events.length; i++) {
@@ -1562,7 +1591,7 @@ export class RaidScene extends Phaser.Scene {
         if (target && pad) {
           // The key(s) fly from where they were plundered into the padlock, so it is clear which key opens which chest.
           const keys = this.levelData.loot.filter(l => this.levelData.loot.find(c => c.id === e.lootId)?.lockedBy?.includes(l.id))
-          await Promise.all(keys.map((k, i) => this.flyKey(k.at, k.color!, target, i * 90)))
+          await Promise.all(keys.map((k, i) => this.flyKey(this.itemPos(k.id, view), k.color!, target, i * 90)))
           sfx.unlock()
           sparkle(this, target.x, target.y - 4)
           await this.tween({ targets: pad, y: pad.y - 8, angle: -18, duration: 140, ease: 'Back.easeOut' })
@@ -1674,10 +1703,27 @@ export class RaidScene extends Phaser.Scene {
         continue
       }
 
+      // 0.8: the avalanche covers the front item of every pile with snow (its own art comes in phase 4).
+      if (e.type === 'avalanche') {
+        sfx.crumble()
+        if (!this.reduced) this.cameras.main.shake(180, 0.004)
+        for (const id of e.lootIds) {
+          setLoot(id, { frozenLeft: 2, snow: true })
+          const target = this.lootSprites.get(id)
+          if (!target) continue
+          target.getByName('ice')?.destroy(); target.getByName('iceText')?.destroy()
+          target.add([this.makeIce(), this.makeIceCounter(2)])
+          iceShards(this, target.x, target.y - 20)
+          if (!this.reduced) this.tweens.add({ targets: target, y: { from: target.y - 6, to: target.y }, duration: 220, ease: 'Bounce.easeOut' })
+        }
+        this.refreshLocks(view, true)
+        await this.delay(260)
+        continue
+      }
+
       // 0.5 board events: powder kegs, the tide, cages and the raven.
       if (e.type === 'explode') {
-        const at = this.levelData.loot.find(l => l.id === e.lootId)?.at
-        const p = at ? this.lootPos(at) : { x: 180, y: ISLAND_CY }
+        const p = this.itemPos(e.lootId, view)
         sfx.explode(); haptics.overflow()
         explosion(this, p.x, p.y)
         this.shake()
@@ -1700,7 +1746,7 @@ export class RaidScene extends Phaser.Scene {
         const color = cage?.cage ?? 'red'
         view = { ...view, queue: [{ id: e.vikingId, kind: 'normal', color, capacity: 2, collectedCount: 0, ship: 0 }, ...view.queue] }
         // The prisoner leaves the (now plundered) cage and runs down to the front of the queue.
-        const from = cage ? this.lootPos(cage.at) : { x: 180, y: ISLAND_CY }
+        const from = cage ? this.itemPos(cage.id, view) : { x: 180, y: ISLAND_CY }
         const runner = this.makeActor({ id: e.vikingId, kind: 'normal', color, capacity: 2, collectedCount: 0, ship: 0 }).setPosition(from.x, from.y)
         sfx.free()
         sparkle(this, from.x, from.y - 8)
@@ -1791,6 +1837,47 @@ export class RaidScene extends Phaser.Scene {
       const actor = this.actors.get(e.vikingId)
       if (!actor) continue
 
+      if (e.type === 'giant') {
+        // 0.8: the giant lifts the front item of the tallest pile and sets it down in front of the shortest.
+        const target = e.lootId ? this.lootSprites.get(e.lootId) : undefined
+        if (!e.lootId || !e.onto || !target) {
+          await this.runTo(actor, 180, ISLAND_CY + 40)
+          this.animate(actor, 'fail')
+          await this.delay(260)
+          continue
+        }
+        await this.runTo(actor, target.x - 20, target.y + 30)
+        this.animate(actor, 'attack')
+        sfx.thud()
+        const moved = e.lootId, onto = e.onto
+        view = { ...view, loot: view.loot.map(l => {
+          if (l.id === moved) return { ...l, blockedBy: [], onto }
+          const freed = l.blockedBy.includes(moved) ? { ...l, blockedBy: l.blockedBy.filter(b => b !== moved) } : l
+          return l.id === onto ? { ...freed, blockedBy: [...freed.blockedBy, moved] } : freed
+        }) }
+        const to = this.itemPos(moved, view)
+        const from = { x: target.x, y: target.y }
+        target.setDepth(30)
+        if (!this.reduced) {
+          await this.tween({
+            targets: { u: 0 }, u: 1, duration: 560, ease: 'Sine.easeInOut',
+            onUpdate: (tw: Phaser.Tweens.Tween) => {
+              const u = tw.getValue() ?? 0
+              target.setPosition(from.x + (to.x - from.x) * u, from.y + (to.y - from.y) * u - Math.sin(Math.PI * u) * 70)
+            },
+          })
+        }
+        // Redraw it at its new place with the right depth.
+        const item = view.loot.find(l => l.id === moved)!
+        const p = this.levelData.loot.find(l => l.id === moved)!
+        target.destroy()
+        const c = this.placeLoot(p, item, view)
+        dustPuff(this, c.x, c.y + 14)
+        sfx.crumble()
+        this.refreshLocks(view, true)
+        await this.delay(200)
+        continue
+      }
       if (e.type === 'draug') {
         // The draug walks to where the last plundered item lay, and it is back.
         const spot = e.lootIds.length ? this.levelData.loot.find(l => l.id === e.lootIds[0])?.at : undefined
@@ -1857,7 +1944,7 @@ export class RaidScene extends Phaser.Scene {
           carry.add(this.artFor(target).setScale(0.32).setPosition(0, -carry.length * 13))
           this.updateGates(view)
         }
-        bumpWaiter(actor, e.vikingId)
+        bumpWaiter(actor, e.vikingId, e.type === 'collect' && view.loot.find(l => l.id === e.lootId)?.heavy ? 2 : 1)
         await this.delay(80)
         if (!continues) {
           const home = this.seatFor(view.waiting, e.vikingId) ?? { x: BOARD.x, y: BOARD.y + 6, s: 0.9 }

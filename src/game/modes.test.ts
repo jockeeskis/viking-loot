@@ -8,7 +8,7 @@ import {
   emptyModes, parseModes, recordDailyWin, currentStreak, startEndlessRun, recordEndlessRound, type Tier,
 } from './modes.ts'
 import { hashString } from './generator.ts'
-import { startGame, type Level } from './levels.ts'
+import { startGame, optionsOf, type Level } from './levels.ts'
 
 const days = Array.from({ length: 8 }, (_, d) => dateKey(new Date(2026, 10, 25 + d))) // crosses into December
 
@@ -123,7 +123,7 @@ test('the generator builds winnable levels with kegs, tide, cages and the raven'
     const f = generate({ ...spec, heights: [...spec.heights] }, 7, 4000)
     assert.ok(f, `found a ${want} level`)
     const l = toLevel(f!, want, '')
-    validateLevelGraph(l.loot, l.ships, l.queue, { raven: l.raven })
+    validateLevelGraph(l.loot, l.ships, l.queue, optionsOf(l))
     assert.ok(mechanicsOf(l).includes(want), `${want} is used`)
     const r = solve(startGame(l))
     assert.ok(r.winnable && r.minWaits === l.par)

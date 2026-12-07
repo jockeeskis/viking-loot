@@ -1,6 +1,6 @@
 // Solvability report for every level: `npm run check-levels`.
-// Viking labels: colour letter, `+` jarl, `*` wild, `@` scout, `^` valkyrie, `†` draug, `%` Danny Dingus (plays himself), `p-…` a prisoner freed from a cage.
-import { levels, worlds, startGame } from '../src/game/levels.ts'
+// Viking labels: colour letter, `+` jarl, `*` wild, `@` scout, `^` valkyrie, `†` draug, `%` Danny Dingus (plays himself), `Ω` giant, `p-…` a prisoner freed from a cage.
+import { levels, worlds, startGame, optionsOf } from '../src/game/levels.ts'
 import { bosses } from '../src/game/bosses.ts'
 import { validateLevelGraph } from '../src/game/engine.ts'
 import { solve } from '../src/game/solver.ts'
@@ -8,7 +8,7 @@ import { solve } from '../src/game/solver.ts'
 const rates: number[] = []
 const all = [...levels.map((l, i) => ({ l, tag: `${i + 1}` })), ...bosses.map(b => ({ l: b.level, tag: `Boss ${b.world + 1}` }))]
 for (const { l, tag } of all) {
-  validateLevelGraph(l.loot, l.ships, l.queue, { raven: l.raven })
+  validateLevelGraph(l.loot, l.ships, l.queue, optionsOf(l))
   const g = startGame(l)
   const label = (id: string) => {
     const v = g.queue.find(x => x.id === id)
@@ -16,10 +16,10 @@ for (const { l, tag } of all) {
       const cage = l.loot.find(x => `p-${x.id}` === id)?.cage
       return id + (cage ? cage[0].toUpperCase() : '?')
     }
-    return id + (v.kind === 'wild' ? '*' : v.kind === 'scout' ? '@' : v.kind === 'valkyrie' ? '^' : v.kind === 'draug' ? '†' : v.kind === 'danny' ? '%' : v.color![0].toUpperCase() + (v.kind === 'jarl' ? '+' : ''))
+    return id + (v.kind === 'wild' ? '*' : v.kind === 'scout' ? '@' : v.kind === 'valkyrie' ? '^' : v.kind === 'draug' ? '†' : v.kind === 'danny' ? '%' : v.kind === 'giant' ? 'Ω' : v.color![0].toUpperCase() + (v.kind === 'jarl' ? '+' : ''))
   }
   const r = solve(g)
-  const raven = l.raven ? `, raven every ${l.raven}` : ''
+  const raven = (l.raven ? `, raven every ${l.raven}` : '') + (l.avalanche ? `, avalanche every ${l.avalanche}` : '')
   rates.push((100 * r.winningLines) / (r.winningLines + r.losingLines))
   console.log(`${tag}. ${l.name}: winnable=${r.winnable} wins=${r.winningLines} losses=${r.losingLines} (${Math.round((100 * r.winningLines) / (r.winningLines + r.losingLines))} % win, par ${r.minWaits} waits${raven})`)
   console.log(`   win:  ${r.winPath?.map(label).join(' ') ?? '-'}`)

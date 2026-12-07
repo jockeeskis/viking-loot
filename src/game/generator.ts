@@ -6,12 +6,13 @@
 // !r key, #r chest (locked by the keys of its colour), ~N ice (thaws when move N starts),
 // *r powder keg, &rb red cage with a blue prisoner, ≈ at the start of a pile: a tide pile,
 // $ gold, %3r a red item behind a gate that opens after three other reds,
-// r/b a will-o'-wisp (red, then blue after the next move), -r a chained item (pairs in reading order).
+// r/b a will-o'-wisp (red, then blue after the next move), -r a chained item (pairs in reading order),
+// +r heavy loot (fills both carry slots).
 import {
   createGame, selectViking, getSelectableVikings, validateLevelGraph,
   type LootColor, type QueueEntry, type ShipSpec,
 } from './engine.ts'
-import { stacks, startGame, type Level } from './levels.ts'
+import { stacks, startGame, optionsOf, type Level } from './levels.ts'
 import { solve } from './solver.ts'
 
 export type Spec = {
@@ -40,13 +41,17 @@ export type Spec = {
   wisps?: number // will-o'-wisps
   chains?: number // chained pairs (two items of one colour in different piles)
   draugs?: number // draugar in the queue; each adds one spare viking
+  // 0.8 (Jotunheim)
+  heavies?: number // heavy items (two carry slots each)
+  avalanche?: number // snow covers every front item at the end of every N-th move
+  giants?: number // giants in the queue
   // Bosses (0.5)
   mainSlots?: number // seats on the main ship (default 3)
   onlySpecial?: boolean // the queue holds only jarls and wild vikings (as many jarls as the colours allow)
 }
 // Note: total hits (loot + 1 extra per house) minus 3 per jarl must be even, or no queue fits.
 
-export type Candidate = { columns: string[]; queue: QueueEntry[]; ships?: ShipSpec[]; raven?: number }
+export type Candidate = { columns: string[]; queue: QueueEntry[]; ships?: ShipSpec[]; raven?: number; avalanche?: number }
 export type Found = Candidate & { rate: number; lines: number; par: number }
 
 /** mulberry32: a small, fast seeded random generator. */
@@ -77,7 +82,7 @@ const LETTER: Record<LootColor, string> = { red: 'r', blue: 'b', yellow: 'y' }
 
 /** Always sending the front viking must lose – otherwise the level is not a real puzzle. */
 export function naiveLoses(c: Candidate) {
-  let s = startGame({ loot: stacks(c.columns), queue: c.queue, ships: c.ships, raven: c.raven })
+  let s = startGame({ ...c, loot: stacks(c.columns) })
   while (s.status === 'playing') s = selectViking(s, getSelectableVikings(s)[0].id)
   return s.status === 'lost'
 }
@@ -153,9 +158,16 @@ export function candidate(spec: Spec, rand: () => number): Candidate | null {
     }
     if (wisps > 0) return null
   }
+  // 0.8: heavy loot, plain and outside the tide. Only drawn when asked for.
+  const heavy = slots.map(() => false)
+  if (spec.heavies) {
+    let heavies = spec.heavies
+    for (const i of shuffle([...order], rand)) if (heavies > 0 && plain(i)) { heavy[i] = true; heavies-- }
+    if (heavies > 0) return null
+  }
   // 2. Colours, and how many hits each colour needs.
   const hits: Record<LootColor, number> = { red: 0, blue: 0, yellow: 0 }
-  slots.forEach((_, i) => { if (kind[i] !== 'stone' && kind[i] !== 'gold') hits[color[i]] += kind[i] === 'house' ? 2 : 1 })
+  slots.forEach((_, i) => { if (kind[i] !== 'stone' && kind[i] !== 'gold') hits[color[i]] += kind[i] === 'house' || heavy[i] ? 2 : 1 })
   if (COLORS.some(c => hits[c] === 0)) return null // every colour used
   // Gold fills a carry slot of any colour: give it to a colour that is short of an even count.
   for (let g = 0; g < kind.filter(k => k === 'gold').length; g++) {
@@ -200,6 +212,7 @@ export function candidate(spec: Spec, rand: () => number): Candidate | null {
   if (spec.raven) queue.push(COLORS[Math.floor(rand() * 3)])
   // 0.7: every draug brings a spare viking for the item he puts back.
   for (let d = 0; d < (spec.draugs ?? 0); d++) queue.push({ kind: 'draug' }, COLORS[Math.floor(rand() * 3)])
+  for (let g = 0; g < (spec.giants ?? 0); g++) queue.push({ kind: 'giant' })
   // 4. Ice: frozen items thaw somewhere in the first part of the raid, never after the last viking.
   const frozen = slots.map(() => 0)
   let ice = spec.ice ?? 0
@@ -212,7 +225,7 @@ export function candidate(spec: Spec, rand: () => number): Candidate | null {
   const columns = spec.heights.map((h, c) => (tidal[c] ? '≈' : '') + slots.map((s, i) => ({ s, i })).filter(o => o.s.c === c).map(({ s, i }) => {
     if (kind[i] === 'stone') return 's'
     const letter = kind[i] === 'gold' ? '$' : kind[i] === 'house' ? LETTER[color[i]].toUpperCase() : LETTER[color[i]]
-    const prefix = (spec.hidden && s.row < h - 1 && !gate[i] && !wisp[i] && !chain[i] ? '?' : '') + (chain[i] ? '-' : '') + (frozen[i] ? `~${frozen[i]}` : '') + (gate[i] ? `%${gate[i]}` : '') +
+    const prefix = (spec.hidden && s.row < h - 1 && !gate[i] && !wisp[i] && !chain[i] ? '?' : '') + (chain[i] ? '-' : '') + (heavy[i] ? '+' : '') + (frozen[i] ? `~${frozen[i]}` : '') + (gate[i] ? `%${gate[i]}` : '') +
       (kind[i] === 'key' ? '!' : kind[i] === 'chest' ? '#' : kind[i] === 'keg' ? '*' : '')
     if (kind[i] === 'cage') return `${prefix}&${letter}${LETTER[prisonerOf[i]!]}`
     return prefix + letter + (wisp[i] ? `/${LETTER[wisp[i]!]}` : '')
@@ -232,7 +245,7 @@ export function candidate(spec: Spec, rand: () => number): Candidate | null {
     const to = 3 + Math.floor(rand() * (mixed.length - 3))
     ;[mixed[k], mixed[to]] = [mixed[to], mixed[k]]
   }
-  return { columns, queue: mixed, ships, ...(spec.raven ? { raven: spec.raven } : {}) }
+  return { columns, queue: mixed, ships, ...(spec.raven ? { raven: spec.raven } : {}), ...(spec.avalanche ? { avalanche: spec.avalanche } : {}) }
 }
 
 /** Check a candidate against a spec with the solver. Returns the reason when it is rejected. */
@@ -240,10 +253,10 @@ export function evaluate(spec: Spec, cand: Candidate): Found | string {
   let loot
   try {
     loot = stacks(cand.columns)
-    validateLevelGraph(loot, cand.ships, cand.queue, { raven: cand.raven })
+    validateLevelGraph(loot, cand.ships, cand.queue, optionsOf(cand))
   } catch { return 'invalid' } // e.g. a chest whose key ended up behind it
   if (loot.some(l => l.keg && !l.blasts?.length)) return 'keg reaches nothing'
-  const r = solve(startGame({ loot, queue: cand.queue, ships: cand.ships, raven: cand.raven }))
+  const r = solve(startGame({ ...cand, loot }))
   if (!r.winnable) return 'unwinnable'
   const lines = r.winningLines + r.losingLines
   const rate = r.winningLines / lines
@@ -253,7 +266,7 @@ export function evaluate(spec: Spec, cand: Candidate): Found | string {
   if (spec.min > 0 && spec.min < 1 && !naiveLoses(cand)) return 'front-first wins'
   // A colour ship must matter: without it the level has to be clearly harder (or lose outright).
   if (cand.ships && cand.ships.length > 1) {
-    const bare = solve(startGame({ loot, queue: cand.queue, ships: [cand.ships[0]], raven: cand.raven }))
+    const bare = solve(startGame({ ...cand, loot, ships: [cand.ships[0]] }))
     const bareRate = bare.winningLines / (bare.winningLines + bare.losingLines)
     if (bareRate > rate - (spec.min === 1 ? 0.15 : 0.1)) return 'ship does not matter'
   }
@@ -261,9 +274,16 @@ export function evaluate(spec: Spec, cand: Candidate): Found | string {
   // outright). An intro level cannot be lost anyway, so there she only has to be there.
   if (spec.min < 1 && cand.queue.some(q => typeof q !== 'string' && q.kind === 'valkyrie')) {
     const queue = cand.queue.filter(q => typeof q === 'string' || q.kind !== 'valkyrie')
-    const bare = solve(startGame({ loot, queue, ships: cand.ships, raven: cand.raven }))
+    const bare = solve(startGame({ ...cand, loot, queue }))
     const bareRate = bare.winnable ? bare.winningLines / (bare.winningLines + bare.losingLines) : 0
     if (bareRate > rate - 0.1) return 'valkyrie does not matter'
+  }
+  // 0.8: in a puzzle the giant must change something: without him the win share has to differ clearly.
+  if (spec.min < 1 && cand.queue.some(q => typeof q !== 'string' && q.kind === 'giant')) {
+    const queue = cand.queue.filter(q => typeof q === 'string' || q.kind !== 'giant')
+    const bare = solve(startGame({ ...cand, loot, queue }))
+    const bareRate = bare.winnable ? bare.winningLines / (bare.winningLines + bare.losingLines) : 0
+    if (Math.abs(bareRate - rate) < 0.08) return 'giant does not matter'
   }
   return { ...cand, rate, lines, par: r.minWaits ?? 0 }
 }
@@ -284,6 +304,6 @@ export function generate(spec: Spec, seed: number, tries: number): Found | null 
 export function toLevel(f: Found, name: string, hint: string): Level {
   return {
     name, hint, par: f.par, queue: f.queue, loot: stacks(f.columns),
-    ...(f.ships ? { ships: f.ships } : {}), ...(f.raven ? { raven: f.raven } : {}),
+    ...(f.ships ? { ships: f.ships } : {}), ...(f.raven ? { raven: f.raven } : {}), ...(f.avalanche ? { avalanche: f.avalanche } : {}),
   }
 }

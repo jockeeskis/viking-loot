@@ -1,6 +1,6 @@
 # Viking Loot 0.8 – Jotunheim, Hjältemod, Vikingabyn och en ny karta
 
-> **Status (2026-12-07):** Fas 1–2 är klara: flikar i stället för en lång sida, kartan en värld i taget, ett segel som sveper mellan banorna, delning av Dagens räd och hjälp att installera appen. Nästa: fas 3 (regelmotorn för Jotunheims mekaniker). Användaren startar varje fas själv.
+> **Status (2026-12-07):** Fas 1–3 är klara: flikar i stället för en lång sida, kartan en värld i taget, ett segel som sveper mellan banorna, delning av Dagens räd, hjälp att installera appen och regelmotorn för Jotunheims mekaniker (tung skatt, snöskred, jätten). Nästa: fas 4 (Jotunheim, bana 73–84, och Trym). Användaren startar varje fas själv.
 
 ## Syfte
 
@@ -164,6 +164,31 @@ Tre mekaniker. De kan justeras när fasen startar.
 - `jotunheim.test.ts`, med en sökning utan memo som kontrollerar lösarens nyckel.
 - Ett regressionstest: banorna 1–72, bossarna och händelserna ger samma siffror från lösaren som i 0.7.
 
+**Så blev det (fas 3):**
+
+- **Tung skatt (`+r`):**
+  - Fyller båda bärplatserna. En viking som redan tagit något får lämna den kvar. En jarl tar en tung och en vanlig.
+  - Ylva tar den tunga skattens färg. En väntande viking utan last tar den så fort den blir fri.
+  - Får vara dold, frusen och ligga i tidvattnet, men aldrig kedjad, guld, hus, nyckel, kista, krutfat, bur, port, irrbloss eller Dannys bytesskatt.
+  - Scenen visar en tillfällig bricka "🪨2" tills grafiken kommer i fas 4.
+- **Snöskred (`avalanche: N`):**
+  - Faller i **slutet** av vart N:e drag, så spelaren ser snön innan nästa val. Den främsta skatten i varje hög täcks (stenar lämnas i fred).
+  - Snön ligger kvar under nästa drag och smälter när draget efter börjar (samma räknare som isen, `frozenLeft = 2`). Ett krutfat blåser bort den.
+  - Ny händelse: `avalanche`. N måste vara ett heltal ≥ 2.
+  - Scenen visar en nedräkning 🏔️ uppe till vänster och lägger snö (isens bild tills vidare) på skatterna.
+- **Jätten (`GIANT`):**
+  - Bär ingenting och tar ingen plats. Lyfter den främsta skatten i den högsta högen och ställer den framför den lägsta.
+  - Vid lika vinner högen som kommer först i banan. Högar med en sten främst räknas inte. Finns färre än två högar gör han ingenting.
+  - Det som stod bakom den lyfta skatten blir fritt, och en väntande viking tar det direkt.
+  - Kan inte kombineras med tidvatten, kedjor, Dannys byten eller draugen.
+  - Ny händelse: `giant`. Skatten minns var den står (`onto`), så Ångra och omritning hamnar rätt.
+- **Lösaren:** nyckeln tar med snön och dragräkningen när banan har snöskred, och högarnas ordning efter att jätten flyttat något. Ett test jämför med en sökning utan minne.
+- **En gammal bugg lagad:** om den sista vikingen hittade något först på andra försöket och sedan satte sig, fick de väntande ingen ny chans, och räden kunde fastna som pågående utan någon viking att skicka. Nu får de väntande en chans till. Banorna 1–72, bossarna, händelserna och Dagens räd ger ändå exakt samma siffror som i 0.7.
+- **Övrigt:**
+  - Generatorn har fälten `heavies`, `avalanche` och `giants`. Nivå 6 i lägena gäller när Jotunheim är klarat, och jätten blandas aldrig med tidvatten, kedjor eller draugar.
+  - Introkort och förklaringar ("Tung – …", "Under snö – smälter om N drag") finns på svenska och engelska.
+- **Kontroll i Chrome:** en testbana med alla tre mekanikerna spelades till vinst. Jätten flyttade, snöskredet föll och smälte, den tunga skatten togs, och konsolen visade inga fel.
+
 ## 4. Jotunheim (bana 73–84), bossen Trym, berättelse och grafik
 
 - **Banorna:**
@@ -232,7 +257,7 @@ Tre mekaniker. De kan justeras när fasen startar.
 
 ## 8. Acceptanskriterier
 
-- [ ] Banorna 1–72, bossarna och händelserna har samma siffror från lösaren som i 0.7.
+- [x] Banorna 1–72, bossarna och händelserna har samma siffror från lösaren som i 0.7 (fas 3, `jotunheim.test.ts`).
 - [ ] Varje ny mekanik har tester och en introbana som inte går att förlora.
 - [ ] Alla 84 banor och de sju bossarna är vinnbara, och `par` stämmer med lösaren.
 - [ ] Varje hjältebana är vinnbar med sina regler.

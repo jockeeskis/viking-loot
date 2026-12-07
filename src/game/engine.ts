@@ -39,10 +39,18 @@
 // - Danny Dingus (0.7): a queue entry nobody picks. At the end of the move that brings him among the
 //   SELECTABLE front vikings he plays himself – free, no move is counted – and swaps the colours of every
 //   pair of items with `swap` pointing at each other that are both still on the island, then leaves
+//
+// 0.8 additions, Jotunheim (also optional, so earlier levels behave exactly as before):
+// - heavy loot: `heavy: true` fills both carry slots of a normal viking, so only a viking with two free
+//   slots can take it (a jarl takes a heavy item and one more)
+// - the avalanche: with `avalanche: N`, at the end of every N-th move snow covers the front item of every
+//   pile (like ice, `frozenLeft = 2`), so it cannot be taken during the next move
+// - the giant: a queue entry that carries nothing; he lifts the front item of the tallest pile and puts it
+//   in front of the shortest one (it may help or hinder). Ties go to the pile first in the level.
 
 export type LootColor = 'red' | 'blue' | 'yellow'
 export type ItemKind = 'loot' | 'stone'
-export type VikingKind = 'normal' | 'jarl' | 'wild' | 'scout' | 'valkyrie' | 'draug' | 'danny'
+export type VikingKind = 'normal' | 'jarl' | 'wild' | 'scout' | 'valkyrie' | 'draug' | 'danny' | 'giant'
 
 export type LootItem = {
   id: string
@@ -65,6 +73,9 @@ export type LootItem = {
   wisp: LootColor | null // a will-o'-wisp: the other colour it switches to after every move
   chain: string | null // the item this one is chained to (taken together)
   swap: string | null // the item Danny Dingus swaps this one with
+  heavy: boolean // 0.8: fills two carry slots
+  snow: boolean // 0.8: the frozenLeft comes from an avalanche (looks like snow, not ice)
+  onto: string | null // 0.8: the item the giant put this one in front of (null = where the level put it)
 }
 
 export type Viking = {
@@ -104,6 +115,8 @@ export type GameEvent =
   | { type: 'chain'; vikingId: string; lootId: string; partnerId: string } // a chained pair is taken (two collect events follow)
   | { type: 'draug'; vikingId: string; lootIds: string[] } // the draug put these items back (empty: nothing taken yet)
   | { type: 'danny'; vikingId: string; pairs: [string, string][] } // Danny Dingus swapped these pairs and left
+  | { type: 'avalanche'; lootIds: string[] } // 0.8: snow covered the front item of every pile
+  | { type: 'giant'; vikingId: string; lootId: string | null; onto: string | null } // 0.8: the giant moved an item (null: nothing to move)
 
 export type GameState = {
   loot: LootItem[]
@@ -118,6 +131,7 @@ export type GameState = {
   tides: string[][] // tide piles: ids of the items still there, back→front
   raven: number // the raven comes every N-th move (0 = no raven)
   taken: string[] // ids of taken items in the order they were taken (the draug puts back the last)
+  avalanche: number // 0.8: snow falls at the end of every N-th move (0 = no avalanche)
 }
 
 export const SELECTABLE = 3
@@ -148,10 +162,11 @@ export type LevelLoot = {
   wisp?: LootColor
   chain?: string
   swap?: string
+  heavy?: boolean
 }
-/** Level-wide options (0.5). */
-export type GameOptions = { raven?: number }
-export type QueueEntry = LootColor | { kind: 'jarl'; color: LootColor } | { kind: 'wild' } | { kind: 'scout' } | { kind: 'valkyrie' } | { kind: 'draug' } | { kind: 'danny' }
+/** Level-wide options (0.5; 0.8 the avalanche). */
+export type GameOptions = { raven?: number; avalanche?: number }
+export type QueueEntry = LootColor | { kind: 'jarl'; color: LootColor } | { kind: 'wild' } | { kind: 'scout' } | { kind: 'valkyrie' } | { kind: 'draug' } | { kind: 'danny' } | { kind: 'giant' }
 export type ShipSpec = { slots: number; color?: LootColor }
 /** One ship with WAITING_SLOTS seats, as in every level before 0.4. */
 export const DEFAULT_SHIPS: ShipSpec[] = [{ slots: WAITING_SLOTS }]
@@ -164,6 +179,7 @@ export function makeViking(entry: QueueEntry, index: number): Viking {
   if (entry.kind === 'valkyrie') return { ...base, kind: 'valkyrie', color: null, capacity: 0 }
   if (entry.kind === 'draug') return { ...base, kind: 'draug', color: null, capacity: 0 }
   if (entry.kind === 'danny') return { ...base, kind: 'danny', color: null, capacity: 0 }
+  if (entry.kind === 'giant') return { ...base, kind: 'giant', color: null, capacity: 0 }
   return { ...base, kind: 'wild', color: null, capacity: CAPACITY }
 }
 
@@ -194,6 +210,9 @@ export function createGame(loot: LevelLoot[], queue: QueueEntry[], ships: ShipSp
     wisp: l.wisp ?? null,
     chain: partner.get(l.id) ?? null,
     swap: swapWith.get(l.id) ?? null,
+    heavy: !!l.heavy,
+    snow: false,
+    onto: null,
   }))
   // Tide piles keep the level order of their items (back→front).
   const tides: string[][] = []
@@ -211,6 +230,7 @@ export function createGame(loot: LevelLoot[], queue: QueueEntry[], ships: ShipSp
     tides: Array.from(tides, p => p ?? []),
     raven: options.raven ?? 0,
     taken: [],
+    avalanche: options.avalanche ?? 0,
   }
   // Anything reachable from the start is visible from the start.
   const start = state
@@ -245,8 +265,9 @@ export function gateLeft(state: GameState, item: LootItem): number {
   return Math.max(0, item.gate - taken)
 }
 
-/** Vikings that carry nothing: Sigrid the scout, the valkyrie, the draug and Danny Dingus. */
-export const carriesNothing = (v: Pick<Viking, 'kind'>) => v.kind === 'scout' || v.kind === 'valkyrie' || v.kind === 'draug' || v.kind === 'danny'
+/** Vikings that carry nothing: Sigrid the scout, the valkyrie, the draug, Danny Dingus and the giant. */
+export const carriesNothing = (v: Pick<Viking, 'kind'>) =>
+  v.kind === 'scout' || v.kind === 'valkyrie' || v.kind === 'draug' || v.kind === 'danny' || v.kind === 'giant'
 
 /** Loot (not stones) that a viking could take right now. */
 export function getAvailableLoot(state: GameState): LootItem[] {
@@ -259,9 +280,11 @@ export function getSelectableVikings(state: GameState): Viking[] {
 }
 
 const isFull = (v: Viking) => v.collectedCount >= v.capacity
-/** Whether a viking may take an item: its colour (or gold), and two free carry slots for a chained pair. */
+/** Carry slots an item fills: two for heavy loot (0.8), otherwise one per hit. */
+export const slotsFor = (l: Pick<LootItem, 'heavy'>) => (l.heavy ? 2 : 1)
+/** Whether a viking may take an item: its colour (or gold), and two free carry slots for a chained pair or heavy loot. */
 const canTake = (v: Viking, l: LootItem) =>
-  !carriesNothing(v) && (l.gold || v.color === null || l.color === v.color) && (!l.chain || v.capacity - v.collectedCount >= 2)
+  !carriesNothing(v) && (l.gold || v.color === null || l.color === v.color) && (!(l.chain || l.heavy) || v.capacity - v.collectedCount >= 2)
 
 /** Reveal hidden items that just became reachable. */
 function revealReachable(state: GameState, events: GameEvent[]): GameState {
@@ -316,7 +339,7 @@ function explode(state: GameState, keg: LootItem, events: GameEvent[]): GameStat
     if (!keg.blasts.includes(l.id) || l.collected) return l
     if (l.kind === 'stone') { events.push({ type: 'crumble', lootId: l.id }); return { ...l, collected: true } }
     let n = l
-    if (n.frozenLeft > 0) { events.push({ type: 'thaw', lootId: n.id }); n = { ...n, frozenLeft: 0 } }
+    if (n.frozenLeft > 0) { events.push({ type: 'thaw', lootId: n.id }); n = { ...n, frozenLeft: 0, snow: false } }
     if (n.hidden) { events.push({ type: 'reveal', lootId: n.id }); n = { ...n, hidden: false } }
     return n
   })
@@ -347,7 +370,7 @@ function meltIce(state: GameState, events: GameEvent[]): GameState {
   if (!state.loot.some(l => l.frozenLeft > 0)) return state
   const loot = state.loot.map(l => {
     if (l.frozenLeft <= 0) return l
-    if (l.frozenLeft === 1) events.push({ type: 'thaw', lootId: l.id })
+    if (l.frozenLeft === 1) { events.push({ type: 'thaw', lootId: l.id }); return { ...l, frozenLeft: 0, snow: false } }
     return { ...l, frozenLeft: l.frozenLeft - 1 }
   })
   return revealReachable({ ...state, loot }, events)
@@ -392,7 +415,7 @@ function collectInto(state: GameState, viking: Viking, fromWaiting: boolean, eve
       }
       continue
     }
-    v = { ...v, collectedCount: v.collectedCount + 1 }
+    v = { ...v, collectedCount: v.collectedCount + slotsFor(item) }
     const hitsLeft = item.hitsLeft - 1
     if (hitsLeft > 0) {
       s = { ...s, loot: s.loot.map(l => (l.id === item.id ? { ...l, hitsLeft } : l)) }
@@ -439,7 +462,65 @@ function endMove(state: GameState, events: GameEvent[]): GameState {
     })
     s = resolveWaiting({ ...s, loot }, events)
   }
-  return isWon(s) ? s : dannyVisit(s, events)
+  if (isWon(s)) return s
+  return dannyVisit(avalancheFalls(s, events), events)
+}
+
+/**
+ * The front item of a pile: not taken, and nothing left in front of it. Stones count as fronts too
+ * (the giant leaves them alone), so an item behind a stone is never a front.
+ */
+const isFront = (state: GameState, l: LootItem) => {
+  if (l.collected) return false
+  if (l.tidePile >= 0) { const p = state.tides[l.tidePile]; return p[p.length - 1] === l.id }
+  return l.blockedBy.every(id => state.loot.find(x => x.id === id)?.collected ?? true)
+}
+
+/**
+ * The avalanche (0.8): at the end of every N-th move snow covers the front item of every pile for the
+ * next move. It reuses the ice: frozenLeft 2 melts to 1 as the next move starts and thaws the move after.
+ */
+function avalancheFalls(state: GameState, events: GameEvent[]): GameState {
+  if (!state.avalanche || state.moves === 0 || state.moves % state.avalanche !== 0) return state
+  const hit = state.loot.filter(l => l.kind === 'loot' && isFront(state, l) && l.frozenLeft < 2).map(l => l.id)
+  if (!hit.length) return state
+  events.push({ type: 'avalanche', lootIds: hit })
+  const loot = state.loot.map(l => (hit.includes(l.id) ? { ...l, frozenLeft: 2, snow: l.snow || l.frozenLeft === 0 } : l))
+  return { ...state, loot }
+}
+
+/** Uncollected items in a pile counted from its front: the front and everything (transitively) behind it. */
+function pileSize(state: GameState, frontId: string): number {
+  const seen = new Set([frontId])
+  const todo = [frontId]
+  while (todo.length) {
+    const id = todo.pop()!
+    for (const l of state.loot) if (!l.collected && !seen.has(l.id) && l.blockedBy.includes(id)) { seen.add(l.id); todo.push(l.id) }
+  }
+  return seen.size
+}
+
+/**
+ * The giant (0.8) lifts the front item of the tallest pile and puts it in front of the shortest other
+ * pile. Only piles with loot in front count (a stone stays where it is). Ties go to the pile whose
+ * front comes first in the level. With fewer than two such piles he does nothing.
+ */
+function giantVisit(state: GameState, vikingId: string, events: GameEvent[]): GameState {
+  const fronts = state.loot.filter(l => l.kind === 'loot' && isFront(state, l)).map(l => ({ id: l.id, size: pileSize(state, l.id) }))
+  if (fronts.length < 2) {
+    events.push({ type: 'giant', vikingId, lootId: null, onto: null })
+    return state
+  }
+  const from = fronts.reduce((a, b) => (b.size > a.size ? b : a))
+  const to = fronts.filter(f => f !== from).reduce((a, b) => (b.size < a.size ? b : a))
+  events.push({ type: 'giant', vikingId, lootId: from.id, onto: to.id })
+  const loot = state.loot.map(l => {
+    if (l.id === from.id) return { ...l, blockedBy: [], onto: to.id }
+    // What stood behind the lifted item is free of it; the shortest pile's front now stands behind it.
+    const freed = l.blockedBy.includes(from.id) ? { ...l, blockedBy: l.blockedBy.filter(b => b !== from.id) } : l
+    return l.id === to.id ? { ...freed, blockedBy: [...freed.blockedBy, from.id] } : freed
+  })
+  return revealReachable({ ...state, loot }, events)
 }
 
 /**
@@ -520,6 +601,15 @@ export function selectViking(state: GameState, vikingId: string): GameState {
     return { ...s, ...statusFields(s) }
   }
 
+  if (viking.kind === 'giant') {
+    // The giant carries nothing and takes no seat; he moves one item from the tallest pile to the shortest.
+    s = giantVisit(s, vikingId, events)
+    events.push({ type: 'return', vikingId, fromWaiting: false })
+    s = resolveWaiting(s, events) // the lifted item (or what stood behind it) may suit a waiting viking
+    s = { ...endMove(s, events), events }
+    return { ...s, ...statusFields(s) }
+  }
+
   if (viking.kind === 'valkyrie') {
     // The valkyrie lifts the viking that has waited longest on the main ship and puts it last in the
     // queue with its load. It frees a seat, but the viking has to be sent again. She takes no seat.
@@ -549,7 +639,7 @@ export function selectViking(state: GameState, vikingId: string): GameState {
       events.push({ type: 'return', vikingId, fromWaiting: false })
       s = resolveWaiting(s, events)
     } else {
-      // Take a seat. Taking a seat changes nothing on the board, so no further resolution is needed.
+      // Take a seat. The seat itself changes nothing on the board.
       const seat = seatFor(s, again.viking)
       events.push({ type: 'wait', vikingId, ship: seat.ship, slot: seat.slot })
       s = { ...s, waiting: [...s.waiting, { ...again.viking, ship: seat.ship }], waits: s.waits + 1 }
@@ -558,6 +648,9 @@ export function selectViking(state: GameState, vikingId: string): GameState {
         events.push({ type: 'overflow', vikingId })
         return { ...s, events, status: 'lost', lossReason: 'slots-full' }
       }
+      // 0.8: if the newcomer's second try took something, what it uncovered may suit a waiter
+      // (without this the raid could stall with an empty queue and a waiter who could move).
+      if (again.viking.collectedCount !== first.viking.collectedCount) s = resolveWaiting(s, events)
     }
   }
 
@@ -659,6 +752,12 @@ export function validateLevelGraph(loot: LevelLoot[], ships: ShipSpec[] = DEFAUL
       }
       if (p.color === l.color) throw new Error(`Swapping ${l.id} and ${p.id} changes nothing (same colour)`)
     }
+    // 0.8: heavy loot is plain coloured loot (it may be hidden, frozen or in the tide), never chained.
+    if (l.heavy) {
+      if (l.stone || l.gold || !l.color) throw new Error(`Heavy ${l.id} needs a colour`)
+      if (l.chain || loot.some(o => o.chain === l.id)) throw new Error(`Heavy ${l.id} cannot be chained`)
+      if (l.key || l.keg || l.cage || l.gate || l.wisp || l.swap || l.lockedBy?.length || (l.hits ?? 1) > 1) throw new Error(`Heavy ${l.id} must be plain loot`)
+    }
     if (l.tidePile !== undefined) {
       if (!(Number.isInteger(l.tidePile) && l.tidePile >= 0)) throw new Error(`${l.id} has a bad tide pile`)
       if (l.stone || l.lockedBy?.length) throw new Error(`No stones or locked chests in a tide pile (${l.id})`)
@@ -667,6 +766,16 @@ export function validateLevelGraph(loot: LevelLoot[], ships: ShipSpec[] = DEFAUL
   }
   if (options.raven !== undefined && options.raven !== 0 && !(Number.isInteger(options.raven) && options.raven >= 2)) {
     throw new Error('The raven needs a whole number of moves ≥ 2')
+  }
+  if (options.avalanche !== undefined && options.avalanche !== 0 && !(Number.isInteger(options.avalanche) && options.avalanche >= 2)) {
+    throw new Error('The avalanche needs a whole number of moves ≥ 2')
+  }
+  // 0.8: the giant rearranges piles, so he stays away from the tide, chains, Danny's swaps and the draug
+  // (who would put an item back where the giant had taken it from).
+  if (queue?.some(q => typeof q !== 'string' && q.kind === 'giant')) {
+    if (loot.some(l => l.tidePile !== undefined)) throw new Error('The giant cannot be used with the tide')
+    if (loot.some(l => l.chain || l.swap)) throw new Error('The giant cannot be used with chains or swaps')
+    if (queue.some(q => typeof q !== 'string' && q.kind === 'draug')) throw new Error('The giant cannot be used with the draug')
   }
   // Blocking and locking together must not form a cycle (a key behind its own chest, …).
   // A chained pair is taken at once, so it needs everything in front of either item (0.7).
@@ -711,7 +820,7 @@ export function validateLevelGraph(loot: LevelLoot[], ships: ShipSpec[] = DEFAUL
     }
     for (const g of loot.filter(l => l.gate)) if (!reach.has(g.id)) throw new Error(`Gate ${g.id} can never open`)
   }
-  if (queue?.some(q => typeof q !== 'string' && q.kind === 'valkyrie') && queue.every(q => typeof q !== 'string' && (q.kind === 'valkyrie' || q.kind === 'scout' || q.kind === 'draug' || q.kind === 'danny'))) {
+  if (queue?.some(q => typeof q !== 'string' && q.kind === 'valkyrie') && queue.every(q => typeof q !== 'string' && (q.kind === 'valkyrie' || q.kind === 'scout' || q.kind === 'draug' || q.kind === 'danny' || q.kind === 'giant'))) {
     throw new Error('A valkyrie needs vikings to lift')
   }
   // 0.7: Danny Dingus – at most one, never among the front three from the start, and 1–2 swap pairs.

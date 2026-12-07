@@ -8,7 +8,7 @@ import {
 import { COSMETICS, WEEKLY_REWARDS, weeklyReward, grant, owns, type OwnCtx } from './cosmetics.ts'
 import { RELICS } from './relics.ts'
 import { emptyMeta } from './achievements.ts'
-import { startGame } from './levels.ts'
+import { startGame, optionsOf } from './levels.ts'
 import { validateLevelGraph } from './engine.ts'
 import { solve, winnable } from './solver.ts'
 
@@ -70,7 +70,7 @@ test('every event: the generated islands and the handmade finale are winnable', 
     }
     const f = e.finale
     assert.equal(eventLevel(e.id, 2026, EVENT_ISLANDS - 1, 0), f)
-    validateLevelGraph(f.loot, f.ships, f.queue, { raven: f.raven })
+    validateLevelGraph(f.loot, f.ships, f.queue, optionsOf(f))
     const r = solve(startGame(f))
     assert.ok(r.winnable, `${e.id} finale`)
     assert.equal(r.minWaits, f.par, `${e.id} finale par`)

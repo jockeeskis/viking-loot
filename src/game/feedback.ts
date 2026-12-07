@@ -5,7 +5,7 @@ import { selectViking, isAvailable, isAvailableAlone, gateLeft, carriesNothing, 
 import { winnable } from './solver.ts'
 
 export type Text = { key: string; params?: Record<string, string | number>; colors?: LootColor[]; who?: Who }
-/** A viking described for a sentence: its kind and colour (null for Ylva without a colour, Sigrid, the valkyrie and the draug). */
+/** A viking described for a sentence: its kind and colour (null for Ylva without a colour, Sigrid, the valkyrie, the draug and the giant). */
 export type Who = { kind: Viking['kind']; color: LootColor | null }
 
 const COLOR_ORDER: LootColor[] = ['red', 'blue', 'yellow']
@@ -38,12 +38,13 @@ export function blockReason(s: GameState, id: string): Text | null {
   const item = s.loot.find(l => l.id === id)
   if (!item || item.collected) return null
   if (item.kind === 'stone') return { key: 'block.stone' }
-  if (item.frozenLeft > 0) return { key: 'block.ice', params: { n: item.frozenLeft } }
+  if (item.frozenLeft > 0) return { key: item.snow ? 'block.snow' : 'block.ice', params: { n: item.frozenLeft } }
   if (item.swap && s.queue.some(v => v.kind === 'danny') && !s.loot.find(l => l.id === item.swap)?.collected) return { key: 'block.swap' }
   if (isAvailable(s, item)) {
     if (item.gold) return { key: 'block.gold' }
     // 0.7: a chained pair needs one viking with two free slots; a will-o'-wisp says what it turns into.
     if (item.chain && item.color) return { key: 'block.chain', who: { kind: 'normal', color: item.color } }
+    if (item.heavy && item.color) return { key: 'block.heavy', who: { kind: 'normal', color: item.color } }
     if (item.wisp && item.color) return { key: 'block.wisp', who: { kind: 'normal', color: item.color }, colors: [item.wisp] }
     return item.color ? { key: 'block.free', who: { kind: 'normal', color: item.color } } : null
   }

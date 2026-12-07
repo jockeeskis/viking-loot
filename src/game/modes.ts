@@ -6,17 +6,21 @@ import type { Level } from './levels.ts'
 /** Mechanics by world. Kusten has none; the generated raids only use worlds the player has completed. */
 const WORLD_MECHANICS: Mechanic[][] = [
   [], ['house', 'stone', 'jarl', 'wild', 'hidden'], ['key', 'ice', 'ships', 'scout'], ['keg', 'tide', 'cage', 'raven'],
-  ['gold', 'gate', 'valkyrie'], ['wisp', 'chain', 'draug'],
+  ['gold', 'gate', 'valkyrie'], ['wisp', 'chain', 'draug'], ['heavy', 'avalanche', 'giant'],
 ]
-export type Tier = 0 | 1 | 2 | 3 | 4 | 5
+export type Tier = 0 | 1 | 2 | 3 | 4 | 5 | 6
 
-/** 0 = only plain loot, 1 = + Fjordarna, 2 = + Isriket, 3 = + Muspelheim, 4 = + Asgård, 5 = + Niflheim. `completed[w]` = world w's last level is won. */
+/**
+ * 0 = only plain loot, 1 = + Fjordarna, 2 = + Isriket, 3 = + Muspelheim, 4 = + Asgård, 5 = + Niflheim,
+ * 6 = + Jotunheim. `completed[w]` = world w's last level is won.
+ */
 export function tierFor(completed: boolean[]): Tier {
   if (!completed[1]) return 0
   if (!completed[2]) return 1
   if (!completed[3]) return 2
   if (!completed[4]) return 3
-  return completed[5] ? 5 : 4
+  if (!completed[5]) return 4
+  return completed[6] ? 6 : 5
 }
 export const mechanicsForTier = (tier: Tier): Mechanic[] => WORLD_MECHANICS.slice(0, tier + 1).flat()
 
@@ -32,15 +36,18 @@ export function withMechanic(spec: Spec, m: Mechanic, rand: () => number): Spec 
     case 'ships': return { ...spec, colourShip: 1 + Math.floor(rand() * 2) }
     case 'scout': return { ...spec, hidden: true, scouts: 1 } // Sigrid only makes sense with tarps
     case 'keg': return { ...spec, kegs: 1, stones: Math.max(spec.stones ?? 0, 1) } // a keg needs something to blast
-    case 'tide': return { ...spec, tides: 1 }
+    case 'tide': return spec.giants ? spec : { ...spec, tides: 1 } // the giant stays away from the tide
     case 'cage': return { ...spec, cages: 1 }
     case 'raven': return { ...spec, raven: 3 + Math.floor(rand() * 2) }
     case 'gold': return { ...spec, gold: 1 + Math.floor(rand() * 2) }
     case 'gate': return { ...spec, gates: 1 }
     case 'valkyrie': return { ...spec, valkyries: 1 }
     case 'wisp': return { ...spec, wisps: 1 + Math.floor(rand() * 2) }
-    case 'chain': return { ...spec, chains: 1 }
-    case 'draug': return { ...spec, draugs: 1 }
+    case 'chain': return spec.giants ? spec : { ...spec, chains: 1 }
+    case 'draug': return spec.giants ? spec : { ...spec, draugs: 1 }
+    case 'heavy': return { ...spec, heavies: 1 + Math.floor(rand() * 2) }
+    case 'avalanche': return { ...spec, avalanche: 3 + Math.floor(rand() * 2) }
+    case 'giant': return spec.tides || spec.chains || spec.draugs ? spec : { ...spec, giants: 1 }
     case 'danny': return spec // Danny Dingus only visits the campaign levels (not the generated raids)
   }
 }
@@ -62,7 +69,7 @@ export const heights = (cols: number, lo: number, hi: number, rand: () => number
  * items − stones + one extra per house − three per jarl. Grow or shrink one pile when it is odd.
  */
 export function evenHits(spec: Spec, lo = 3, hi = 5): Spec {
-  const total = spec.heights.reduce((a, b) => a + b, 0) - (spec.stones ?? 0) + (spec.houses ?? 0) + (spec.jarls ?? 0)
+  const total = spec.heights.reduce((a, b) => a + b, 0) - (spec.stones ?? 0) + (spec.houses ?? 0) + (spec.jarls ?? 0) + (spec.heavies ?? 0)
   if (total % 2 === 0) return spec
   const h = [...spec.heights]
   const grow = h.findIndex(x => x < hi)

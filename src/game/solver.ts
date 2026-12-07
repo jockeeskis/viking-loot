@@ -29,7 +29,11 @@ function key(s: GameState): string {
   const taken = draugs ? `|${s.taken.slice(-2 * draugs).join('.')}` : ''
   // Danny Dingus: which pairs he swapped depends on what was still there, so the swap items key their colours.
   const swaps = s.loot.some(l => l.swap) ? `|${s.loot.map(l => (l.swap && !l.collected ? l.color![0] : '')).join('')}` : ''
-  return `${loot}|${queue}|${waiting}${tides}${wisps}${taken}${swaps}`
+  // 0.8: snow lies where the fronts were when it fell, so with an avalanche the ice and the move count
+  // are keyed; after a giant the piles are no longer the level's, so the blocking is keyed.
+  const snow = s.avalanche ? `|${s.moves}:${s.loot.map(l => (l.collected ? '' : l.frozenLeft)).join('')}` : ''
+  const piles = s.loot.some(l => l.onto) ? `|${s.loot.map(l => (l.collected ? '' : l.blockedBy.join('.'))).join('/')}` : ''
+  return `${loot}|${queue}|${waiting}${tides}${wisps}${taken}${swaps}${snow}${piles}`
 }
 
 function searcher() {
