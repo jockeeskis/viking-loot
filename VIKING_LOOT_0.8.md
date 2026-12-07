@@ -1,6 +1,6 @@
 # Viking Loot 0.8 – Jotunheim, Hjältemod, Vikingabyn och en ny karta
 
-> **Status (2026-12-07):** Fas 1 är klar: flikar i stället för en lång sida, kartan en värld i taget och ett segel som sveper mellan banorna. Nästa: fas 2 (dela Dagens räd och installera appen). Användaren startar varje fas själv.
+> **Status (2026-12-07):** Fas 1–2 är klara: flikar i stället för en lång sida, kartan en värld i taget, ett segel som sveper mellan banorna, delning av Dagens räd och hjälp att installera appen. Nästa: fas 3 (regelmotorn för Jotunheims mekaniker). Användaren startar varje fas själv.
 
 ## Syfte
 
@@ -120,6 +120,24 @@ Viking Loot · Dagens räd 2027-01-14
   - Den visas en gång i Safari när appen inte redan körs fristående (`navigator.standalone`), och kan öppnas igen från Inställningar.
 - **Android:** en knapp "Installera" i Inställningar när webbläsaren erbjuder det (`beforeinstallprompt`).
 
+**Så blev det (fas 2):**
+
+- **Dela:**
+  - En vunnen Dagens räd har "📤 Dela resultatet" som stor knapp, och "Spela igen" ligger liten under.
+  - Texten byggs av `dailyShareText` i `share.ts`, till exempel `Viking Loot · Dagens räd 2026-12-07`, `⭐⭐⭐ · 7 drag · 2 väntan`, `🔥 1 dag i rad` och länken till spelet.
+  - Telefonens delningsruta används om den finns. Annars kopieras texten och notisen "Kopierat!" visas. Avbryter man delningen händer ingenting.
+- **iPhone och iPad:**
+  - Rutan "Lägg spelet på hemskärmen" har tre numrerade steg med ritade ikoner: Dela-knappen, "Lägg till på hemskärmen" och appens ikon.
+  - Den visas en gång av sig själv efter första vunna räden, när man lämnar Räd-fliken eller vid start, bara i webbläsaren och inte i den installerade appen. Att den har visats sparas under `viking-loot-0.8-install-seen`.
+  - Under Inställningar kan den öppnas igen.
+- **Android:** webbläsarens erbjudande om installation (`beforeinstallprompt`) sparas, och Inställningar får raden "Installera appen" så länge erbjudandet finns.
+- **Tester:** `share.test.ts`.
+- **Kontroll i Chrome:**
+  - en vunnen Dagens räd delad via urklipp, med rätt text
+  - iPhone-rutan
+  - installationsraden med ett simulerat erbjudande
+  - inga fel i konsolen
+
 ## 3. Regelmotorn för Jotunheims mekaniker
 
 Tre mekaniker. De kan justeras när fasen startar.
@@ -220,7 +238,7 @@ Tre mekaniker. De kan justeras när fasen startar.
 - [ ] Varje hjältebana är vinnbar med sina regler.
 - [ ] Byn räknas rätt ur statistiken och tål gamla sparningar.
 - [x] Ingen flik kräver lång scroll, och kartan visar en värld i taget (fas 1, `nav.test.ts`).
-- [ ] Delningstexten är densamma för samma resultat och avslöjar ingen lösning.
+- [x] Delningstexten är densamma för samma resultat och avslöjar ingen lösning (`share.test.ts`).
 - [ ] Gamla sparningar laddas och migreras.
 - [ ] Mindre rörelse och Spara batteri gäller allt nytt.
 - [ ] Testat på Android. Installationsrutan för iOS är kontrollerad i Safari.

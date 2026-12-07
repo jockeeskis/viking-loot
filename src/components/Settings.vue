@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // The settings panel (0.5): music, sound effects, vibration, colour-blind mode and language.
+// 0.8: installing the app (Android) and the Add to Home Screen guide (iOS).
 import type { Lang } from '../game/settings'
 
 defineProps<{
@@ -11,6 +12,8 @@ defineProps<{
   colorMarks: boolean
   reducedMotion: boolean
   batterySaver: boolean
+  canInstall?: boolean // Android/Chrome offers to install (beforeinstallprompt)
+  iosGuide?: boolean // on iOS in the browser: the guide can be shown again
 }>()
 const emit = defineEmits<{
   music: []
@@ -20,6 +23,8 @@ const emit = defineEmits<{
   reducedMotion: [on: boolean]
   batterySaver: [on: boolean]
   lang: [lang: Lang]
+  install: []
+  iosGuide: []
   close: []
 }>()
 </script>
@@ -58,6 +63,14 @@ const emit = defineEmits<{
           <button :class="{ on: lang === 'sv' }" @click="emit('lang', 'sv')">Svenska</button>
           <button :class="{ on: lang === 'en' }" @click="emit('lang', 'en')">English</button>
         </span>
+      </div>
+      <div v-if="canInstall" class="setting">
+        <span>{{ t('settings.install') }}<small>{{ t('settings.installNote') }}</small></span>
+        <button class="small" @click="emit('install')">{{ t('settings.installButton') }}</button>
+      </div>
+      <div v-if="iosGuide" class="setting">
+        <span>{{ t('settings.iosGuide') }}<small>{{ t('settings.iosGuideNote') }}</small></span>
+        <button class="small" @click="emit('iosGuide')">{{ t('settings.iosGuideButton') }}</button>
       </div>
       <button class="done" @click="emit('close')">{{ t('settings.close') }}</button>
     </div>

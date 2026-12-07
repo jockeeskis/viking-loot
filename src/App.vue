@@ -39,6 +39,7 @@ import { wantsTutorial, nextStep, TARGET, TUTORIAL_ID, type TutorialStep } from 
 import { setVibration, haptics } from './game/haptics'
 import { registerSW } from 'virtual:pwa-register'
 import { TABS, isTab, mapWorldFor, wipeFor, type Tab, type Wipe } from './game/nav'
+import { dailyShareText, shareText, isIos, offerIosGuide, INSTALL_SEEN_KEY } from './game/share'
 
 // ---------- app updates (PWA) ----------
 // A new version is downloaded in the background; it is only activated when the player says so,
@@ -61,6 +62,31 @@ const updateSW = registerSW({
   },
 })
 function reloadApp() { updateSW(true) }
+
+// ---------- installing the app (0.8) ----------
+// Android/Chrome: the browser's own install prompt is kept and offered under Inställningar.
+// iPhone/iPad: Safari has no prompt, so a short guide explains Dela → Lägg till på hemskärmen.
+type InstallPrompt = Event & { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> }
+const installEvt = shallowRef<InstallPrompt | null>(null)
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt.value = e as InstallPrompt })
+window.addEventListener('appinstalled', () => { installEvt.value = null })
+async function installApp() {
+  const e = installEvt.value
+  if (!e) return
+  try { await e.prompt(); await e.userChoice } catch { /* dismissed */ }
+  installEvt.value = null
+}
+const standalone = (() => {
+  try { return matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true } catch { return false }
+})()
+const onIos = isIos(navigator.userAgent, navigator.platform, navigator.maxTouchPoints ?? 0)
+const showIosGuide = ref(false)
+function installSeen() { try { return localStorage.getItem(INSTALL_SEEN_KEY) === '1' } catch { return true } }
+function closeIosGuide() {
+  showIosGuide.value = false
+  try { localStorage.setItem(INSTALL_SEEN_KEY, '1') } catch { /* private mode */ }
+}
+function openIosGuide() { showSettings.value = false; showIosGuide.value = true }
 const base = import.meta.env.BASE_URL
 
 // ---------- settings and language (0.5) ----------
@@ -90,6 +116,7 @@ function setTab(next: Tab, push = true) {
   if (push) { try { history.pushState({ tab: next }, '') } catch { /* sandboxed */ } }
   window.scrollTo({ top: 0 })
   gameAwake(next === 'raid')
+  if (next !== 'raid') maybeIosGuide()
 }
 function gameAwake(on: boolean) {
   const loop = game?.loop
@@ -557,7 +584,7 @@ const nextIsland = computed(() => {
   return null
 })
 /** Whether the result has a way forward; then "play again" is shown small, below it. */
-const hasForward = computed(() => !!nextBoss.value || mode.value === 'boss'
+const hasForward = computed(() => !!nextBoss.value || mode.value === 'boss' || mode.value === 'daily'
   || (mode.value === 'campaign' && current.value < levels.length - 1)
   || ((mode.value === 'weekly' || mode.value === 'event') && nextIsland.value !== null))
 function goNextIsland() {
@@ -790,6 +817,22 @@ const eventView = computed(() => {
     left: t('event.left', { days: tn('days', eventDaysLeft(ev, now)) }), rewards: `🎁 ${rewards.join(' · ')}`,
   }
 })
+/** The iPhone guide shows once by itself, after the first won raid, when no other box is open. */
+function maybeIosGuide() {
+  if (showIosGuide.value || story.value || chestOpen.value || showSettings.value) return
+  if (offerIosGuide({ ios: onIos, standalone, seen: installSeen(), raidsWon: meta.value.stats.raidsWon })) showIosGuide.value = true
+}
+
+// ---------- sharing Dagens räd (0.8) ----------
+async function shareDaily() {
+  const text = dailyShareText(t, tn, {
+    day: playingDay.value, stars: lastStars.value, moves: info.value.moves, waits: info.value.waits,
+    streak: streak.value, url: location.origin + import.meta.env.BASE_URL,
+  })
+  const r = await shareText(text, navigator)
+  if (r === 'copied') toast('📋', t('share.copied'), t('share.copiedText'))
+  else if (r === 'failed') toast('⚠️', t('share.failed'), t('share.failedText'))
+}
 const onVisible = () => { if (!document.hidden) today.value = dateKey(new Date()) }
 
 // A new day may start while the app is open: the quests and Dagens räd follow when it is shown again.
@@ -827,6 +870,7 @@ onMounted(() => {
   queueStory('start')
   maybeIntro()
   maybeTutorial()
+  maybeIosGuide()
 })
 onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisible); game?.destroy(true) })
 </script>
@@ -908,6 +952,7 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
             <button v-if="won && mode === 'campaign' && current < levels.length - 1" class="go" @click="next">{{ nextWorld !== null ? t('result.nextWorld', { world: wName(nextWorld) }) : t('result.next') }}</button>
             <button v-if="won && nextBoss" class="boss-go" @click="openBoss(nextBoss.world)"><span class="boss-go-icon">{{ nextBoss.icon }}</span>{{ t('result.bossGo', { name: bName(nextBoss.world) }) }}</button>
             <button v-if="won && mode === 'boss'" class="go" @click="toMap">{{ t('result.map') }}</button>
+            <button v-if="won && mode === 'daily'" class="go" @click="shareDaily">{{ t('share.button') }}</button>
             <button v-if="won && (mode === 'weekly' || mode === 'event') && nextIsland !== null" class="go" @click="goNextIsland">{{ t('result.nextIsland') }}</button>
             <button v-if="lost" class="go" @click="restart">{{ t('result.retry') }}</button>
             <div class="result-secondary">
@@ -1079,7 +1124,7 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
     </details>
     <p class="foot">{{ t('foot') }}</p>
     </section>
-    <div v-if="showChronicle || showAlbum || chestView || showSettings" class="modal-host">
+    <div v-if="showChronicle || showAlbum || chestView || showSettings || showIosGuide" class="modal-host">
       <div v-if="showChronicle" class="overlay" @click.self="showChronicle = false">
         <div class="result chronicle">
           <h2>{{ t('chronicle.title') }}</h2>
@@ -1119,7 +1164,30 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
         @reduced-motion="changeSetting('reducedMotion', $event)" @battery-saver="changeSetting('batterySaver', $event)"
         @music="toggleMusic" @sound="toggleSound" @vibration="changeSetting('vibration', $event)"
         @color-marks="changeSetting('colorMarks', $event)" @lang="changeLang" @close="showSettings = false"
+        :can-install="!!installEvt && !standalone" :ios-guide="onIos && !standalone"
+        @install="installApp" @ios-guide="openIosGuide"
       />
+      <div v-if="showIosGuide" class="overlay" @click.self="closeIosGuide">
+        <div class="result ios-guide" role="dialog" :aria-label="t('ios.title')">
+          <h2>{{ t('ios.title') }}</h2>
+          <p><small>{{ t('ios.text') }}</small></p>
+          <ol class="ios-steps">
+            <li>
+              <span class="ios-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" fill="none" stroke="#2f7ff0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 10H6.5A1.5 1.5 0 0 0 5 11.5v8A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 17.5 10H16" fill="none" stroke="#2f7ff0" stroke-width="2" stroke-linecap="round"/></svg></span>
+              <span>{{ t('ios.step1') }}</span>
+            </li>
+            <li>
+              <span class="ios-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="#333" stroke-width="2"/><path d="M12 8v8M8 12h8" stroke="#333" stroke-width="2" stroke-linecap="round"/></svg></span>
+              <span>{{ t('ios.step2') }}</span>
+            </li>
+            <li>
+              <span class="ios-ico app" aria-hidden="true"><img :src="`${base}icons/apple-touch-icon.png`" alt="" /></span>
+              <span>{{ t('ios.step3') }}</span>
+            </li>
+          </ol>
+          <button class="go" @click="closeIosGuide">{{ t('ios.ok') }}</button>
+        </div>
+      </div>
     </div>
     <nav class="tabbar" role="tablist">
       <button
