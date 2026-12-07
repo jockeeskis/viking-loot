@@ -288,11 +288,12 @@ function update(d: RaidUpdate) {
       saveProgress(progress.value)
       queueStory(bossStory(bossWorld.value, 'after'))
       // The first four bosses free Muspelheim ('finale'), Loke too brings them home ('finale-2'),
-      // and Hel ends the story (0.7: 'finale-3').
+      // Hel lights up the north (0.7: 'finale-3') and Trym ends the story (0.8: 'finale-4').
       const beaten = (b: (typeof bosses)[number]) => (progress.value.bossStars[b.world] ?? 0) > 0
       if (bosses.filter(b => b.world <= 3).every(beaten)) queueStory('finale')
       if (bosses.filter(b => b.world <= 4).every(beaten)) queueStory('finale-2')
-      if (bosses.every(beaten)) queueStory('finale-3')
+      if (bosses.filter(b => b.world <= 5).every(beaten)) queueStory('finale-3')
+      if (bosses.every(beaten)) queueStory('finale-4')
     } else if (mode.value === 'weekly') {
       const { week, step } = playingWeek.value
       modes.value = recordWeeklyWin(modes.value, week, step, lastStars.value)

@@ -53,6 +53,9 @@ P = {
     'iron': '#4A4F57', 'deadwood': '#4A4038',
     # 0.7 – Danny Dingus
     'danny': '#8E5CC4', 'danny_check': '#2FB8A6',
+    # 0.8 – Jotunheim, the giant and Trym
+    'granite': '#7C8894', 'granite_dark': '#56616C', 'jotun': '#6F8196', 'jotun_skin': '#C8B49A', 'fur': '#8A6E52',
+    'fur_light': '#B39878', 'moss': '#6E7F4E', 'trym': '#4E5F7A', 'pine': '#2E5E48',
 }
 RAINBOW = ('#E5484D', '#F28C38', '#F5C542', '#5BBF5A', '#458FC4', '#6B5BC4')
 TEAM = {'ragnar': 'red', 'bjorn': 'blue', 'freja': 'yellow'}
@@ -321,9 +324,10 @@ def build_viking(who, color=None):
     """who: ragnar, bjorn, freja, harald (the jarl, any team colour), ylva (the wild viking) or sigrid (the scout)."""
     team = P[color] if color else P['sail_cream'] if who == 'ylva' else P['cloak'] if who == 'sigrid' \
         else P['ulvhild'] if who == 'ulvhild' else P['valkyrie'] if who == 'valkyrie' else P['loke'] if who == 'loke' \
-        else P['draug'] if who == 'draug' else P['hel'] if who == 'hel' else P['danny'] if who == 'danny' else P[TEAM[who]]
+        else P['draug'] if who == 'draug' else P['hel'] if who == 'hel' else P['danny'] if who == 'danny' \
+        else P['jotun'] if who == 'jotun' else P['trym'] if who == 'trym' else P[TEAM[who]]
     # 0.7: the draug is pale and grey-green, Hel's face is half snow-white, half dark.
-    skin = P['draug_skin'] if who == 'draug' else P['hel_skin'] if who == 'hel' else P['skin']
+    skin = P['draug_skin'] if who == 'draug' else P['hel_skin'] if who == 'hel' else P['jotun_skin'] if who in ('jotun', 'trym') else P['skin']
     sleeve = shade(team, -0.18)
     rig = {}
     root = rig['root'] = empty('root')
@@ -359,6 +363,9 @@ def build_viking(who, color=None):
     if who == 'hel':  # a tall dark cloak with a bone clasp
         part('cape', box(scale=(0.6, 0.05, 0.72), rot=(-0.1, 0, 0), loc=(0, 0.26, -0.02)), P['hel_dark'], hips, smooth=False, bevel=0.03)
         part('clasp', sphere(0.05, loc=(0, -0.2, 0.33)), P['bone'], hips)
+    if who in ('jotun', 'trym'):  # 0.8: a shaggy fur over the shoulders
+        part('fur', torus(0.25, 0.08, scale=(1, 0.9, 1), loc=(0, 0, 0.33)), P['fur_light'] if who == 'trym' else P['fur'], hips)
+        part('furback', box(scale=(0.56, 0.06, 0.46), rot=(-0.1, 0, 0), loc=(0, 0.25, 0.1)), P['fur'], hips, smooth=False, bevel=0.04)
     if who in ('harald', 'sigrid', 'ulvhild', 'loke'):  # the jarl's cape / the scout's travelling cloak, behind the torso
         part('cape', box(scale=(0.52, 0.05, 0.5), rot=(-0.12, 0, 0), loc=(0, 0.25, 0.08)), shade(team, -0.3), hips, smooth=False, bevel=0.03)
         part('clasp', sphere(0.045, loc=(0, -0.2, 0.33)), P['gold'], hips)
@@ -409,8 +416,8 @@ def build_viking(who, color=None):
         browc = shade(hair, -0.25)
     else:
         beard = {'ragnar': P['beard_red'], 'bjorn': P['beard_grey'], 'harald': P['beard_brown'], 'loke': P['hair_red'], 'draug': P['bone'],
-                 'danny': P['hair_red']}[who]
-        long = who in ('bjorn', 'harald', 'draug')
+                 'danny': P['hair_red'], 'jotun': P['moss'], 'trym': P['beard_grey']}[who]
+        long = who in ('bjorn', 'harald', 'draug', 'jotun', 'trym')
         if who == 'loke':  # only a thin pointed goatee: the trickster keeps his grin in view
             part('goatee', cyl(0.07, 0.0, 0.2, seg=10, rot=(math.pi + 0.3, 0, 0), loc=(0, -0.2, -0.08)), beard, head, smooth=False)
         elif who == 'danny':  # no beard – a big curly moustache and ginger tufts under the helmet
@@ -425,7 +432,7 @@ def build_viking(who, color=None):
         if who in ('ragnar', 'harald', 'loke', 'danny'):  # loud, open grin
             part('mouth', sphere(1, seg=16, rings=10, scale=(0.075, 0.03, 0.05), loc=(0, -0.262, 0.035)), P['mouth'], head, outline=False)
         browc = shade(beard, -0.15)
-    stern = who in ('bjorn', 'draug', 'hel')
+    stern = who in ('bjorn', 'draug', 'hel', 'jotun', 'trym')
     for sx in (-1, 1):
         part('brow', box(scale=(0.1, 0.03, 0.03), rot=(0, sx * (0.25 if stern else -0.18), 0), loc=(sx * 0.09, -0.25, 0.285)),
              browc, head, smooth=False, bevel=0.01, outline=False)
@@ -459,6 +466,32 @@ def build_viking(who, color=None):
         for k in range(3):
             part('spiritflame', cyl(0.07 - 0.015 * k, 0.0, 0.2 - 0.03 * k, seg=8, loc=(0.015 * (k - 1), 0, 0.08 + 0.03 * k)),
                  P['spirit'] if k != 1 else P['white'], flame, smooth=False, outline=False, emission=True)
+        return rig
+    if who in ('jotun', 'trym'):
+        # 0.8: no helmet for giants. The giant wears a fur cap and carries a stone club; Trym, king of the
+        # giants, wears a heavy gold crown with blue stones and carries a great hammer.
+        if who == 'jotun':
+            # A shaggy fur hood with two short stone-grey horns, and a big nose.
+            part('cap', sphere(0.31, scale=(1, 1, 0.95), loc=(0, 0.06, 0.24)), P['fur'], head)
+            for sx in (-1, 1):
+                part('tuft', sphere(0.09, seg=10, rings=6, loc=(sx * 0.2, 0.12, 0.45)), P['fur_light'], head)
+                part('stonehorn', cyl(0.06, 0.01, 0.17, seg=8, rot=(0, sx * 0.7, 0), loc=(sx * 0.27, 0.02, hz + 0.14)), P['granite'], head, smooth=False)
+            part('bignose', sphere(0.09, loc=(0, -0.29, 0.15)), shade(skin, -0.15), head)
+        else:
+            part('crown', cyl(0.3, 0.32, 0.1, loc=(0, 0, hz + 0.03)), P['gold'], head)
+            for k in range(5):
+                a = 2 * math.pi * k / 5 + math.pi / 2
+                part('point', cyl(0.05, 0.0, 0.15, seg=8, loc=(0.31 * math.cos(a), 0.31 * math.sin(a), hz + 0.15)), P['gold'], head, smooth=False)
+                part('crowngem', sphere(0.03, seg=10, rings=6, loc=(0.32 * math.cos(a), 0.32 * math.sin(a), hz + 0.04)), P['ice_dark'], head, outline=False)
+            part('hair', sphere(0.28, cut=('above', 0.0), scale=(1, 1, 0.55), loc=(0, 0.02, hz)), P['beard_grey'], head)
+        arm = rig['armR']
+        if who == 'jotun':
+            part('club', cyl(0.03, 0.08, 0.62, seg=10, rot=(0.25, 0, 0), loc=(0, -0.12, 0.0)), P['wood_light'], arm)
+            part('clubstone', sphere(0.17, seg=10, rings=7, scale=(1, 1, 0.85), loc=(0.04, -0.16, 0.36)), P['granite'], arm, smooth=False)
+        else:
+            part('handle', cyl(0.03, 0.03, 0.62, seg=10, rot=(0.25, 0, 0), loc=(0, -0.14, 0.02)), P['wood_dark'], arm)
+            part('hammerhead', box(scale=(0.36, 0.22, 0.22), loc=(0, -0.22, 0.34)), P['steel_dark'], arm, smooth=False, bevel=0.03)
+            part('hammerband', box(scale=(0.06, 0.23, 0.23), loc=(0, -0.22, 0.34)), P['gold'], arm, smooth=False, bevel=0.01, outline=False)
         return rig
     if who == 'loke':
         # A two-pointed trickster's hood in green and black with gold bells – no helmet for Loke.
@@ -752,6 +785,35 @@ def build_ice(_color=None):
         part('glint', box(scale=(0.03, 0.01, 0.2), rot=(0, a, 0), loc=(x, -0.275, z)), P['white'], root, smooth=False, outline=False, emission=True)
     for x in (-0.2, 0.05, 0.24):  # icicles hanging from the top edge
         part('icicle', cyl(0.04, 0.0, 0.13, seg=8, rot=(math.pi, 0, 0), loc=(x, -0.27, 0.56)), P['ice_dark'], root, smooth=False, outline=False)
+    return root
+
+
+def build_heavy(color):
+    """0.8: heavy treasure – a big iron-bound chest lashed to a wooden sledge. It fills two carry slots."""
+    team = P[color]
+    root = empty('root')
+    for y in (-0.17, 0.17):  # sledge runners, curled at the front
+        part('runner', box(scale=(0.7, 0.05, 0.04), loc=(0, y, 0.02)), P['wood_dark'], root, smooth=False, bevel=0.01)
+        part('curl', torus(0.06, 0.022, seg=16, ring=6, rot=(math.pi / 2, 0, 0), loc=(0.36, y, 0.07)), P['wood_dark'], root)
+    part('base', box(scale=(0.62, 0.44, 0.34), loc=(0, 0, 0.22)), shade(team, -0.15), root, smooth=False, bevel=0.03)
+    part('lid', box(scale=(0.64, 0.46, 0.1), loc=(0, 0, 0.42)), team, root, smooth=False, bevel=0.03)
+    for x in (-0.24, 0.0, 0.24):  # thick iron bands
+        part('band', box(scale=(0.06, 0.47, 0.48), loc=(x, 0, 0.25)), P['iron'], root, smooth=False, bevel=0.012)
+        for z in (0.12, 0.3):
+            part('rivet', sphere(0.018, seg=8, rings=6, loc=(x, -0.24, z)), P['steel'], root, outline=False)
+    part('rope', torus(0.33, 0.016, seg=24, ring=6, scale=(1, 0.75, 1), rot=(0, math.pi / 2, 0), loc=(0, 0, 0.25)), P['rope'], root)
+    part('weight', box(scale=(0.16, 0.03, 0.1), loc=(0, -0.24, 0.42)), P['gold'], root, smooth=False, bevel=0.01)
+    return root
+
+
+def build_snow(_color=None):
+    """0.8: a heap of avalanche snow that buries one loot object (drawn semi-transparent on top of it)."""
+    root = empty('root')
+    part('heap', sphere(1, seg=20, rings=12, cut=('above', 0.0), scale=(0.42, 0.34, 0.5), loc=(0, 0, 0.02)), P['snow'], root)
+    for x, y, r in ((-0.22, -0.1, 0.17), (0.2, -0.12, 0.15), (0.0, 0.14, 0.2), (0.05, -0.2, 0.12)):
+        part('lump', sphere(r, seg=14, rings=8, scale=(1, 1, 0.75), loc=(x, y, 0.1)), P['snow_shade'] if x > 0.1 else P['snow'], root)
+    for x, z in ((-0.12, 0.42), (0.1, 0.3)):  # a few rocks swept along
+        part('pebble', sphere(0.04, seg=8, rings=5, loc=(x, -0.3, z)), P['granite'], root, smooth=False, outline=False)
     return root
 
 
@@ -1103,12 +1165,36 @@ def build_hel(t):
     return root
 
 
-BOSS_BUILDERS = {'serpent': build_serpent, 'ulvhild': build_ulvhild, 'ymer': build_ymer, 'surt': build_surt, 'loke': build_loke, 'hel': build_hel}
+def build_trym(t):
+    """Trym, king of the giants (0.8): a grey-bearded giant with a gold crown, a fur mantle and a great hammer,
+    on a snowy mountain top with snow drifting past."""
+    root = empty('root')
+    water_ring(root, 0.6)
+    part('peak', cyl(0.62, 0.18, 0.42, seg=9, loc=(0, 0, 0.0)), P['granite'], root, smooth=False)
+    part('peaksnow', cyl(0.3, 0.17, 0.08, seg=9, loc=(0, 0, 0.19)), P['snow'], root, smooth=False, outline=False)
+    part('ledge', sphere(1, seg=10, rings=6, cut=('above', 0.0), scale=(0.3, 0.22, 0.12), loc=(0.42, -0.1, -0.05)), P['granite_dark'], root, smooth=False)
+    rig = build_viking('trym')
+    rig['root'].parent = root
+    rig['root'].location.z = 0.22
+    rig['root'].scale = (1.15, 1.15, 1.15)
+    pose_viking(rig, 'idle', t)
+    p = 2 * math.pi * t
+    rig['armR'].rotation_euler = (-0.35 + 0.08 * math.sin(p), -0.2, 0)
+    rig['armL'].rotation_euler = (0.2, 0.3, 0)
+    for k in range(7):  # snowflakes drifting down and sideways
+        a = 2 * math.pi * k / 7
+        z = (0.2 + 1.3 * ((k / 7 - t) % 1))
+        part('flake', sphere(0.03, seg=8, rings=5, loc=(0.62 * math.cos(a), 0.3 * math.sin(a) - 0.2, z)), P['snow'], root, outline=False)
+    return root
+
+
+BOSS_BUILDERS = {'serpent': build_serpent, 'ulvhild': build_ulvhild, 'ymer': build_ymer, 'surt': build_surt, 'loke': build_loke, 'hel': build_hel,
+                 'trym': build_trym}
 # Camera target height and ortho scale per boss (the serpent and Surt's sword are tall).
 BOSS_CAMERA = {'serpent': (0, 0.55, 2.0), 'ulvhild': (0, 0.72, 1.85), 'ymer': (0, 0.6, 1.9), 'surt': (0.15, 0.75, 2.5),
-               'loke': (0, 0.74, 1.9), 'hel': (0, 0.78, 1.95)}
+               'loke': (0, 0.74, 1.9), 'hel': (0, 0.78, 1.95), 'trym': (0, 0.85, 2.15)}
 BOSS_PORTRAIT = {'serpent': (0, 1.05, 0.75), 'ulvhild': (0, 1.2, 0.85), 'ymer': (0, 1.0, 0.95), 'surt': (0, 0.95, 0.95),
-                 'loke': (0, 1.24, 0.95), 'hel': (0, 1.22, 0.95)}
+                 'loke': (0, 1.24, 0.95), 'hel': (0, 1.22, 0.95), 'trym': (0, 1.42, 1.05)}
 BOSS_FRAME, BOSS_FRAMES = 240, 4
 
 
@@ -1155,6 +1241,9 @@ SHIP_STYLES = {
     # 0.7: Naglfar, the ship from Niflheim – mist grey and bone white with a half moon on the sail.
     'naglfar': {'sail': ('#6E7A86', '#8B96A1'), 'dragon': '#EDE6D3', 'shields': ('#3A4250', '#EDE6D3'), 'horn': '#9FE6FF',
                 'moon': True},
+    # 0.8: Jotunbjörn, the ship from Jotunheim – granite grey and snow white with a mountain on the sail.
+    'jotun': {'sail': ('#9FB0C0', '#A9B9C8'), 'dragon': '#7C8894', 'shields': ('#56616C', '#F1F6FA'), 'horn': '#F1F6FA',
+              'peaks': True},
 }
 
 
@@ -1195,6 +1284,12 @@ def build_ship(style='ormen'):
         part('moon', cyl(0.24, 0.24, 0.012, seg=32, rot=(math.pi / 2, 0, 0), loc=(0, -0.145, 1.05)), P['bone'], root, outline=False)
         part('moondark', cyl(0.24, 0.24, 0.012, seg=32, scale=(0.5, 1, 1), rot=(math.pi / 2, 0, 0), loc=(0.12, -0.152, 1.05)),
              P['hel_dark'], root, outline=False)
+    if st.get('peaks'):  # three snowy mountain peaks on the sail
+        for x, h, w in ((-0.22, 0.42, 0.26), (0.08, 0.56, 0.32), (0.32, 0.36, 0.22)):
+            part('peak', poly([(x - w / 2, -0.145, 0.68), (x + w / 2, -0.145, 0.68), (x, -0.145, 0.68 + h)], [(0, 1, 2)]),
+                 P['granite_dark'], root, smooth=False, outline=False)
+            part('peaksnow', poly([(x - w * 0.18, -0.15, 0.68 + h * 0.64), (x + w * 0.18, -0.15, 0.68 + h * 0.64), (x, -0.15, 0.68 + h)], [(0, 1, 2)]),
+                 P['snow'], root, smooth=False, outline=False)
     # shields along the side facing the camera
     for i in range(7):
         x = -0.84 + i * 0.28
@@ -1298,7 +1393,7 @@ CHARACTERS = {
     'ragnar': ('ragnar', 'red'), 'bjorn': ('bjorn', 'blue'), 'freja': ('freja', 'yellow'),
     'harald-red': ('harald', 'red'), 'harald-blue': ('harald', 'blue'), 'harald-yellow': ('harald', 'yellow'),
     'ylva': ('ylva', None), 'sigrid': ('sigrid', None), 'valkyrie': ('valkyrie', None), 'draug': ('draug', None),
-    'danny': ('danny', None),
+    'danny': ('danny', None), 'jotun': ('jotun', None),
 }
 EXTRA_ANIMS = {'sigrid': [('look', 10, 10)], 'valkyrie': [('fly', 8, 14)]}  # character-specific animations
 VIKING_FRAME = 192  # shown at ~92 logical px = 184 px on the 2x canvas
@@ -1349,6 +1444,8 @@ def render_viking(key, manifest):
         manifest['draug'] = entry
     elif who == 'danny':
         manifest['danny'] = entry
+    elif who == 'jotun':
+        manifest['giant'] = entry
     else:
         manifest['vikings'][color] = entry
 
@@ -1378,6 +1475,9 @@ def render_loot(manifest):
     # 0.7 – Niflheim: the will-o'-wisp per colour and the chain's shackle overlay.
     jobs += [('wisp', build_wisp, color) for color in ('red', 'blue', 'yellow')]
     jobs += [('shackle', build_shackle, None)]
+    # 0.8 – Jotunheim: heavy treasure per colour and the avalanche's snow overlay.
+    jobs += [('heavy', build_heavy, color) for color in ('red', 'blue', 'yellow')]
+    jobs += [('snow', build_snow, None)]
     plaque = None
     for kind, build, color in jobs:
             reset_scene()
@@ -1394,8 +1494,8 @@ def render_loot(manifest):
                 ob = next(o for o in bpy.data.objects if o.name.startswith('plaquein'))
                 pts = [ob.matrix_world @ v.co for v in ob.data.vertices]
                 plaque = anchor(cam, sum(pts, Vector((0, 0, 0))) / len(pts))
-            if kind == 'ice':
-                fade_png(path, 0.68)  # see-through, so the frozen loot shows inside
+            if kind in ('ice', 'snow'):
+                fade_png(path, 0.68 if kind == 'ice' else 0.72)  # see-through, so the frozen loot shows inside
             frames.append(path)
             names.append(name)
     ox, oy = anchor(cam, (0, 0, 0))
@@ -1947,7 +2047,28 @@ def build_rock(lx, ly, s, snow=False):
     return root
 
 
-def build_island(snow=False, lava=False, gold=False, mist=False):
+def build_pine(lx, ly, s):
+    """Jotunheim: a tall dark pine with snow on its branches."""
+    root = empty('pine', L(lx, ly))
+    part('trunk', cyl(0.035 * s, 0.03 * s, 0.2 * s, seg=8, loc=(0, 0, 0.1 * s)), P['wood_dark'], root)
+    for i in range(4):
+        r = (0.17 - i * 0.035) * s
+        z = (0.28 + i * 0.19) * s
+        part('crown', cyl(r, 0.0, 0.34 * s, seg=10, loc=(0, 0, z)), P['pine'], root, smooth=False)
+        part('snowcap', cyl(r * 0.55, 0.0, 0.2 * s, seg=10, loc=(0, 0, z + 0.08 * s)), P['snow'], root, smooth=False, outline=False)
+    return root
+
+
+def build_peak(lx, ly, s):
+    """Jotunheim: a small granite peak with a snow cap, standing at the edge of the island."""
+    root = empty('peak', L(lx, ly))
+    part('rock', cyl(0.24 * s, 0.02 * s, 0.62 * s, seg=6, loc=(0, 0, 0.31 * s)), P['granite'], root, smooth=False)
+    part('rock2', cyl(0.15 * s, 0.02 * s, 0.38 * s, seg=5, loc=(0.16 * s, 0.04 * s, 0.19 * s)), P['granite_dark'], root, smooth=False)
+    part('cap', cyl(0.1 * s, 0.0, 0.2 * s, seg=6, loc=(0, 0, 0.53 * s)), P['snow'], root, smooth=False, outline=False)
+    return root
+
+
+def build_island(snow=False, lava=False, gold=False, mist=False, mountain=False):
     """The island under the loot. snow=True: the winter version used in Isriket; lava=True: Muspelheim;
     gold=True: Asgård (0.6), with marble pillars, gold ponds and the rainbow bridge."""
     C = {
@@ -1965,6 +2086,9 @@ def build_island(snow=False, lava=False, gold=False, mist=False):
     if mist:  # 0.7 – Niflheim: frost-blue ground, bone-white stones and dark misty pools
         C = {'cliff': '#4F5B66', 'sand': '#B9C6CF', 'grass': '#8FA2A8', 'patch': '#33475A', 'cobble': '#A3AFB4',
              'bush': ('#5E6E6A', '#73827E')}
+    if mountain:  # 0.8 – Jotunheim: grey granite and windswept snow with patches of tough grass
+        C = {'cliff': P['granite_dark'], 'sand': '#AEB7BF', 'grass': '#DDE6EC', 'patch': '#8D9A7C', 'cobble': '#CDD7DE',
+             'bush': (P['pine'], '#3B6E57')}
     root = empty('island')
     x, y, w, h = 8, 58, 344, 326  # ISLAND in RaidScene.ts
     part('cliff', slab(rrect(x, y, w, h - 4, 30), rrect(x - 4, y + 4, w + 8, h + 4, 34), -0.03, -0.4),
@@ -1978,6 +2102,9 @@ def build_island(snow=False, lava=False, gold=False, mist=False):
             part('lavacore', ground_disc(px, py, pw * 0.4, ph * 0.4, 0.037, 0.004), P['lava_hot'], root, outline=False, emission=True)
         elif gold:  # small golden ponds that shine
             part('goldpond', ground_disc(px, py, pw * 0.75, ph * 0.75, 0.036, 0.004), C['patch'], root, outline=False, emission=True)
+        elif mountain:  # tufts of grass showing through the snow, with a flat stone
+            part('patch', ground_disc(px, py, pw * 0.8, ph * 0.8, 0.035, 0.004), C['patch'], root, outline=False)
+            part('slab', ground_disc(px + 8, py + 2, pw * 0.3, ph * 0.4, 0.036, 0.02), P['granite'], root, outline=False)
         elif mist:  # dark pools with a pale ring of mist
             part('mistring', ground_disc(px, py, pw * 0.9, ph * 0.9, 0.0355, 0.004), P['mist'], root, outline=False)
             part('pool', ground_disc(px, py, pw * 0.7, ph * 0.7, 0.036, 0.004), C['patch'], root, outline=False)
@@ -1995,10 +2122,12 @@ def build_island(snow=False, lava=False, gold=False, mist=False):
             build_pillar(tx, ty, ts)
         elif mist:
             build_deadtree(tx, ty, ts)
+        elif mountain:
+            build_pine(tx, ty, ts * 1.1)
         else:
             build_tree(tx, ty, ts, snow)
     for rx, ry, rs in ((22, 210, 0.8), (340, 350, 0.9), (300, 76, 0.7), (60, 368, 0.8)):
-        build_rock(rx, ry, rs, snow)
+        build_rock(rx, ry, rs, snow or mountain)
     # a small dock reaching out towards the longship
     for k in range(5):
         part('dockplank', box(scale=(0.42, 0.075 / math.sin(math.radians(ISLAND_ELEV)), 0.025), loc=L(92, 366 + k * 9, 0.03)),
@@ -2009,10 +2138,13 @@ def build_island(snow=False, lava=False, gold=False, mist=False):
     for bx, by in ((18, 160), (342, 312), (24, 352)):
         part('bush', sphere(0.12, seg=12, rings=8, cut=('above', 0), loc=L(bx, by), scale=(1.2, 1, 0.8)), C['bush'][0], root)
         part('bush2', sphere(0.08, seg=12, rings=8, cut=('above', 0), loc=L(bx + 10, by + 4), scale=(1.2, 1, 0.8)), C['bush'][1], root)
-        if snow:
+        if snow or mountain:
             part('bushsnow', sphere(0.1, seg=12, rings=8, cut=('above', 0), loc=L(bx, by, 0.05), scale=(1.2, 1, 0.45)), P['snow'], root, outline=False)
     if gold:  # Bifrost arches over the back corner, away from the loot
         build_bifrost((236, 66), (352, 66), 0.3)
+    if mountain:  # granite peaks along the back and the edges
+        for gx, gy, gs in ((246, 66, 0.95), (296, 60, 1.2), (18, 232, 0.8), (348, 140, 0.75)):
+            build_peak(gx, gy, gs)
     if mist:  # rune stones along the back and the edges
         for gx, gy, gs in ((250, 70, 0.9), (300, 64, 0.75), (16, 236, 0.8), (346, 140, 0.7)):
             build_gravestone(gx, gy, gs)
@@ -2027,7 +2159,7 @@ def build_island(snow=False, lava=False, gold=False, mist=False):
         elif gold:  # white and gold flowers
             part('flower', sphere(0.024, seg=8, rings=6, loc=L(fx, fy, 0.05)), (P['white'], P['gold'])[i % 2], root)
             part('tuft', cyl(0.03, 0.0, 0.06, seg=5, loc=L(fx + 9, fy + 3, 0.065)), '#5FBF5A', root, smooth=False, outline=False)
-        elif snow:
+        elif snow or mountain:
             part('crystal', cyl(0.03, 0.0, 0.1, seg=4, loc=L(fx, fy, 0.09)), P['ice'], root, smooth=False)
             part('crystal2', cyl(0.022, 0.0, 0.07, seg=4, rot=(0, 0.5, 0), loc=L(fx + 7, fy + 2, 0.07)), P['ice_dark'], root, smooth=False)
         else:
@@ -2036,18 +2168,18 @@ def build_island(snow=False, lava=False, gold=False, mist=False):
     return root
 
 
-def render_island(manifest, snow=False, lava=False, gold=False, mist=False):
+def render_island(manifest, snow=False, lava=False, gold=False, mist=False, mountain=False):
     reset_scene()
     OUTLINE_W[0] = 0.012
-    build_island(snow, lava, gold, mist)
+    build_island(snow, lava, gold, mist, mountain)
     res = (720, ISLAND_H * 2)
     camera((0, 0, 0), 3.6, res, elev=ISLAND_ELEV)
-    name = 'island-mist' if mist else 'island-gold' if gold else 'island-lava' if lava else 'island-snow' if snow else 'island'
+    name = 'island-mountain' if mountain else 'island-mist' if mist else 'island-gold' if gold else 'island-lava' if lava else 'island-snow' if snow else 'island'
     tmp = os.path.join(TMP, 'island', f'{name}.png')
     render_to(tmp)
     rel = f'assets/island/{name}.webp'
     pack([tmp], res[0], res[1], 1, os.path.join(PUBLIC, rel))
-    key = 'islandMist' if mist else 'islandGold' if gold else 'islandLava' if lava else 'islandSnow' if snow else 'island'
+    key = 'islandMountain' if mountain else 'islandMist' if mist else 'islandGold' if gold else 'islandLava' if lava else 'islandSnow' if snow else 'island'
     manifest[key] = {'image': rel, 'x': 0, 'y': ISLAND_TOP, 'width': 360, 'height': ISLAND_H}
 
 
@@ -2105,7 +2237,7 @@ def write_manifest(manifest):
 
 def main():
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-    want = set(argv) or {*CHARACTERS, 'loot', 'ship', 'cosmetics', 'decor', 'boats', 'island', 'island-snow', 'island-lava', 'island-gold', 'island-mist', 'raven', 'bosses'}
+    want = set(argv) or {*CHARACTERS, 'loot', 'ship', 'cosmetics', 'decor', 'boats', 'island', 'island-snow', 'island-lava', 'island-gold', 'island-mist', 'island-mountain', 'raven', 'bosses'}
     if 'harald' in want:
         want |= {'harald-red', 'harald-blue', 'harald-yellow'}
     manifest = {'vikings': {}, 'loot': None, 'ship': None, 'island': None}
@@ -2146,6 +2278,9 @@ def main():
     if 'island-mist' in want:
         render_island(manifest, mist=True)
         print('[viking-loot] rendered Niflheim island')
+    if 'island-mountain' in want:
+        render_island(manifest, mountain=True)
+        print('[viking-loot] rendered Jotunheim island')
     if 'raven' in want:
         render_raven(manifest)
         print('[viking-loot] rendered raven')

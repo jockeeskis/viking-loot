@@ -8,6 +8,8 @@ export type StoryId =
   | 'world-4' | 'boss-4-before' | 'boss-4-after' | 'finale-2'
   // 0.7: Niflheim and Hel; 'finale-3' ends the game.
   | 'world-5' | 'boss-5-before' | 'boss-5-after' | 'finale-3'
+  // 0.8: Jotunheim and Trym; 'finale-4' ends the game.
+  | 'world-6' | 'boss-6-before' | 'boss-6-after' | 'finale-4'
   // 0.6 fas 5: the events
   | 'event-midvinterblot' | 'event-varblot' | 'event-midsommar' | 'event-alvablot'
 
@@ -275,6 +277,63 @@ export const STORY: StoryCard[] = [
         sv: 'Björn säger att han aldrig var rädd. Freja skrattar så att hon nästan ramlar överbord. Jag säger ingenting. Jag är bara glad att du var med.',
         en: 'Björn says he was never afraid. Freja laughs so hard she nearly falls overboard. I say nothing. I am just glad you were with us.',
       },
+      {
+        sv: 'Fast … marken skakar. Från bergen i öster hörs ett dån, som när en hel fjällsida ger sig av. Freja säger att det är jättarna i Jotunheim. Björn säger ingenting alls.',
+        en: 'Although … the ground is shaking. From the mountains in the east comes a roar, like a whole mountainside letting go. Freja says it is the giants of Jotunheim. Björn says nothing at all.',
+      },
+    ],
+  },
+  // 0.8: Jotunheim and Trym
+  {
+    id: 'world-6', icon: '⛰️', title: { sv: 'Till Jotunheim', en: 'To Jotunheim' },
+    pages: [
+      {
+        sv: 'Jotunheim, jättarnas land. Bergen är så höga att molnen får gå runt dem, och allt här är större än hemma. Även skatterna.',
+        en: 'Jotunheim, the land of the giants. The mountains are so tall the clouds have to go around them, and everything here is bigger than at home. Even the treasure.',
+      },
+      {
+        sv: 'Somliga skatter är så tunga att en viking måste ha båda händerna fria för att lyfta dem. Och då och då rasar snön ner från fjällen och begraver det som står främst.',
+        en: 'Some treasures are so heavy that a viking needs both hands free to lift them. And now and then the snow comes down from the peaks and buries whatever stands in front.',
+      },
+      {
+        sv: 'Sen har vi jättarna själva. De bär ingenting – de flyttar bara saker, från den högsta högen till den lägsta. Ibland hjälper det. Ibland inte alls.',
+        en: 'Then there are the giants themselves. They carry nothing – they just move things, from the tallest pile to the shortest. Sometimes that helps. Sometimes not at all.',
+      },
+    ],
+  },
+  {
+    id: 'boss-6-before', icon: '⛰️', title: { sv: 'Trym, jättarnas kung', en: 'Thrym, king of the giants' },
+    pages: [
+      {
+        sv: 'På det högsta berget sitter Trym, jättarnas kung, med en guldkrona och en hammare stor som en båt. Han säger att han vill ha Freja till brud.',
+        en: 'On the tallest mountain sits Thrym, king of the giants, with a gold crown and a hammer as big as a boat. He says he wants Freja for his bride.',
+      },
+      {
+        sv: 'Freja säger nej. Trym blir sur och skickar två jättar till vår kö, gömmer sina skatter i tunga kistor och låter snön rasa var tredje drag. Nu kör vi.',
+        en: 'Freja says no. Thrym sulks, sends two giants into our queue, hides his treasure in heavy chests and lets the snow come down every third move. Here we go.',
+      },
+    ],
+  },
+  {
+    id: 'boss-6-after', icon: '⛰️', title: { sv: 'Trym ger med sig', en: 'Thrym gives in' },
+    pages: [
+      {
+        sv: 'Trym kliade sig i skägget och skrattade så att snön föll från topparna. Sedan gav han oss brudkronan han köpt till Freja. Hon tackade nej till den också, men Björn tog den.',
+        en: 'Thrym scratched his beard and laughed so hard the snow fell from the peaks. Then he gave us the bridal crown he had bought for Freja. She said no to that too, but Björn took it.',
+      },
+    ],
+  },
+  {
+    id: 'finale-4', icon: '🏆', title: { sv: 'Sju världar', en: 'Seven worlds' },
+    pages: [
+      {
+        sv: 'Sju världar, sju bossar – från Havsormen vid kusten till Trym på jättarnas berg. Ormen har seglat längre än något skepp i sagorna.',
+        en: 'Seven worlds, seven bosses – from the Sea Serpent by the coast to Thrym on the giants’ mountain. The Serpent has sailed further than any ship in the sagas.',
+      },
+      {
+        sv: 'Hemma i byn väntar mjöd, en eld och alla som vill höra hur det gick till. Björn kommer att berätta att han bar Trym på ryggen. Låt honom.',
+        en: 'At home in the village there is mead, a fire and everyone who wants to hear how it all happened. Björn will tell them he carried Thrym on his back. Let him.',
+      },
     ],
   },
   // 0.6 fas 5: the events, told the first time each one is opened
@@ -334,5 +393,5 @@ export const STORY: StoryCard[] = [
 
 export const storyCard = (id: string) => STORY.find(c => c.id === id)
 /** The arrival card of a world (none for Kusten – the start card covers it). */
-export const worldStory = (world: number): StoryId | null => (world >= 1 && world <= 5 ? (`world-${world}` as StoryId) : null)
+export const worldStory = (world: number): StoryId | null => (world >= 1 && world <= 6 ? (`world-${world}` as StoryId) : null)
 export const bossStory = (world: number, when: 'before' | 'after') => `boss-${world}-${when}` as StoryId

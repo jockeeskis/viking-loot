@@ -48,7 +48,7 @@ let musicGain: GainNode | null = null
 let musicTimer: ReturnType<typeof setTimeout> | undefined
 const hz = (m: number) => 440 * 2 ** ((m - 69) / 12)
 
-export type ThemeId = 'coast' | 'fjords' | 'ice' | 'muspelheim' | 'asgard' | 'niflheim' | 'boss' | 'event'
+export type ThemeId = 'coast' | 'fjords' | 'ice' | 'muspelheim' | 'asgard' | 'niflheim' | 'jotunheim' | 'boss' | 'event'
 type Perc = 'shaker' | 'drum' | 'bell' | 'timpani' | 'none'
 export type Theme = {
   bpm: number
@@ -104,6 +104,12 @@ export const THEMES: Record<ThemeId, Theme> = {
     melody: [71, 0, 0, 74, 73, 0, 71, 0, 69, 0, 0, 71, 67, 0, 0, 0, 71, 0, 74, 78, 76, 0, 74, 73, 71, 0, 69, 73, 71, 0, 0, 0],
     bass: [47, 43, 40, 42, 47, 43, 42, 47],
   },
+  // Jotunheim (0.8): heavy giant steps in G minor, low brass over timpani (Gm Gm Eb F Gm Cm D Gm)
+  jotunheim: {
+    bpm: 80, lead: 'sawtooth', leadVol: 0.3, lowpass: 900, harmony: 7, perc: 'timpani',
+    melody: [55, 0, 58, 0, 62, 0, 60, 58, 55, 0, 58, 60, 62, 0, 0, 0, 63, 62, 60, 58, 60, 0, 65, 0, 67, 65, 62, 60, 62, 58, 55, 0],
+    bass: [43, 43, 39, 41, 43, 36, 38, 43],
+  },
   // Bosses: fast and driving in C minor (Cm Cm Fm G Ab Fm G Cm)
   boss: {
     bpm: 132, lead: 'square', leadVol: 0.28, lowpass: 1500, perc: 'drum',
@@ -117,8 +123,8 @@ export const THEMES: Record<ThemeId, Theme> = {
     bass: [43, 48, 48, 43, 43, 48, 50, 43],
   },
 }
-/** The theme of each world (Kusten … Niflheim). */
-export const WORLD_THEMES: ThemeId[] = ['coast', 'fjords', 'ice', 'muspelheim', 'asgard', 'niflheim']
+/** The theme of each world (Kusten … Jotunheim). */
+export const WORLD_THEMES: ThemeId[] = ['coast', 'fjords', 'ice', 'muspelheim', 'asgard', 'niflheim', 'jotunheim']
 
 /** A theme being played; the old one keeps playing while it fades out. */
 type Player = { id: ThemeId; gain: GainNode; step: number; nextBeat: number; until?: number }
@@ -450,6 +456,18 @@ export const sfx = {
     tone(520, 0.5, { type: 'triangle', vol: 0.07, slide: 1040 })
     tone(1040, 0.5, { type: 'triangle', vol: 0.06, slide: 520 })
     tone(180, 0.25, { type: 'sine', vol: 0.12, slide: 320, at: 0.5 })
+  },
+  /** The avalanche (0.8): a deep rumble and snow hissing down the slope. */
+  avalanche() {
+    tone(55, 0.9, { type: 'sine', vol: 0.18, slide: 38, attack: 0.08 })
+    noise(1.0, 300, 0.5)
+    noise(0.8, 2400, 0.16, 0.25)
+  },
+  /** The giant lifts a treasure and sets it down: a grunt and a heavy landing (0.8). */
+  giant() {
+    tone(82, 0.3, { type: 'sawtooth', vol: 0.08, slide: 62, lowpass: 400 })
+    noise(0.2, 300, 0.6, 0.45)
+    tone(60, 0.35, { type: 'sine', vol: 0.18, slide: 40, at: 0.45 })
   },
   /** The ship sails into a newly opened world on the map: wind and a horn (0.7). */
   sail() {

@@ -1,6 +1,6 @@
 # Viking Loot 0.8 – Jotunheim, Hjältemod, Vikingabyn och en ny karta
 
-> **Status (2026-12-07):** Fas 1–3 är klara: flikar i stället för en lång sida, kartan en värld i taget, ett segel som sveper mellan banorna, delning av Dagens räd, hjälp att installera appen och regelmotorn för Jotunheims mekaniker (tung skatt, snöskred, jätten). Nästa: fas 4 (Jotunheim, bana 73–84, och Trym). Användaren startar varje fas själv.
+> **Status (2026-12-07):** Fas 1–4 är klara: flikar i stället för en lång sida, kartan en värld i taget, ett segel som sveper mellan banorna, delning av Dagens räd, hjälp att installera appen, Jotunheims mekaniker (tung skatt, snöskred, jätten) och själva Jotunheim med bana 73–84 och Trym. Nästa: fas 5 (Hjältemod). Användaren startar varje fas själv.
 
 ## Syfte
 
@@ -206,6 +206,32 @@ Tre mekaniker. De kan justeras när fasen startar.
   - ett nytt skepp vid fler stjärnor
   - alla texter på svenska och engelska
 
+**Så blev det (fas 4):**
+
+- **Banorna 73–84** togs fram med generatorn och kontrolleras av lösaren. Varje mekanik introduceras på en bana som inte går att förlora:
+
+  | Bana | Namn | Innehåll | Vinstandel |
+  |---|---|---|---|
+  | 73–74 | Fjällfoten, Klippbranten | tung skatt | 100 %, 33 % |
+  | 75–76 | Snöfältet, Lavinbranten | snöskred | 100 %, 24 % |
+  | 77–78 | Jättestigen, Jättarnas lekplats | jätten | 100 %, 35 % |
+  | 79–83 | Isfallet … Vinterpasset | blandningar med äldre mekaniker | 21 → 13 % |
+  | 84 | Trymheim | finalen: tung skatt, snöskred, jätten och jarlen, allt dolt | 9 % |
+
+  - Kurvan är jämn enligt `check-levels`.
+  - Snöskredets introbana (75) har en extra viking i kön, och snön faller på varje väg genom banan.
+  - Med äldre mekaniker blev snö vart fjärde drag omöjligt på 79 och 81, så där kommer den vart femte.
+  - Danny Dingus är med på 76 och 83 (inte där jätten finns).
+- **Bossen Trym, jättarnas kung** (⛰️): två tunga skatter, två jättar i kön och snöskred vart tredje drag. Vinstandel 11 %, par 3. Han lämnar reliken *Tryms brudkrona*.
+- **Berättelsen:** *Till Jotunheim*, *Trym, jättarnas kung* (han vill ha Freja till brud – hon säger nej), *Trym ger med sig* och slutet *Sju världar* (`finale-4`). *Ljuset återvänder* slutar nu med att marken skakar i öster.
+- **Grafiken** är renderad i Blender: bergsön med granittoppar, snöiga granar och kullerstenar under snön; jätten med pälsluva, stenhorn och stenklubba; Trym med guldkrona och hammare på en snöig topp; den tunga skatten (en järnbeslagen kista på en släde, med en liten ⚖2-bricka); snöhögen över skatter; skeppet *Jotunbjörn* med tre bergstoppar på seglet.
+- **Ljud:** ett eget tema för Jotunheim (tunga steg i g-moll med pukor) och egna ljud för snöskredet och jätten.
+- **Följdändringar:**
+  - Prestationerna *Jotunheims herre*, *Jättekungens fall* och *På toppen*. Bossjägare och Ragnarök kräver alla sju bossar.
+  - *Jotunbjörn* låses upp vid 240 ★ (max är nu 273 ★).
+  - Genererade räder med Jotunheims mekaniker spelas på bergsön.
+- **Kontroll i Chrome:** bana 76 med snöskred och Danny, bana 77 med jätten och Trym spelades med lösarens tips. Ön, snön, jätten, de tunga kistorna, Trym och berättelsekorten visades utan fel i konsolen.
+
 ## 5. Hjältemod
 
 - **När det öppnas:** en världs Hjältemod öppnas när världens boss är besegrad. På kartan växlar man mellan Vanlig och ⚔️ Hjälte.
@@ -258,8 +284,8 @@ Tre mekaniker. De kan justeras när fasen startar.
 ## 8. Acceptanskriterier
 
 - [x] Banorna 1–72, bossarna och händelserna har samma siffror från lösaren som i 0.7 (fas 3, `jotunheim.test.ts`).
-- [ ] Varje ny mekanik har tester och en introbana som inte går att förlora.
-- [ ] Alla 84 banor och de sju bossarna är vinnbara, och `par` stämmer med lösaren.
+- [x] Varje ny mekanik har tester och en introbana som inte går att förlora (`jotunheim.test.ts`, `progress.test.ts`).
+- [x] Alla 84 banor och de sju bossarna är vinnbara, och `par` stämmer med lösaren (`check-levels`, `bosses.test.ts`).
 - [ ] Varje hjältebana är vinnbar med sina regler.
 - [ ] Byn räknas rätt ur statistiken och tål gamla sparningar.
 - [x] Ingen flik kräver lång scroll, och kartan visar en värld i taget (fas 1, `nav.test.ts`).

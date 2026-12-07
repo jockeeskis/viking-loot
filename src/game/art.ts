@@ -4,7 +4,7 @@
 import Phaser from 'phaser'
 import type { LootColor } from './engine'
 
-export type LootKind = 'barrel' | 'house' | 'chest' | 'key' | 'keg' | 'cage' | 'wisp'
+export type LootKind = 'barrel' | 'house' | 'chest' | 'key' | 'keg' | 'cage' | 'wisp' | 'heavy'
 type G = Phaser.GameObjects.Graphics
 
 // Tokens from ui-settings.md §2 (color.red / color.blue / color.yellow)
@@ -47,7 +47,16 @@ export function drawLoot(g: G, kind: LootKind, color: LootColor) {
   else if (kind === 'keg') drawKeg(g, COLORS[color])
   else if (kind === 'cage') drawCage(g, COLORS[color])
   else if (kind === 'wisp') drawWisp(g, COLORS[color])
+  else if (kind === 'heavy') drawHeavy(g, COLORS[color])
   else drawChest(g, COLORS[color])
+}
+
+/** Fallback heavy treasure (0.8): a wide iron-bound chest on a sledge. */
+function drawHeavy(g: G, c: number) {
+  g.fillStyle(0x5b3a20); g.fillRoundedRect(-30, 16, 60, 6, 3)
+  g.fillStyle(c); g.fillRoundedRect(-28, -18, 56, 36, 6)
+  g.fillStyle(0x4a4f57); for (const x of [-20, -3, 14]) g.fillRect(x, -18, 6, 36)
+  g.lineStyle(3, INK); g.strokeRoundedRect(-28, -18, 56, 36, 6)
 }
 
 /** Fallback will-o'-wisp (0.7): a glowing drop of light in the team colour over a pale stone. */

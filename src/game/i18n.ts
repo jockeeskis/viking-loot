@@ -292,6 +292,7 @@ export const SV: Dict = {
   'world.3': 'Muspelheim',
   'world.4': 'Asgård',
   'world.5': 'Niflheim',
+  'world.6': 'Jotunheim',
 }
 
 export const EN: Dict = {
@@ -560,6 +561,7 @@ export const EN: Dict = {
   'world.3': 'Muspelheim',
   'world.4': 'Asgard',
   'world.5': 'Niflheim',
+  'world.6': 'Jotunheim',
 }
 
 /** English for game data defined in Swedish elsewhere (intros, achievements, ships), by id. */
@@ -626,9 +628,9 @@ export const DATA_EN: Dict = {
   'ach.kegs-25.title': 'Powder monkey',
   'ach.kegs-25.text': 'Blow up 25 powder kegs.',
   'ach.boss-hunter.title': 'Boss hunter',
-  'ach.boss-hunter.text': 'Defeat all six bosses.',
+  'ach.boss-hunter.text': 'Defeat all seven bosses.',
   'ach.ragnarok.title': 'Ragnarök',
-  'ach.ragnarok.text': 'Three stars on all six bosses.',
+  'ach.ragnarok.text': 'Three stars on all seven bosses.',
   'ach.gold-coast.title': 'Golden Coast',
   'ach.gold-coast.text': 'Three stars on every level on the Coast.',
   'ach.all-gold.title': 'The whole North in gold',
@@ -694,6 +696,14 @@ export const DATA_EN: Dict = {
   'ach.helfard.text': 'Defeat Hel, queen of the dead.',
   'ach.mist-gold.title': 'Light in the mist',
   'ach.mist-gold.text': 'Three stars on every level in Niflheim.',
+  'ach.jotunheim.title': 'Lord of Jotunheim',
+  'ach.jotunheim.text': 'Win every level in Jotunheim.',
+  'ach.trym.title': 'The giant king falls',
+  'ach.trym.text': 'Defeat Thrym, king of the giants.',
+  'ach.mountain-gold.title': 'On the summit',
+  'ach.mountain-gold.text': 'Three stars on every level in Jotunheim.',
+  'ship.jotun.name': 'Jotun Bear',
+  'ship.jotun.text': 'The ship from Jotunheim: a granite and snow sail with three mountain peaks, and a dragon grey as the fells.',
   // 0.6 – sails, shields and relics
   'cos.sail-midvinter.name': 'Snowflake sail',
   'cos.sail-midvinter.text': 'A white snowflake on night blue, from the Midwinter Blot.',
@@ -767,6 +777,8 @@ export const DATA_EN: Dict = {
   'relic.relic-mask.text': 'The mask that fell. Behind it there was only a laugh.',
   'relic.relic-halvmane.name': 'Hel\'s half moon',
   'relic.relic-halvmane.text': 'A jewel, half silver and half black iron. It is cold to hold.',
+  'relic.relic-brudkrona.name': 'Thrym’s bridal crown',
+  'relic.relic-brudkrona.text': 'Thrym bought it for Freja. She said no. Björn wears it when nobody is looking.',
   'relic.relic-julbock.name': 'The Yule goat',
   'relic.relic-julbock.text': 'Woven from straw for the Midwinter Blot.',
   'relic.relic-varkvist.name': 'The spring twig',

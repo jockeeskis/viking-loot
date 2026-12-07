@@ -78,6 +78,19 @@ export const LEVEL_EN: { name: string; hint: string }[] = [
   { name: 'Nidhogg’s Roots', hint: 'Tide, a chain and a draug. Both the wave and the draug change what is in front. 🔀 Danny Dingus swaps the marked treasures when he reaches the front.' },
   { name: 'Hel’s Gate', hint: 'Two will-o’-wisps, a key, a stone and the valkyrie. Let the valkyrie buy you time.' },
   { name: 'Corpse Strand', hint: 'The last raid: a will-o’-wisp, a chain, the draug, a gate and the jarl – and everything is hidden.' },
+  // Jotunheim (0.8)
+  { name: 'Fell Foot', hint: 'The heavy treasure fills both carry slots. Send a viking who carries nothing yet.' },
+  { name: 'The Cliff Face', hint: 'Two heavy treasures. A viking that has already taken an ordinary one cannot lift them.' },
+  { name: 'The Snowfield', hint: 'Every third move the snow comes down and covers whatever stands in front. During the next move it cannot be taken – then it has melted.' },
+  { name: 'Avalanche Slope', hint: 'Count the moves to the next avalanche. Who should be waiting while the snow lies? 🔀 Danny Dingus swaps the marked treasures when he reaches the front.' },
+  { name: 'The Giant’s Path', hint: 'The giant carries nothing. He lifts the front treasure of the tallest pile and puts it in front of the shortest.' },
+  { name: 'The Giants’ Playground', hint: 'The giant can open a way – or close one. Send him when the piles stand right.' },
+  { name: 'The Icefall', hint: 'A heavy treasure, a house and snow every fifth move.' },
+  { name: 'The Quarry', hint: 'The giant, a heavy treasure and ice. What does the giant put in front – and when?' },
+  { name: 'Utgard', hint: 'Everything is hidden but the gate. There is gold somewhere – and the snow comes every fifth move.' },
+  { name: 'Hall of the Mountain King', hint: 'The giant, a powder keg, a stone and a will-o’-wisp. Everything moves in here.' },
+  { name: 'The Winter Pass', hint: 'Two heavy treasures, a key, the valkyrie and snow every fourth move. 🔀 Danny Dingus swaps the marked treasures when he reaches the front.' },
+  { name: 'Thrymheim', hint: 'The last raid: heavy treasure, avalanches, the giant and the jarl – and everything is hidden.' },
 ]
 
 /** English names and hints of the boss raids, by world (0.5). */
@@ -88,4 +101,5 @@ export const BOSS_EN: { name: string; hint: string }[] = [
   { name: 'Surtr the Fire Giant', hint: 'Powder kegs, the tide, a prisoner and the raven every fourth move – Surtr\'s final trial.' },
   { name: 'Loke the Liar', hint: 'Loke’s lies: nearly everything is hidden, and the gold and the gates are where you least expect them.' },
   { name: 'Hel, Queen of the Dead', hint: 'Hel gives the dead back: two draugar in the queue, will-o’-wisps and a chain – and only two seats on the ship.' },
+  { name: 'Thrym, King of the Giants', hint: 'Thrym has hidden the treasure in heavy chests, sent two giants into the queue and lets the snow come down every third move.' },
 ]

@@ -8,16 +8,16 @@ import { validateLevelGraph, getSelectableVikings, selectViking, type LevelLoot 
 import { solve } from '../src/game/solver.ts'
 import { rng, shuffle } from '../src/game/generator.ts'
 
-const DEFAULT = [7, 10, 22, 23, 33, 35, 45, 47, 56, 58, 68, 70]
+const DEFAULT = [7, 10, 22, 23, 33, 35, 45, 47, 56, 58, 68, 70, 76, 83]
 const wanted = process.argv.slice(2).map(Number).filter(Boolean)
 const plain = (l: LevelLoot) => !!l.color && !l.stone && !l.gold && !l.key && !l.keg && !l.cage && !l.gate && !l.chain && !l.wisp &&
-  (l.hits ?? 1) === 1 && !l.lockedBy?.length && !l.hidden && l.tidePile === undefined
+  (l.hits ?? 1) === 1 && !l.lockedBy?.length && !l.hidden && l.tidePile === undefined && !l.heavy
 
-const rate = (l: Pick<Level, 'loot' | 'queue' | 'ships' | 'raven'>) => {
+const rate = (l: Pick<Level, 'loot' | 'queue' | 'ships' | 'raven' | 'avalanche'>) => {
   const r = solve(startGame(l))
   return { r: r.winningLines / (r.winningLines + r.losingLines), par: r.minWaits, winnable: r.winnable }
 }
-const naiveLoses = (l: Pick<Level, 'loot' | 'queue' | 'ships' | 'raven'>) => {
+const naiveLoses = (l: Pick<Level, 'loot' | 'queue' | 'ships' | 'raven' | 'avalanche'>) => {
   let s = startGame(l)
   while (s.status === 'playing') s = selectViking(s, getSelectableVikings(s)[0].id)
   return s.status === 'lost'
@@ -43,7 +43,7 @@ for (const n of wanted.length ? wanted : DEFAULT) {
     })
     const queue = [...base.queue.slice(0, at), DANNY, ...base.queue.slice(at)]
     const level = { ...base, loot, queue }
-    try { validateLevelGraph(loot, base.ships, queue, { raven: base.raven }) } catch { continue }
+    try { validateLevelGraph(loot, base.ships, queue, { raven: base.raven, avalanche: base.avalanche }) } catch { continue }
     const after = rate(level)
     if (!after.winnable || !naiveLoses(level)) continue
     const moved = Math.abs(after.r - before.r) / before.r >= 0.1 || after.par !== before.par

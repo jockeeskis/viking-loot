@@ -201,7 +201,7 @@ export function stacks(columns: string[]): LevelLootPlaced[] {
     if (keg) l = { ...l, keg: true, blasts: blastOf(c, row), kind: 'keg' }
     if (cage) l = { ...l, cage, kind: 'cage' }
     if (wisp) l = { ...l, wisp, kind: 'wisp' }
-    if (heavy) l = { ...l, heavy: true }
+    if (heavy) l = { ...l, heavy: true, kind: 'heavy' }
     const partner = partnerOf(id)
     if (partner) l = { ...l, chain: partner }
     const swapWith = swapOf(id)
@@ -754,6 +754,97 @@ export const levels: Level[] = [
     queue: [R, B, R, B, jarl(Y), DRAUG, R, Y, R, Y, Y],
     loot: stacks(['?r?yr/b?yy', '?r?y-y?rr', '?r?b?b?rb', '?y?b-y%2r']),
   },
+  // ---------------------------------------------------------------- Jotunheim (0.8)
+  {
+    name: 'Fjällfoten',
+    par: 0,
+    hint: 'Den tunga skatten fyller båda bärplatserna. Skicka en viking som inte bär något än.',
+    queue: [Y, B, R, R],
+    loot: stacks(['rby', 'y+r', 'rb']),
+  },
+  {
+    name: 'Klippbranten',
+    par: 2,
+    hint: 'Två tunga skatter. En viking som redan tagit en vanlig skatt orkar inte lyfta dem.',
+    queue: [R, Y, R, B, R, R, B, B, B],
+    loot: stacks(['bbrr', 'br+rr', 'rybb', 'yrb+b']),
+  },
+  {
+    name: 'Snöfältet',
+    par: 1,
+    hint: 'Var tredje drag rasar snön och täcker det som står främst. Under nästa drag går det inte att ta – sedan har den smält.',
+    queue: [R, B, Y, B, B],
+    avalanche: 3,
+    loot: stacks(['rb', 'ryb', 'ybb']),
+  },
+  {
+    name: 'Lavinbranten',
+    par: 2,
+    hint: 'Räkna dragen till nästa snöskred. Vem ska stå och vänta när snön ligger? 🔀 Danny Dingus byter plats på de märkta skatterna när han kommer fram.',
+    queue: [B, R, B, DANNY, R, B, R, B, Y],
+    avalanche: 3,
+    loot: stacks(['brbr', 'rbyb', 'r^rbb', '^bbry']),
+  },
+  {
+    name: 'Jättestigen',
+    par: 1,
+    hint: 'Jätten bär ingenting. Han lyfter den främsta skatten i den högsta högen och ställer den framför den lägsta.',
+    queue: [GIANT, Y, R, R, B],
+    loot: stacks(['rrr', 'by', 'ybr']),
+  },
+  {
+    name: 'Jättarnas lekplats',
+    par: 2,
+    hint: 'Jätten kan öppna en väg – eller stänga en. Skicka honom när högarna står rätt.',
+    queue: [B, B, GIANT, Y, Y, B, R, Y, Y],
+    loot: stacks(['yyyy', 'ybby', 'bybr', 'bbry']),
+  },
+  {
+    name: 'Isfallet',
+    par: 2,
+    hint: 'En tung skatt, ett hus och snö vart femte drag.',
+    queue: [B, R, Y, Y, B, R, R, R, B],
+    avalanche: 5,
+    loot: stacks(['bRrr', 'yrrb', '+bybr', 'yyrb']),
+  },
+  {
+    name: 'Stenbrottet',
+    par: 2,
+    hint: 'Jätten, en tung skatt och is. Vad ställer jätten framför – och när?',
+    queue: [Y, B, GIANT, Y, Y, B, Y, B, R, R],
+    loot: stacks(['r~3yyb', 'yy+yr', 'bryb', 'ybbrb']),
+  },
+  {
+    name: 'Utgård',
+    par: 1,
+    hint: 'Allt är dolt utom porten. Guld finns någonstans – och snön kommer vart femte drag.',
+    queue: [Y, R, Y, B, Y, Y, R, Y, B],
+    avalanche: 5,
+    loot: stacks(['?b?r?by', '?$?y?r?yr', '?r?y%2yy', '?y?b?y?yy']),
+  },
+  {
+    name: 'Bergakungens sal',
+    par: 1,
+    hint: 'Jätten, ett krutfat, en sten och ett irrbloss. Allt flyttar sig här inne.',
+    queue: [Y, R, R, Y, GIANT, R, B, R, Y],
+    loot: stacks(['yrryy', 'r*rsy', 'yrry', 'brb/rr']),
+  },
+  {
+    name: 'Vinterpasset',
+    par: 5,
+    hint: 'Två tunga skatter, en nyckel, valkyrian och snö vart fjärde drag. 🔀 Danny Dingus byter plats på de märkta skatterna när han kommer fram.',
+    queue: [Y, Y, R, VALK, Y, Y, B, DANNY, Y, B, Y, R],
+    avalanche: 4,
+    loot: stacks(['b#y^byy', 'ryry', '+yy!yrb', '+yy^rb']),
+  },
+  {
+    name: 'Trymheim',
+    par: 2,
+    hint: 'Den sista räden: tung skatt, snöskred, jätten och jarlen – och allt är dolt.',
+    queue: [Y, GIANT, R, R, R, R, Y, R, R, Y, jarl(B)],
+    avalanche: 4,
+    loot: stacks(['?y?r?r?rr', '?b?y?r?ry', '?y?y?y?b+r', '?r?r?r?rb']),
+  },
 ]
 
 /** Worlds on the map. */
@@ -764,4 +855,5 @@ export const worlds = [
   { name: 'Muspelheim', first: 36, last: 47 },
   { name: 'Asgård', first: 48, last: 59 },
   { name: 'Niflheim', first: 60, last: 71 },
+  { name: 'Jotunheim', first: 72, last: 83 },
 ]

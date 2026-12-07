@@ -91,11 +91,13 @@ type Sprite = Phaser.GameObjects.Container
 function islandStyleOf(data: Level): IslandStyle {
   const index = levels.indexOf(data)
   if (index >= 0) {
+    if (index >= (worlds[6]?.first ?? Infinity)) return 'mountain'
     if (index >= (worlds[5]?.first ?? Infinity)) return 'mist'
     if (index >= (worlds[4]?.first ?? Infinity)) return 'gold'
     return index >= (worlds[3]?.first ?? Infinity) ? 'lava' : index >= (worlds[2]?.first ?? Infinity) ? 'snow' : 'grass'
   }
   const m = mechanicsOf(data)
+  if (m.some(x => x === 'heavy' || x === 'avalanche' || x === 'giant')) return 'mountain'
   if (m.some(x => x === 'wisp' || x === 'chain' || x === 'draug')) return 'mist'
   if (m.some(x => x === 'gold' || x === 'gate' || x === 'valkyrie')) return 'gold'
   if (m.some(x => x === 'keg' || x === 'tide' || x === 'cage' || x === 'raven')) return 'lava'
@@ -973,13 +975,13 @@ export class RaidScene extends Phaser.Scene {
       // A chest whose keys are not all taken carries a big padlock.
       if (item.lockedBy.some(k => !state.loot.find(l => l.id === k)?.collected)) overlays.push(this.makePadlock(this.keyColor(item.lockedBy)))
       // Frozen loot sits in a block of ice with the number of moves until it thaws.
-      if (item.frozenLeft > 0) overlays.push(this.makeIce(), this.makeIceCounter(item.frozenLeft))
+      if (item.frozenLeft > 0) overlays.push(this.makeIce(item.snow), this.makeIceCounter(item.frozenLeft))
       // A shut gate stands over its loot and counts the items of its colour taken so far.
       if (item.gate && item.color && gateLeft(state, item) > 0) overlays.push(this.makeGate(item.color, item.gate - gateLeft(state, item), item.gate))
       // 0.7: a will-o'-wisp shows the colour it turns into after the next move; a chained item wears a shackle.
       if (item.wisp && !item.hidden) overlays.push(this.makeWispNext(item.wisp))
       if (item.chain) overlays.push(this.makeShackle())
-      // 0.8: heavy loot carries a weight badge (its own art comes in phase 4).
+      // 0.8: heavy loot carries a small "2" for its two carry slots.
       if (item.heavy) overlays.push(this.makeHeavyBadge())
       // Danny Dingus has not swapped yet: a 🔀 badge in the pair's colour.
       if (item.swap && state.queue.some(v => v.kind === 'danny')) overlays.push(this.makeSwapBadge(this.swapPairNo(p.id)))
@@ -1084,8 +1086,9 @@ export class RaidScene extends Phaser.Scene {
   }
 
   /** An ice block drawn on top of a loot object (same frame layout, so they line up). */
-  private makeIce(): Phaser.GameObjects.GameObject {
-    const frame = namedLootFrame('ice')
+  /** A block of ice, or (0.8) a heap of avalanche snow, over an item. */
+  private makeIce(snow = false): Phaser.GameObjects.GameObject {
+    const frame = namedLootFrame(snow ? 'snow' : 'ice') ?? namedLootFrame('ice')
     if (hasLoot(this) && frame !== undefined) {
       const a = lootAsset()!
       return this.add.image(0, 22, LOOT_KEY, frame).setOrigin(a.originX, a.originY).setScale(LOOT_W / a.frameWidth).setName('ice')
@@ -1096,7 +1099,7 @@ export class RaidScene extends Phaser.Scene {
   }
 
   private makeHeavyBadge() {
-    return this.add.text(22, 14, '🪨2', { ...cartoonText(11, '#ffffff'), backgroundColor: '#4a3a2cdd', padding: { x: 3, y: 1 } })
+    return this.add.text(24, 16, '⚖2', { ...cartoonText(11, '#ffffff'), backgroundColor: '#4a3a2cdd', padding: { x: 3, y: 1 } })
       .setOrigin(0.5).setName('heavy')
   }
 
@@ -1705,14 +1708,14 @@ export class RaidScene extends Phaser.Scene {
 
       // 0.8: the avalanche covers the front item of every pile with snow (its own art comes in phase 4).
       if (e.type === 'avalanche') {
-        sfx.crumble()
+        sfx.avalanche()
         if (!this.reduced) this.cameras.main.shake(180, 0.004)
         for (const id of e.lootIds) {
           setLoot(id, { frozenLeft: 2, snow: true })
           const target = this.lootSprites.get(id)
           if (!target) continue
           target.getByName('ice')?.destroy(); target.getByName('iceText')?.destroy()
-          target.add([this.makeIce(), this.makeIceCounter(2)])
+          target.add([this.makeIce(true), this.makeIceCounter(2)])
           iceShards(this, target.x, target.y - 20)
           if (!this.reduced) this.tweens.add({ targets: target, y: { from: target.y - 6, to: target.y }, duration: 220, ease: 'Bounce.easeOut' })
         }
@@ -1848,7 +1851,7 @@ export class RaidScene extends Phaser.Scene {
         }
         await this.runTo(actor, target.x - 20, target.y + 30)
         this.animate(actor, 'attack')
-        sfx.thud()
+        sfx.giant()
         const moved = e.lootId, onto = e.onto
         view = { ...view, loot: view.loot.map(l => {
           if (l.id === moved) return { ...l, blockedBy: [], onto }

@@ -1,11 +1,11 @@
-// The boss raids (0.5; Loke 0.6, Hel 0.7): one after each world, unlocked when the world's last level is won.
+// The boss raids (0.5; Loke 0.6, Hel 0.7, Trym 0.8): one after each world, unlocked when the world's last level is won.
 // They use only mechanics the player already knows, plus one twist each. Found with
 // `npm run generate-levels -- --bosses` and checked by the solver (`npm run check-levels`, bosses.test.ts).
 // Stars are saved apart from the levels (`Progress.bossStars`), so level indices never move.
-import { stacks, jarl, WILD, VALK, DRAUG, type Level } from './levels.ts'
+import { stacks, jarl, WILD, VALK, DRAUG, GIANT, type Level } from './levels.ts'
 import type { LootColor } from './engine.ts'
 
-export type BossId = 'serpent' | 'ulvhild' | 'ymer' | 'surt' | 'loke' | 'hel'
+export type BossId = 'serpent' | 'ulvhild' | 'ymer' | 'surt' | 'loke' | 'hel' | 'trym'
 export type Boss = { id: BossId; world: number; icon: string; level: Level }
 
 const R: LootColor = 'red', B: LootColor = 'blue', Y: LootColor = 'yellow'
@@ -73,6 +73,17 @@ export const bosses: Boss[] = [
       queue: [R, R, Y, Y, DRAUG, Y, B, B, Y, R, DRAUG, Y, R],
       ships: [{ slots: 2 }],
       loot: stacks(['ryy/byr', '-bryr', 'y/byyr-b', 'brby']),
+    },
+  },
+  {
+    id: 'trym', world: 6, icon: '⛰️',
+    level: {
+      name: 'Trym, jättarnas kung',
+      par: 3,
+      hint: 'Trym har gömt skatterna i tunga kistor, skickat två jättar till kön och låter snön rasa var tredje drag.',
+      queue: [Y, B, GIANT, GIANT, R, R, B, R, Y, Y, Y, Y],
+      avalanche: 3,
+      loot: stacks(['ybyrb', 'ry+yr', 'rr+yyy', 'rbyb']),
     },
   },
 ]
