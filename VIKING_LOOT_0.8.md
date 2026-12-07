@@ -1,0 +1,201 @@
+# Viking Loot 0.8 – Jotunheim, Hjältemod, Vikingabyn och en ny karta
+
+> **Status (2026-12-07):** Planerad. Ingen fas är startad. Användaren startar varje fas själv.
+
+## Syfte
+
+0.7 gav spelet Niflheim och Hel, Danny Dingus, dagliga uppdrag med Skattkistan och musik per värld. 0.8 ska göra appen **lättare att hitta i, ge mer att göra för den som klarat allt och något eget att bygga upp**:
+
+- **Ny struktur:** flikar i stället för en enda lång sida, en karta som visar en värld i taget och mjuka övergångar mellan banor.
+- **Jotunheim:** en sjunde värld (bana 73–84) med tre nya mekaniker och en sjunde boss, Trym.
+- **Hjältemod:** svårare versioner av banorna i varje värld där bossen är besegrad.
+- **Vikingabyn:** en by som växer av sig själv när man når milstolpar.
+- **Dela och installera:** dela resultatet från Dagens räd och få hjälp att installera appen på iPhone.
+
+Samma gränser som tidigare gäller:
+- ingen server och inga konton
+- inga köp i appen och ingen valuta att spendera
+- allt fungerar offline
+
+Grundprinciperna gäller fortfarande:
+- Regelmotorn är ren, testad och skickar ut händelser.
+- Varje bana kontrolleras av lösaren.
+- Scenen spelar bara upp regelmotorns händelser.
+- Mindre rörelse och Spara batteri gäller allt nytt.
+
+Varje fas avslutas med `npm test`, `npm run check-levels`, `npm run build`, kontroll i Chrome och sedan commit + push.
+
+## 1. Ny struktur: flikar, karta per värld och övergångar
+
+**Problemet i dag:** allt ligger på en enda lång sida, uppifrån och ner:
+- spelet (cirka 580 px)
+- läges­korten och Dagens uppdrag
+- kartan (cirka 2300 px med sex världar)
+- skeppsvarvet
+- prestationerna och statistiken
+
+Med Jotunheim blir sidan ännu längre.
+
+### Flikrad längst ner
+
+Raden ligger fast längst ner och lämnar plats för telefonens nederkant (`env(safe-area-inset-bottom)`).
+
+| Flik | Innehåll |
+|---|---|
+| ⚔️ Räd | spelet och knappraden |
+| 🗺️ Karta | överst ett "hamnkort" med Dagens räd, Oändliga räden, Dagens uppdrag, Veckans utmaning och pågående händelse; under det världskartan |
+| 🏘️ Byn | Vikingabyn (fas 6), en platshållare fram till dess |
+| ⛵ Varvet | skepp, segel och sköldar, albumet, krönikan, prestationerna och statistiken |
+
+**Kartan:**
+- Kartan visar **en värld i taget**: namnet, stjärnorna och ◀ ▶ för att byta värld. Man kan också svepa.
+- Den öppnar på den värld där senaste banan ligger.
+- Ormnätet, bossnoden och ⛵ från `LevelMap.vue` används som förut.
+
+**Mellan flikarna:**
+- När man väljer en bana eller ett läge byter appen till Räd.
+- "Nästa bana" efter en vinst stannar i Räd.
+- Appen öppnar alltid på Räd. Fliken sparas inte.
+- Rutorna (`.overlay`) och notiserna fungerar i alla flikar.
+- Tillbaka-knappen på Android går till föregående flik (`history`, utan router).
+
+### Övergång mellan banor
+
+- Ett segel eller en våg sveper över spelytan: först en fade-out, sedan `scene.play`, sist en fade-in.
+- Det kopplas in i `show()` i `App.vue`, som alla lägen går igenom, och i `RaidScene.play()`.
+- När man seglar till en ny värld seglar skeppet över skärmen.
+- Med Mindre rörelse blir det bara en kort toning.
+
+## 2. Dela Dagens räd och installera appen
+
+### Dela
+
+Resultatrutan för Dagens räd får knappen **Dela**. Den ger en kort text i Wordle-stil, till exempel:
+
+```
+Viking Loot · Dagens räd 2027-01-14
+⭐⭐⭐ · 9 drag · 0 väntan · 🔥 5 dagar i rad
+```
+
+- Den använder `navigator.share` om telefonen har det. Annars kopieras texten med `clipboard` och en notis visas.
+- Texten avslöjar inget om lösningen.
+- Samma resultat ger alltid samma text.
+
+### Installera
+
+- **iPhone och iPad:**
+  - En ruta förklarar "Lägg till på hemskärmen" i tre steg med bilder (Dela-knappen → Lägg till på hemskärmen → Lägg till).
+  - Den visas en gång i Safari när appen inte redan körs fristående (`navigator.standalone`), och kan öppnas igen från Inställningar.
+- **Android:** en knapp "Installera" i Inställningar när webbläsaren erbjuder det (`beforeinstallprompt`).
+
+## 3. Regelmotorn för Jotunheims mekaniker
+
+Tre mekaniker. De kan justeras när fasen startar.
+
+- **Tung skatt** (`heavy`):
+  - Den tar båda bärplatserna, så bara en viking med två lediga platser kan ta den. En jarl med tre platser kan ta en tung och en vanlig.
+  - Den kan inte vara en del av en kedja.
+- **Snöskred** (`Level.avalanche = N`):
+  - Vart N:e drag täcks den översta skatten i varje hög av snö i två drag.
+  - Det återanvänder isens `frozenLeft`.
+- **Jätten** (kind `giant`):
+  - Han bär ingenting.
+  - När han väljs flyttar han den översta skatten i den högsta högen till den lägsta, så han kan både hjälpa och stjälpa.
+
+**Som i fas 3 av 0.7 ingår också:**
+- validering
+- lösarens nyckel (memo)
+- förklaringar när något inte går att ta (`feedback.ts`)
+- introkort (`intros.ts`)
+- stöd i generatorn (`generator.ts`)
+- tier 6 för lägena (`modes.ts`, `WORLD_MECHANICS`)
+
+**Tester:**
+- `jotunheim.test.ts`, med en sökning utan memo som kontrollerar lösarens nyckel.
+- Ett regressionstest: banorna 1–72, bossarna och händelserna ger samma siffror från lösaren som i 0.7.
+
+## 4. Jotunheim (bana 73–84), bossen Trym, berättelse och grafik
+
+- **Banorna:**
+  - Tolv banor, med en introbana per mekanik som inte går att förlora, och sedan ett pussel med den.
+  - Danny Dingus är med i två av banorna.
+  - Kurvan från `check-levels` ska vara jämn.
+- **Bossen Trym, jättekungen** ⛰️:
+  - Tunga skatter, snöskred och två jättar i kön.
+  - Han ger en relik.
+- **Berättelsen:** korten `world-6`, `boss-6-before` och `boss-6-after`, och ett nytt slutkort.
+- **Grafik:** renderas i Blender (`render-art`): bergsön, jätten, Trym och den tunga skatten.
+- **Ljud:** ett musiktema för Jotunheim och ett eget ljud för snöskredet.
+- **Mer:**
+  - prestationerna *Jotunheim* och *Trym*
+  - ett nytt skepp vid fler stjärnor
+  - alla texter på svenska och engelska
+
+## 5. Hjältemod
+
+- **När det öppnas:** en världs Hjältemod öppnas när världens boss är besegrad. På kartan växlar man mellan Vanlig och ⚔️ Hjälte.
+- **Reglerna:** samma banor, men
+  - 2 platser på skeppet (`ships[0].slots = 2`)
+  - inget ångra och inga tips (samma spärr som för den oändliga räden)
+  - banan måste vinnas med högst par i väntan
+- **Banor som inte går med 2 platser:** lösaren kontrollerar varje hjältebana. En bana som inte går att vinna med 2 platser behåller 3 platser och kräver i stället att ingen väntar. `check-levels` visar också Hjältemodets kurva.
+- **Belöningar:**
+  - En 👑 hjältekrona per bana. Kronorna sparas för sig (`heroCrowns`), och gamla sparningar får en tom lista.
+  - Alla kronor i en värld ger ett eget hjältesegel (`Source { kind: 'hero', world }`).
+  - Prestationen *Hjälte i alla världar*.
+- **Dagliga uppdrag:** typen "Vinn en bana i Hjältemod" tillkommer när spelaren har Hjältemod.
+
+## 6. Vikingabyn
+
+- **Utseende:** fliken Byn visar en målad by. Bakgrunden och byggnaderna renderas i Blender, och byn växer.
+- **Ingen valuta:** varje byggnad byggs av sig själv när dess milstolpe nås. Ingenting spenderas.
+- **Byggnaderna:** förslag, med 1–3 nivåer var:
+
+  | Byggnad | Milstolpe (första nivån) |
+  |---|---|
+  | Långhuset | 50 plundrade skatter (`stats.lootTaken`) |
+  | Hamnen | Kusten klar |
+  | Smedjan | Isriket klar |
+  | Mjödhallen | 100 stjärnor |
+  | Runstenen | 30 runor |
+  | Templet | Asgård klar |
+  | Skeppsbyggaren | 5 skepp |
+  | Jarlens gård | Jotunheim klar |
+  | Hjältestatyn | en hel värld i Hjältemod |
+
+- **När något byggs:** rutan "Byn växer!" visas med byggnaden.
+- **I byn:** trycker man på en byggnad visas en text och vad som krävs för nästa nivå, till exempel "120/200 skatter".
+- **Byborna:** vikingarna från kön (Ragnar, Björn, Ylva, Sigrid och Danny) går omkring i byn, men inte med Mindre rörelse.
+- **Ren meta:** byn påverkar inte reglerna.
+  - Den räknas fram ur befintlig statistik med en ren funktion, `villageOf(ctx)` i `village.ts`.
+  - Den enda nya sparningen är vilka byggnader som redan har visats.
+
+## 7. Faser
+
+1. Ny struktur: flikar, karta per värld och övergångar
+2. Dela Dagens räd och installera appen
+3. Regelmotorn för Jotunheims mekaniker
+4. Jotunheim (bana 73–84), Trym, berättelse och grafik
+5. Hjältemod
+6. Vikingabyn
+7. Avslut: 0.8.0 och test på Android
+
+## 8. Acceptanskriterier
+
+- [ ] Banorna 1–72, bossarna och händelserna har samma siffror från lösaren som i 0.7.
+- [ ] Varje ny mekanik har tester och en introbana som inte går att förlora.
+- [ ] Alla 84 banor och de sju bossarna är vinnbara, och `par` stämmer med lösaren.
+- [ ] Varje hjältebana är vinnbar med sina regler.
+- [ ] Byn räknas rätt ur statistiken och tål gamla sparningar.
+- [ ] Ingen flik kräver lång scroll, och kartan visar en värld i taget.
+- [ ] Delningstexten är densamma för samma resultat och avslöjar ingen lösning.
+- [ ] Gamla sparningar laddas och migreras.
+- [ ] Mindre rörelse och Spara batteri gäller allt nytt.
+- [ ] Testat på Android. Installationsrutan för iOS är kontrollerad i Safari.
+
+## 9. Utanför scope för 0.8
+
+- baneditor och delning av egna öar (struket tills vidare)
+- server, konton och topplistor
+- köp i appen och valuta som spenderas
+- flerspelarläge
