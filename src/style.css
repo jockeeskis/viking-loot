@@ -1,6 +1,6 @@
 *{box-sizing:border-box}
 body{margin:0;background:radial-gradient(circle at 50% 0,#1d5f93,#0e2b45 70%);color:#fff3dc;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
-.shell{width:min(100%,510px);margin:auto;padding:16px 16px 40px}
+.shell{width:min(100%,510px);margin:auto;padding:calc(10px + env(safe-area-inset-top)) 14px calc(88px + env(safe-area-inset-bottom))}
 header{text-align:center}
 .logo{display:inline-block;padding:10px 26px 12px;border-radius:22px;background:linear-gradient(#8a5a33,#5b3a20);border:4px solid #3b2414;box-shadow:inset 0 2px 0 #c9925a,0 8px 20px #0007}
 .logo h1{margin:0;font-family:"Arial Black","Segoe UI Black",Arial,sans-serif;font-size:38px;line-height:1;color:#ffd45a;letter-spacing:1px;text-shadow:0 3px 0 #b86b12,0 5px 0 #3b2414,-2px -2px 0 #3b2414,2px -2px 0 #3b2414,-2px 2px 0 #3b2414,2px 2px 0 #3b2414}
@@ -9,7 +9,7 @@ header p{font-size:13px;color:#cfe3ee;margin:12px 0 4px}
 .stats{display:flex;justify-content:space-between;gap:6px;font-size:12px;margin:12px 0;padding:10px 12px;border-radius:14px;background:linear-gradient(#6b4423,#4a2c16);border:3px solid #3b2414;box-shadow:inset 0 1px 0 #c9925a}
 .stats strong{color:#ffd45a}.stats .risk,.stats .risk strong{color:#ff9a5c}
 .hint{font-size:13px;line-height:1.45;color:#ffe3a8;background:#00000033;border-left:4px solid #f5c542;border-radius:10px;padding:8px 11px;margin:0 0 12px}
-.game-wrap{position:relative;width:100%;aspect-ratio:360/640;border:5px solid #3b2414;border-radius:22px;overflow:hidden;box-shadow:inset 0 0 0 2px #c9925a,0 15px 45px #071e2e90}
+.game-wrap{position:relative;width:100%;width:min(100%,max(300px,calc((100vh - 340px) * .5625)));width:min(100%,max(300px,calc((100dvh - 340px) * .5625)));margin:0 auto;aspect-ratio:360/640;border:5px solid #3b2414;border-radius:22px;overflow:hidden;box-shadow:inset 0 0 0 2px #c9925a,0 15px 45px #071e2e90}
 #game{width:100%;height:100%;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}#game canvas{display:block;touch-action:pan-y}
 .actions{display:flex;align-items:center;gap:8px;margin-top:14px}.actions button{flex:1 1 0;min-width:0;padding:10px 4px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.actions button.icon{flex:0 0 42px}.actions button.icon.off{filter:grayscale(1);opacity:.55}
 button{cursor:pointer;font-family:"Arial Black","Segoe UI Black",Arial,sans-serif;background:linear-gradient(#ffd45a,#e5a628);border:3px solid #3b2414;border-radius:12px;color:#3b2414;padding:10px 16px;box-shadow:0 3px 0 #3b2414}
@@ -70,7 +70,7 @@ button:disabled{cursor:not-allowed;opacity:.4}
 .badge-progress{font-size:12px;font-weight:700;color:#ffd45a;white-space:nowrap}
 .stat-list{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin:0;padding:0 14px 12px;font-size:14px}
 .stat-list dt{color:#fff3dc}.stat-list dd{margin:0;color:#ffd45a;font-weight:800;text-align:right}
-.toasts{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;display:flex;flex-direction:column;gap:8px;width:min(92vw,420px);pointer-events:none}
+.toasts{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;display:flex;flex-direction:column;gap:8px;width:min(92vw,420px);pointer-events:none}
 .toast{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;background:linear-gradient(#8a5a33,#5b3a20);border:3px solid #3b2414;box-shadow:inset 0 2px 0 #c9925a,0 10px 24px #0009;animation:toast-in .35s cubic-bezier(.3,1.5,.5,1) both}
 .toast strong{display:block;color:#ffd45a;font-size:14px}.toast small{display:block;color:#fff3dc;font-size:12px}
 .toast-icon{font-size:28px}
@@ -167,3 +167,41 @@ button:disabled{cursor:not-allowed;opacity:.4}
 .chest-item{display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px;margin:6px 0}
 .less-motion .chest-anim,.less-motion .chest-meter.near .chest-icon{animation:none}
 @media (prefers-reduced-motion:reduce){.chest-anim,.chest-meter.near .chest-icon{animation:none}}
+
+
+/* 0.8 – tabs instead of one long page, the map one world at a time, a sail between levels */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
+.topbar .logo{padding:5px 14px 6px;border-radius:14px;border-width:3px;text-align:center}
+.topbar .logo h1{font-size:22px;text-shadow:0 2px 0 #b86b12,0 3px 0 #3b2414,-1px -1px 0 #3b2414,1px -1px 0 #3b2414,-1px 1px 0 #3b2414,1px 1px 0 #3b2414}
+.topbar .logo .eyebrow{margin-top:3px;font-size:10px;padding:2px 8px}
+.top-buttons{display:flex;gap:8px}.top-buttons .icon{width:44px;padding:8px 0;font-size:16px}
+.tab-raid .stats{margin-top:0}
+.tab-map>.section-title:first-child,.tab-yard>.section-title:first-child{margin-top:4px}
+.tabbar{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:15;width:min(100%,510px);display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:7px 10px calc(7px + env(safe-area-inset-bottom));background:linear-gradient(#6b4423,#4a2c16);border:3px solid #3b2414;border-bottom:0;border-radius:18px 18px 0 0;box-shadow:inset 0 2px 0 #c9925a,0 -6px 18px #0006}
+.tabbar button{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 0 4px;font-size:12px;background:#00000030;color:#fff3dc;border:2px solid transparent;border-radius:12px;box-shadow:none}
+.tabbar button.on{background:linear-gradient(#ffd45a,#e5a628);color:#3b2414;border-color:#3b2414;box-shadow:0 2px 0 #3b2414}
+.tab-icon{font-size:20px;line-height:1.15}
+.tabbar .dot{position:absolute;top:4px;right:22%;width:10px;height:10px;border-radius:50%;background:#ff5a3c;border:2px solid #3b2414}
+.modal-host{position:fixed;inset:0;z-index:30}
+.yard-books{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.yard-books button{padding:10px 6px;font-size:14px}.yard-books small{opacity:.75}
+.village-soon{margin-top:20px;padding:26px 18px;text-align:center;border-radius:20px;background:linear-gradient(#8a5a33,#5b3a20);border:4px solid #3b2414;box-shadow:inset 0 2px 0 #c9925a,0 10px 30px #0006}
+.village-soon h2{margin:6px 0;font-family:"Arial Black","Segoe UI Black",Arial,sans-serif;color:#ffd45a;text-shadow:0 2px 0 #3b2414}
+.village-soon p{margin:0;color:#ffe3a8;line-height:1.5}
+.village-icon{font-size:64px;line-height:1}
+/* The sail: red and cream stripes that cover the new level for a moment and then sweep away to the left. */
+.wipe{position:absolute;inset:-2px;z-index:6;pointer-events:none;display:grid;place-items:center;background:repeating-linear-gradient(90deg,#b8322a 0 46px,#efe2c4 46px 92px);box-shadow:inset 0 14px 0 #6b4423,inset 0 18px 0 #3b2414;animation:wipe-away 750ms cubic-bezier(.55,0,.75,.4) both}
+.wipe.world{background:repeating-linear-gradient(90deg,#1d4f7a 0 46px,#efe2c4 46px 92px)}
+.wipe.fade{background:#0e2b45;box-shadow:none;animation-name:wipe-fade;animation-timing-function:ease-out}
+@keyframes wipe-away{0%,40%{transform:none}100%{transform:translateX(-112%) skewX(-10deg)}}
+.wipe.world{animation-name:wipe-away-long}
+@keyframes wipe-away-long{0%,62%{transform:none}100%{transform:translateX(-112%) skewX(-10deg)}}
+@keyframes wipe-fade{from{opacity:1}to{opacity:0}}
+.wipe-plate{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;max-width:86%;padding:12px 20px;border-radius:16px;background:linear-gradient(#8a5a33,#5b3a20);border:4px solid #3b2414;box-shadow:inset 0 2px 0 #c9925a,0 8px 20px #0007;text-align:center}
+.wipe-plate strong{font-family:"Arial Black","Segoe UI Black",Arial,sans-serif;font-size:22px;color:#ffd45a;text-shadow:0 2px 0 #3b2414}
+.wipe.world .wipe-plate strong{font-size:30px}
+.wipe-plate small{color:#ffe3a8;font-size:14px}
+.wipe-ship{position:absolute;top:-46px;font-size:40px;filter:drop-shadow(0 3px 0 #3b2414);animation:ship-across 1500ms ease-in-out both}
+@keyframes ship-across{from{transform:translateX(-170px) rotate(4deg)}to{transform:translateX(170px) rotate(-4deg)}}
+.less-motion .wipe:not(.fade){display:none}
+@media (prefers-reduced-motion:reduce){.wipe{animation-name:wipe-fade}.wipe-ship{animation:none}}.game-wrap .overlay>.result{max-height:calc(100% - 24px);overflow-y:auto;overscroll-behavior:contain}

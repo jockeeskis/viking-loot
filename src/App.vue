@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, shallowRef, watch, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, shallowRef, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import Phaser from 'phaser'
 import { RaidScene, type RaidUpdate } from './game/RaidScene'
 import { levels, worlds, type Level } from './game/levels'
@@ -38,6 +38,7 @@ import type { Text as FeedbackText } from './game/feedback'
 import { wantsTutorial, nextStep, TARGET, TUTORIAL_ID, type TutorialStep } from './game/tutorial'
 import { setVibration, haptics } from './game/haptics'
 import { registerSW } from 'virtual:pwa-register'
+import { TABS, isTab, mapWorldFor, wipeFor, type Tab, type Wipe } from './game/nav'
 
 // ---------- app updates (PWA) ----------
 // A new version is downloaded in the background; it is only activated when the player says so,
@@ -76,6 +77,28 @@ const lvlName = (i: number) => { void lang.value; return levelName(i) }
 const wName = (i: number) => { void lang.value; return worldName(i) }
 const bName = (w: number) => { void lang.value; return bossName(w) }
 const showSettings = ref(false)
+
+// ---------- tabs (0.8) ----------
+// Räd, Karta, Byn and Varvet instead of one long page. The game stays on the page (hidden, and its
+// loop asleep) while another tab shows. Android's back button goes back to the previous tab.
+const tab = ref<Tab>('raid')
+const mapWorld = ref(0)
+function setTab(next: Tab, push = true) {
+  if (next === tab.value) return
+  if (next === 'map') mapWorld.value = mapWorldFor(worlds, { mode: mode.value, current: current.value, bossWorld: bossWorld.value, unlocked: unlocked.value })
+  tab.value = next
+  if (push) { try { history.pushState({ tab: next }, '') } catch { /* sandboxed */ } }
+  window.scrollTo({ top: 0 })
+  gameAwake(next === 'raid')
+}
+function gameAwake(on: boolean) {
+  const loop = game?.loop
+  if (!loop) return
+  if (!on) { loop.sleep(); return }
+  loop.wake(true)
+  void nextTick(() => game?.scale.refresh())
+}
+function onPopState(e: PopStateEvent) { setTab(isTab(e.state?.tab) ? e.state.tab : 'raid', false) }
 function changeSetting(key: 'vibration' | 'colorMarks' | 'reducedMotion' | 'batterySaver', on: boolean) {
   settings.value = { ...settings.value, [key]: on }
   saveSettings(settings.value)
@@ -93,7 +116,7 @@ function applyMotion() {
   if (loop.fpsLimit === limit) return
   loop.sleep()
   loop.fpsLimit = limit; loop.hasFpsLimit = limit > 0; loop._limitRate = limit ? 1000 / limit : 0
-  loop.wake(true)
+  if (tab.value === 'raid') loop.wake(true)
 }
 function changeLang(l: Lang) {
   settings.value = { ...settings.value, lang: l }
@@ -317,7 +340,7 @@ function closeStory() {
 }
 const showChronicle = ref(false)
 const chronicle = computed(() => STORY.filter(c => progress.value.seenStory.includes(c.id)))
-function readAgain(id: StoryId) { showChronicle.value = false; queueStory(id, true) }
+function readAgain(id: StoryId) { showChronicle.value = false; setTab('raid'); queueStory(id, true) }
 
 // ---------- introductions for new mechanics ----------
 const intro = ref<Mechanic | null>(null)
@@ -370,11 +393,26 @@ function show(level: Level, title: string, key: string) {
   setMusicTheme(themeNow())
   maybeIntro()
   maybeTutorial()
-  document.querySelector('.game-wrap')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  const startsWorld = mode.value === 'campaign' && current.value > 0 && worlds.some(w => w.first === current.value)
+  sweep(wipeFor({ reduced: reduced.value, first: false, title, newWorld: startsWorld ? wName(worlds.findIndex(w => w.first === current.value)) : null }))
+  setTab('raid')
+}
+/** 0.8: the sail that sweeps away from the game when a level is shown (the level is already there under it). */
+const wipe = ref<Wipe | null>(null)
+const wipeKey = ref(0)
+let wipeTimer: ReturnType<typeof setTimeout> | undefined
+function sweep(w: Wipe | null) {
+  clearTimeout(wipeTimer)
+  wipe.value = w
+  if (!w) return
+  wipeKey.value++
+  if (w.kind === 'world') sfx.sail()
+  wipeTimer = setTimeout(() => { wipe.value = null }, w.ms)
 }
 
 function openLevel(i: number) {
   if (i > unlocked.value) return
+  setTab('raid')
   ticket++
   generating.value = false
   mode.value = 'campaign'
@@ -387,6 +425,7 @@ function openLevel(i: number) {
 function openBoss(w: number) {
   const boss = bossOf(w)
   if (!boss || !bossUnlocked(progress.value, worlds[w].last)) return
+  setTab('raid')
   ticket++
   generating.value = false
   mode.value = 'boss'
@@ -406,7 +445,7 @@ const nextWorld = computed(() => {
   const w = worlds.findIndex(x => x.first === current.value + 1)
   return mode.value === 'campaign' && w > 0 ? w : null
 })
-function toMap() { document.querySelector('.map-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
+function toMap() { setTab('map') }
 
 /** Today's level is kept for the day, so it is only generated once. */
 const DAILY_CACHE = 'viking-loot-0.4-daily-cache'
@@ -421,6 +460,7 @@ function cacheDaily(day: string, t: number, level: Level) {
 }
 
 async function openDaily() {
+  setTab('raid')
   const my = ++ticket
   today.value = dateKey(new Date())
   const day = today.value, tierNow = tier.value
@@ -460,6 +500,7 @@ function prefetch(key: string, r: LevelRequest) {
 }
 
 async function openWeekly(step: number) {
+  setTab('raid')
   const my = ++ticket
   today.value = dateKey(new Date())
   const week = weekKey(new Date()), tierNow = tier.value
@@ -481,6 +522,7 @@ async function openWeekly(step: number) {
 async function openEvent(index: number) {
   const ev = activeEv.value
   if (!ev) return
+  setTab('raid')
   const my = ++ticket
   const year = eventYear(ev, new Date()), tierNow = tier.value
   mode.value = 'event'
@@ -537,6 +579,7 @@ async function playEndlessRound(level: Promise<Level>, round: number) {
 }
 
 function startEndless() {
+  setTab('raid')
   mode.value = 'endless'
   const runSeed = (Math.random() * 2 ** 32) >>> 0
   endless.value = { round: 0, runSeed, tier: tier.value, over: false, bestBefore: modes.value.endless.best }
@@ -751,9 +794,11 @@ const onVisible = () => { if (!document.hidden) today.value = dateKey(new Date()
 
 // A new day may start while the app is open: the quests and Dagens räd follow when it is shown again.
 function refreshDay() { if (!document.hidden) today.value = dateKey(new Date()) }
-onBeforeUnmount(() => document.removeEventListener('visibilitychange', refreshDay))
+onBeforeUnmount(() => { document.removeEventListener('visibilitychange', refreshDay); window.removeEventListener('popstate', onPopState) })
 onMounted(() => {
   document.addEventListener('visibilitychange', refreshDay)
+  try { history.replaceState({ tab: 'raid' }, '') } catch { /* sandboxed */ }
+  window.addEventListener('popstate', onPopState)
   setMusicTheme(themeNow())
   window.addEventListener('pointerdown', unlockAudio, { once: true })
   document.addEventListener('visibilitychange', onVisible)
@@ -793,10 +838,14 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
       <button @click="reloadApp">{{ t('update.reload') }}</button>
       <button class="close" :aria-label="t('update.later')" @click="updateReady = false">✕</button>
     </div>
-    <header>
+    <header class="topbar">
       <div class="logo"><h1>VIKING LOOT</h1><div class="eyebrow">The First Raid · {{ appVersion }}</div></div>
-      <p>{{ t('header.text') }}</p>
+      <div class="top-buttons">
+        <button class="icon" :aria-label="t('actions.settings')" :title="t('actions.settings')" @click="showSettings = !showSettings">⚙️</button>
+        <button class="icon" :aria-label="muted ? t('sound.on') : t('sound.off')" :title="muted ? t('sound.on') : t('sound.off')" @click="toggleSound">{{ muted ? '🔇' : '🔊' }}</button>
+      </div>
     </header>
+    <section v-show="tab === 'raid'" class="tab-raid">
     <div class="stats">
       <span>🪙 {{ t('stats.left') }}: <strong>{{ info.remaining }}</strong></span>
       <span>🛡️ {{ t('stats.queue') }}: <strong>{{ info.queue }}</strong></span>
@@ -886,55 +935,22 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
           </div>
         </div>
       </div>
+      <div v-if="wipe" :key="wipeKey" class="wipe" :class="wipe.kind" :style="{ animationDuration: `${wipe.ms}ms` }" aria-hidden="true">
+        <div v-if="wipe.kind !== 'fade'" class="wipe-plate">
+          <span v-if="wipe.world" class="wipe-ship" :style="{ animationDuration: `${wipe.ms}ms` }">⛵</span>
+          <strong>{{ wipe.world ?? wipe.title }}</strong>
+          <small v-if="wipe.world">{{ wipe.title }}</small>
+        </div>
+      </div>
       <StoryCard v-if="story" :key="story.id" :card="story" :lang="lang" :t="t" @close="closeStory" />
-      <div v-if="showChronicle" class="overlay" @click.self="showChronicle = false">
-        <div class="result chronicle">
-          <h2>{{ t('chronicle.title') }}</h2>
-          <p><small>{{ chronicle.length ? t('chronicle.text') : t('chronicle.empty') }}</small></p>
-          <ul>
-            <li v-for="c in chronicle" :key="c.id"><button @click="readAgain(c.id)">{{ c.icon }} {{ c.title[lang] }}</button></li>
-          </ul>
-          <button class="close-btn" @click="showChronicle = false">{{ t('story.close') }}</button>
-        </div>
-      </div>
-      <div v-if="showAlbum" class="overlay" @click.self="showAlbum = false">
-        <div class="result album">
-          <h2>{{ t('album.title') }} <small>{{ albumCount }}/{{ RELICS.length }}</small></h2>
-          <p><small>{{ t('album.text') }}</small></p>
-          <ul>
-            <li v-for="r in albumView" :key="r.id" :class="{ owned: r.owned }">
-              <span class="relic-icon">{{ r.owned ? r.icon : '❔' }}</span>
-              <span><strong>{{ r.owned ? relicName(r) : t('album.unknown') }}</strong><small>{{ r.owned ? relicText(r) : r.lock }}</small></span>
-            </li>
-          </ul>
-          <button class="close-btn" @click="showAlbum = false">{{ t('story.close') }}</button>
-        </div>
-      </div>
-      <div v-if="chestView" class="overlay chest-overlay" @click.self="chestOpen = null">
-        <div class="result chest-open" role="dialog" :aria-label="t('chest.title')">
-          <div class="chest-anim" :class="{ still: reduced }" aria-hidden="true">🧰</div>
-          <h2>{{ t('chest.title') }}</h2>
-          <p class="chest-item"><span class="relic-icon">{{ chestView.icon }}</span><strong>{{ chestView.name }}</strong></p>
-          <p><small>{{ chestView.text }}</small></p>
-          <button class="go" @click="chestOpen = null">{{ t('chest.ok') }}</button>
-        </div>
-      </div>
-      <SettingsPanel
-        v-if="showSettings" :t="t" :lang="lang" :music="music" :sound="!muted"
-        :vibration="settings.vibration" :color-marks="settings.colorMarks"
-        :reduced-motion="reduced" :battery-saver="settings.batterySaver"
-        @reduced-motion="changeSetting('reducedMotion', $event)" @battery-saver="changeSetting('batterySaver', $event)"
-        @music="toggleMusic" @sound="toggleSound" @vibration="changeSetting('vibration', $event)"
-        @color-marks="changeSetting('colorMarks', $event)" @lang="changeLang" @close="showSettings = false"
-      />
     </div>
     <div class="actions">
       <button :disabled="isEndless" @click="restart">{{ t('actions.restart') }}</button>
       <button :disabled="isEndless || !info.canUndo || info.busy" @click="undo">{{ t('actions.undo') }}</button>
       <button :disabled="isEndless || hintsLeft <= 0 || info.busy || info.status !== 'playing'" :title="hintsLeft > 0 ? t('hint.left') : t('hint.used')" @click="showHint">{{ t('actions.hint', { n: isEndless ? 0 : hintsLeft }) }}</button>
-      <button class="icon" :aria-label="t('actions.settings')" :title="t('actions.settings')" @click="showSettings = !showSettings">⚙️</button>
-      <button class="icon" :aria-label="muted ? t('sound.on') : t('sound.off')" :title="muted ? t('sound.on') : t('sound.off')" @click="toggleSound">{{ muted ? '🔇' : '🔊' }}</button>
     </div>
+    </section>
+    <section v-show="tab === 'map'" class="tab-map">
     <h2 class="section-title">{{ t('section.raids') }}</h2>
     <div class="modes">
       <button class="mode-card" :class="{ current: mode === 'daily', done: todayStars > 0 }" @click="openDaily">
@@ -992,13 +1008,23 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
         </button>
       </div>
     </div>
-    <h2 class="section-title map-title">{{ t('section.map') }} <button class="chronicle-btn" @click="showChronicle = true">{{ t('map.chronicle') }}</button><button class="chronicle-btn" @click="showAlbum = true">{{ t('map.album') }}</button></h2>
+    <h2 class="section-title map-title">{{ t('section.map') }}</h2>
     <LevelMap
+      v-model:world="mapWorld" :active="tab === 'map'"
       :worlds="worlds.map((w, i) => ({ ...w, name: wName(i) }))"
       :names="levels.map((_, i) => lvlName(i))" :stars="progress.stars" :unlocked="unlocked"
       :current="mode === 'campaign' ? current : -1" :t="t" :reduced="reduced"
       :bosses="bossCards" @select="openLevel" @boss="openBoss"
     />
+    </section>
+    <section v-show="tab === 'village'" class="tab-village">
+      <div class="village-soon">
+        <div class="village-icon">🏘️</div>
+        <h2>{{ t('village.soonTitle') }}</h2>
+        <p>{{ t('village.soonText') }}</p>
+      </div>
+    </section>
+    <section v-show="tab === 'yard'" class="tab-yard">
     <h2 class="section-title">{{ t('section.shipyard') }} <small>★ {{ stars }}</small></h2>
     <div class="yard-tabs" role="tablist">
       <button v-for="tab in (['ship', 'sail', 'shields'] as const)" :key="tab" role="tab" :aria-selected="yardTab === tab"
@@ -1029,6 +1055,10 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
         <small v-else>{{ t('ship.choose') }}</small>
       </button>
     </div>
+    <div class="yard-books">
+      <button @click="showAlbum = true">{{ t('map.album') }} <small>{{ albumCount }}/{{ RELICS.length }}</small></button>
+      <button @click="showChronicle = true">{{ t('map.chronicle') }}</button>
+    </div>
     <details class="panel">
       <summary>{{ t('section.achievements') }} <span>{{ earnedCount }}/{{ ACHIEVEMENTS.length }}</span></summary>
       <ul class="badges">
@@ -1047,12 +1077,64 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
         </template>
       </dl>
     </details>
+    <p class="foot">{{ t('foot') }}</p>
+    </section>
+    <div v-if="showChronicle || showAlbum || chestView || showSettings" class="modal-host">
+      <div v-if="showChronicle" class="overlay" @click.self="showChronicle = false">
+        <div class="result chronicle">
+          <h2>{{ t('chronicle.title') }}</h2>
+          <p><small>{{ chronicle.length ? t('chronicle.text') : t('chronicle.empty') }}</small></p>
+          <ul>
+            <li v-for="c in chronicle" :key="c.id"><button @click="readAgain(c.id)">{{ c.icon }} {{ c.title[lang] }}</button></li>
+          </ul>
+          <button class="close-btn" @click="showChronicle = false">{{ t('story.close') }}</button>
+        </div>
+      </div>
+      <div v-if="showAlbum" class="overlay" @click.self="showAlbum = false">
+        <div class="result album">
+          <h2>{{ t('album.title') }} <small>{{ albumCount }}/{{ RELICS.length }}</small></h2>
+          <p><small>{{ t('album.text') }}</small></p>
+          <ul>
+            <li v-for="r in albumView" :key="r.id" :class="{ owned: r.owned }">
+              <span class="relic-icon">{{ r.owned ? r.icon : '❔' }}</span>
+              <span><strong>{{ r.owned ? relicName(r) : t('album.unknown') }}</strong><small>{{ r.owned ? relicText(r) : r.lock }}</small></span>
+            </li>
+          </ul>
+          <button class="close-btn" @click="showAlbum = false">{{ t('story.close') }}</button>
+        </div>
+      </div>
+      <div v-if="chestView" class="overlay chest-overlay" @click.self="chestOpen = null">
+        <div class="result chest-open" role="dialog" :aria-label="t('chest.title')">
+          <div class="chest-anim" :class="{ still: reduced }" aria-hidden="true">🧰</div>
+          <h2>{{ t('chest.title') }}</h2>
+          <p class="chest-item"><span class="relic-icon">{{ chestView.icon }}</span><strong>{{ chestView.name }}</strong></p>
+          <p><small>{{ chestView.text }}</small></p>
+          <button class="go" @click="chestOpen = null">{{ t('chest.ok') }}</button>
+        </div>
+      </div>
+      <SettingsPanel
+        v-if="showSettings" :t="t" :lang="lang" :music="music" :sound="!muted"
+        :vibration="settings.vibration" :color-marks="settings.colorMarks"
+        :reduced-motion="reduced" :battery-saver="settings.batterySaver"
+        @reduced-motion="changeSetting('reducedMotion', $event)" @battery-saver="changeSetting('batterySaver', $event)"
+        @music="toggleMusic" @sound="toggleSound" @vibration="changeSetting('vibration', $event)"
+        @color-marks="changeSetting('colorMarks', $event)" @lang="changeLang" @close="showSettings = false"
+      />
+    </div>
+    <nav class="tabbar" role="tablist">
+      <button
+        v-for="tb in TABS" :key="tb.id" role="tab" :aria-selected="tab === tb.id" :class="{ on: tab === tb.id }"
+        @click="setTab(tb.id)"
+      >
+        <span class="tab-icon">{{ tb.icon }}</span><span>{{ t(`tab.${tb.id}`) }}</span>
+        <i v-if="tb.id === 'map' && !todayStars" class="dot" :title="t('daily.title')"></i>
+      </button>
+    </nav>
     <div class="toasts" aria-live="polite">
       <div v-for="item in toasts.slice(0, TOASTS_SHOWN)" :key="item.id" class="toast">
         <span class="toast-icon">{{ item.icon }}</span>
         <span><strong>{{ item.title }}</strong><small>{{ item.text }}</small></span>
       </div>
     </div>
-    <p class="foot">{{ t('foot') }}</p>
   </main>
 </template>

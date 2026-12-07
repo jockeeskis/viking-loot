@@ -1,6 +1,6 @@
 # Viking Loot 0.8 – Jotunheim, Hjältemod, Vikingabyn och en ny karta
 
-> **Status (2026-12-07):** Planerad. Ingen fas är startad. Användaren startar varje fas själv.
+> **Status (2026-12-07):** Fas 1 är klar: flikar i stället för en lång sida, kartan en värld i taget och ett segel som sveper mellan banorna. Nästa: fas 2 (dela Dagens räd och installera appen). Användaren startar varje fas själv.
 
 ## Syfte
 
@@ -65,6 +65,38 @@ Raden ligger fast längst ner och lämnar plats för telefonens nederkant (`env(
 - Det kopplas in i `show()` i `App.vue`, som alla lägen går igenom, och i `RaidScene.play()`.
 - När man seglar till en ny värld seglar skeppet över skärmen.
 - Med Mindre rörelse blir det bara en kort toning.
+
+**Så blev det (fas 1):**
+
+- **Flikarna:**
+  - Flikraden ⚔️ Räd, 🗺️ Karta, 🏘️ Byn och ⛵ Varvet ligger fast längst ner och tar hänsyn till telefonens nederkant (`viewport-fit=cover`).
+  - En röd prick på Karta visar att Dagens räd inte är spelad.
+  - Tillbaka-knappen går till föregående flik (`history.pushState` och `popstate`). Rena hjälpfunktioner finns i `nav.ts`.
+- **Räd:**
+  - Spelytan anpassar sin storlek så att statusraden, tipset, spelet och knapparna får plats på skärmen, men är minst 300 px bred.
+  - ⚙️ och 🔊 har flyttat upp till en smalare logga överst och finns kvar i alla flikar.
+  - Resultatrutan går att scrolla om spelytan är låg.
+- **Spelet i andra flikar:** spelet ligger kvar på sidan men döljs, och Phasers loop sover medan en annan flik visas (`loop.sleep`/`wake`). Det sparar batteri.
+- **Karta:**
+  - Fliken har lägeskorten överst och sedan kartan.
+  - Kartan visar en värld i taget, med ◀ ▶, en prick per värld (blå där skeppet är) och svep åt sidan. Öarna glider in från rätt håll.
+  - Kartan öppnar på världen man spelar, annars den längsta öppna.
+  - En ny värld spelar sin öppning första gången den visas.
+- **Varvet:** skeppen, seglen och sköldarna, knappar till Samlaralbumet och Krönikan, prestationerna och statistiken.
+- **Byn:** en platshållare tills fas 6.
+- **Rutor:** krönikan, albumet, kistan och inställningarna ligger i ett eget lager och fungerar i alla flikar. Notiserna ligger ovanför flikraden.
+- **Seglet:**
+  - När en bana visas täcker ett rött och vitt randigt segel med banans namn spelet en kort stund och sveper sedan bort åt vänster.
+  - Vid en ny värld är seglet blått, visar världens namn och ett ⛵ som seglar över.
+  - Med Mindre rörelse blir det bara en kort toning.
+- **Tester:** `nav.test.ts`.
+- **Kontroll i Chrome:**
+  - flikarna och tillbaka-knappen
+  - kartan per värld
+  - seglet för bana och värld
+  - en vinst på bana 24 som tar en till Isriket med öppningen
+  - Mindre rörelse
+  - inga fel i konsolen
 
 ## 2. Dela Dagens räd och installera appen
 
@@ -187,7 +219,7 @@ Tre mekaniker. De kan justeras när fasen startar.
 - [ ] Alla 84 banor och de sju bossarna är vinnbara, och `par` stämmer med lösaren.
 - [ ] Varje hjältebana är vinnbar med sina regler.
 - [ ] Byn räknas rätt ur statistiken och tål gamla sparningar.
-- [ ] Ingen flik kräver lång scroll, och kartan visar en värld i taget.
+- [x] Ingen flik kräver lång scroll, och kartan visar en värld i taget (fas 1, `nav.test.ts`).
 - [ ] Delningstexten är densamma för samma resultat och avslöjar ingen lösning.
 - [ ] Gamla sparningar laddas och migreras.
 - [ ] Mindre rörelse och Spara batteri gäller allt nytt.
