@@ -1,6 +1,6 @@
 # Viking Loot 0.7 – Niflheim, dagliga uppdrag och mer liv i ljud och bild
 
-> **Status (2026-12-05):** Fas 1–5 och mellanfasen med Danny Dingus är klara: finputs och testarnas feedback, musik per värld och nya ljud, regelmotorn för Niflheims tre mekaniker, Niflheim (bana 61–72) med bossen Hel, Danny Dingus i två banor per värld, och dagliga uppdrag med Skattkistan. Nästa: fas 6 (0.7.0 och test på Android). Användaren startar varje fas själv.
+> **Status (2026-12-07):** Version 0.7.0 – fas 1–6 och mellanfasen med Danny Dingus är klara: finputs och testarnas feedback, musik per värld och nya ljud, regelmotorn för Niflheims tre mekaniker, Niflheim (bana 61–72) med bossen Hel, Danny Dingus i två banor per värld, och dagliga uppdrag med Skattkistan. Fas 6: version 0.7.0, och en spelare som klarat bana 60 i 0.6 kommer direkt till Niflheim. Testet på Android återstår.
 
 ## Syfte
 
@@ -290,7 +290,13 @@ Varje mekanik får:
 3. Regelmotorn för Niflheims mekaniker
 4. Niflheim (bana 61–72), Hel, berättelse och grafik
 5. Dagliga uppdrag och Skattkistan
-6. Avslut: 0.7.0 och test på Android
+6. Avslut: 0.7.0 och test på Android (klar, Android-testet återstår)
+
+## Så blev det (fas 6)
+
+- Versionen är 0.7.0.
+- **Gamla sparningar:** 0.6 stoppade "unlocked" vid sista banan även när den var vunnen, så en spelare som klarat bana 60 hade annars fått spela om den för att nå Niflheim. `parseProgress` låser nu upp banan efter den sista vunna. Ett test täcker en färdig 0.6-sparning.
+- **Inställningar:** Musik av, Mindre rörelse och Spara batteri (30 bilder/s) kontrollerade i Chrome med en 0.6-sparning, utan fel i konsolen.
 
 ## 7. Acceptanskriterier
 
@@ -298,8 +304,8 @@ Varje mekanik får:
 - [x] Varje ny mekanik har tester och en introbana som inte går att förlora (`niflheim.test.ts`, `progress.test.ts`).
 - [x] Alla 72 banor och de sex bossarna är vinnbara, och `par` stämmer med lösaren (`engine.test.ts`, `bosses.test.ts`, `check-levels`).
 - [x] Uppdragen är desamma under samma dag, och belöningar delas bara ut en gång (`quests.test.ts`).
-- [ ] Gamla sparningar laddas och migreras.
-- [ ] Musiken går att stänga av, och Mindre rörelse och Spara batteri respekteras.
+- [x] Gamla sparningar laddas och migreras (`progress.test.ts`, `quests.test.ts` m.fl.). En klar 0.6-sparning öppnar bana 61 direkt.
+- [x] Musiken går att stänga av, och Mindre rörelse och Spara batteri respekteras (irrbloss, dimma, Dannys byte och kistan står still; kontrollerat i Chrome).
 - [ ] Testat på Android.
 
 ## 8. Utanför scope för 0.7

@@ -31,6 +31,18 @@ test('progress parsing tolerates junk and migrates 0.2 unlocks', () => {
   assert.deepEqual(q.seenStory, ['start'])
 })
 
+test('a finished 0.6 save opens Niflheim: the old last level was won, so the next one is unlocked', () => {
+  // 0.6 had 60 levels and capped "unlocked" at the last one (index 59) even after it was won.
+  const old = { unlocked: 59, stars: Array.from({ length: 60 }, () => 3), seenIntros: ['house'], bossStars: [3, 3, 3, 3, 3], seenStory: ['start', 'finale-2'] }
+  const p = parseProgress(JSON.stringify(old), null)
+  assert.equal(p.unlocked, 60, 'Niflheim\'s first level (61) is open')
+  assert.deepEqual(p.bossStars, old.bossStars)
+  assert.deepEqual(p.seenStory, old.seenStory)
+  assert.equal(recordWin(p, 60, 2, levels.length).unlocked, 61)
+  // A player who had only reached level 60 (not won it) still has to win it.
+  assert.equal(parseProgress(JSON.stringify({ ...old, stars: old.stars.slice(0, 59) }), null).unlocked, 59)
+})
+
 test('boss wins keep the best stars and never move the level unlocks', () => {
   let p = recordBossWin(emptyProgress(), 2, 2)
   assert.deepEqual(p.bossStars, [0, 0, 2])

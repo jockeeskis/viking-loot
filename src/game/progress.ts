@@ -35,6 +35,10 @@ export function parseProgress(raw: string | null, legacyUnlocked: string | null)
       if (Array.isArray(d.seenIntros)) p.seenIntros = d.seenIntros.filter(x => typeof x === 'string')
       if (Array.isArray(d.bossStars)) p.bossStars = starList(d.bossStars)
       if (Array.isArray(d.seenStory)) p.seenStory = d.seenStory.filter(x => typeof x === 'string')
+      // A new world opens after the old last level: that level was capped at "unlocked", so a player
+      // who had won it (e.g. level 60 in 0.6) gets the next one now (the app caps at the last level).
+      const lastWon = p.stars.reduce((m, s, i) => (s > 0 ? i : m), -1)
+      p.unlocked = Math.max(p.unlocked, lastWon + 1)
       return p
     }
   } catch { /* fall through to the 0.2 key */ }
