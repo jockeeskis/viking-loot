@@ -1,6 +1,6 @@
 # Viking Loot 0.7 – Niflheim, dagliga uppdrag och mer liv i ljud och bild
 
-> **Status (2026-12-07):** Version 0.7.0 – fas 1–6 och mellanfasen med Danny Dingus är klara: finputs och testarnas feedback, musik per värld och nya ljud, regelmotorn för Niflheims tre mekaniker, Niflheim (bana 61–72) med bossen Hel, Danny Dingus i två banor per värld, och dagliga uppdrag med Skattkistan. Fas 6: version 0.7.0, och en spelare som klarat bana 60 i 0.6 kommer direkt till Niflheim. Testet på Android återstår.
+> **Status (2026-12-07):** Version 0.7.0 – fas 1–6 och mellanfasen med Danny Dingus är klara: finputs och testarnas feedback, musik per värld och nya ljud, regelmotorn för Niflheims tre mekaniker, Niflheim (bana 61–72) med bossen Hel, Danny Dingus i två banor per värld, och dagliga uppdrag med Skattkistan. Fas 6: version 0.7.0, och en spelare som klarat bana 60 i 0.6 kommer direkt till Niflheim. Testad på Android.
 
 ## Syfte
 
@@ -290,7 +290,7 @@ Varje mekanik får:
 3. Regelmotorn för Niflheims mekaniker
 4. Niflheim (bana 61–72), Hel, berättelse och grafik
 5. Dagliga uppdrag och Skattkistan
-6. Avslut: 0.7.0 och test på Android (klar, Android-testet återstår)
+6. Avslut: 0.7.0 och test på Android (klar)
 
 ## Så blev det (fas 6)
 
@@ -306,7 +306,7 @@ Varje mekanik får:
 - [x] Uppdragen är desamma under samma dag, och belöningar delas bara ut en gång (`quests.test.ts`).
 - [x] Gamla sparningar laddas och migreras (`progress.test.ts`, `quests.test.ts` m.fl.). En klar 0.6-sparning öppnar bana 61 direkt.
 - [x] Musiken går att stänga av, och Mindre rörelse och Spara batteri respekteras (irrbloss, dimma, Dannys byte och kistan står still; kontrollerat i Chrome).
-- [ ] Testat på Android.
+- [x] Testat på Android.
 
 ## 8. Utanför scope för 0.7
 
