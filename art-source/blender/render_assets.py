@@ -1542,6 +1542,30 @@ def render_ship(manifest):
 # Each cosmetic is an overlay sheet with the same frames and camera as the longship: only the sail
 # (or the shields) is visible, everything else on the ship is a holdout so it hides what is behind it.
 # The overlay fits every ship style, since all longships share the same sail and shields.
+# Kusten, Fjordarna, Isriket, Muspelheim, Asgård, Niflheim, Jotunheim
+HERO_SAIL_COLORS = ['#2F6FA8', '#3E7D6A', '#6FA9CF', '#9A2B1E', '#5B3E8C', '#55606B', '#7C838C']
+
+
+def _hero_crown(u, v, bg):
+    """Hjältemod's sail: a golden crown with three gems and a gold border, on the world's colour."""
+    x, y = u - 0.5, (v - 0.5) * 0.82
+    if abs(x) > 0.44 or abs(y) > 0.35:
+        return P['gold']
+    if abs(x) > 0.42 or abs(y) > 0.33:
+        return P['gold_dark']
+    for gx in (-0.11, 0.0, 0.11):  # the gems on the band
+        if math.hypot(x - gx, y + 0.1) < 0.035:
+            return ('#E5484D', '#458FC4', '#E5484D')[round(gx / 0.11) + 1]
+    if abs(x) < 0.22 and -0.15 < y < -0.05:
+        return P['gold_dark'] if y < -0.135 else P['gold']
+    for px, top in ((-0.19, 0.12), (0.0, 0.17), (0.19, 0.12)):  # the three points, each with a ball on top
+        if -0.05 <= y < top - abs(x - px) * 2.6 and abs(x) < 0.22:
+            return P['gold']
+        if math.hypot(x - px, y - top - 0.02) < 0.03:
+            return P['gold']
+    return bg
+
+
 SAILS = {
     # id: pattern(u, v) → hex colour; u 0..1 left→right, v 0..1 bottom→top
     'rutor': lambda u, v: P['sail_red'] if (int(u * 4) + int(v * 4)) % 2 else P['sail_cream'],
@@ -1563,6 +1587,8 @@ SAILS = {
     # 0.7 – Skattkistan
     'runor': lambda u, v: _runes(u, v),
     'nattsol': lambda u, v: _midnight_sun(u, v),
+    # 0.8 – Hjältemod: every crown of a world gives a golden crown on the world's own colour
+    **{f'hjalte-{w}': (lambda bg: lambda u, v: _hero_crown(u, v, bg))(bg) for w, bg in enumerate(HERO_SAIL_COLORS)},
 }
 
 

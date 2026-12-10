@@ -3,6 +3,7 @@
 // since every longship shares the same sail and shields.
 import { bosses, type BossId } from './bosses.ts'
 import { RELICS } from './relics.ts'
+import { heroWorldDone } from './hero.ts'
 
 export type Slot = 'sail' | 'shields'
 /** Where a cosmetic or relic comes from. Achievements and bosses are derived from progress; events and
@@ -14,6 +15,7 @@ export type Source =
   | { kind: 'event'; id: string }
   | { kind: 'weekly' }
   | { kind: 'chest' } // 0.7: Skattkistan, opened with runes from the daily quests
+  | { kind: 'hero'; world: number } // 0.8: every hero crown of a world (hero.ts)
 export type Cosmetic = { id: string; slot: Slot; name: string; text: string; source: Source }
 
 export const DEFAULT_SAIL = 'sail-standard'
@@ -39,6 +41,14 @@ export const COSMETICS: Cosmetic[] = [
   // 0.7: Skattkistan
   { id: 'sail-runor', slot: 'sail', name: 'Runsegel', text: 'Gyllene runor på mörkrött – ristade en runa i taget.', source: { kind: 'chest' } },
   { id: 'sail-nattsol', slot: 'sail', name: 'Nattsolsegel', text: 'Midnattssolen över ett nattblått hav.', source: { kind: 'chest' } },
+  // 0.8: Hjältemod – a golden crown on the world's own colour, for every crown of the world
+  { id: 'sail-hjalte-0', slot: 'sail', name: 'Kusthjältens segel', text: 'En gyllene krona på havsblått.', source: { kind: 'hero', world: 0 } },
+  { id: 'sail-hjalte-1', slot: 'sail', name: 'Fjordhjältens segel', text: 'En gyllene krona på fjordgrönt.', source: { kind: 'hero', world: 1 } },
+  { id: 'sail-hjalte-2', slot: 'sail', name: 'Ishjältens segel', text: 'En gyllene krona på isblått.', source: { kind: 'hero', world: 2 } },
+  { id: 'sail-hjalte-3', slot: 'sail', name: 'Eldhjältens segel', text: 'En gyllene krona på glödande rött.', source: { kind: 'hero', world: 3 } },
+  { id: 'sail-hjalte-4', slot: 'sail', name: 'Gudahjältens segel', text: 'En gyllene krona på Asgårds purpur.', source: { kind: 'hero', world: 4 } },
+  { id: 'sail-hjalte-5', slot: 'sail', name: 'Dimhjältens segel', text: 'En gyllene krona på dimgrått.', source: { kind: 'hero', world: 5 } },
+  { id: 'sail-hjalte-6', slot: 'sail', name: 'Bergshjältens segel', text: 'En gyllene krona på granit.', source: { kind: 'hero', world: 6 } },
   { id: DEFAULT_SHIELDS, slot: 'shields', name: 'Skeppets egna', text: 'Sköldarna som hör till skeppet.', source: { kind: 'default' } },
   { id: 'shields-havet', slot: 'shields', name: 'Havets sköldar', text: 'Blått och vitt som skummet på vågorna.', source: ach('loot-100') },
   { id: 'shields-lag', slot: 'shields', name: 'Lagets sköldar', text: 'Rött, blått och gult – Ragnar, Björn och Freja.', source: ach('perfect-10') },
@@ -51,8 +61,8 @@ export const COSMETICS: Cosmetic[] = [
   { id: 'shields-ek', slot: 'shields', name: 'Eksköldar', text: 'Sköldar av gammal ek, med årsringarna kvar.', source: { kind: 'chest' } },
 ]
 
-/** What decides ownership: earned achievements, beaten bosses and ids granted by events. */
-export type OwnCtx = { unlocked: Record<string, string>; owned: string[]; bossStars: (number | null | undefined)[] }
+/** What decides ownership: earned achievements, beaten bosses, hero crowns (0.8) and ids granted by events. */
+export type OwnCtx = { unlocked: Record<string, string>; owned: string[]; bossStars: (number | null | undefined)[]; heroCrowns?: number[] }
 
 export function earned(id: string, source: Source, c: OwnCtx): boolean {
   switch (source.kind) {
@@ -62,6 +72,7 @@ export function earned(id: string, source: Source, c: OwnCtx): boolean {
       const b = bosses.find(x => x.id === source.id)
       return !!b && (c.bossStars[b.world] ?? 0) > 0
     }
+    case 'hero': return heroWorldDone(c.heroCrowns ?? [], source.world)
     default: return c.owned.includes(id)
   }
 }

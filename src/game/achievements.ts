@@ -125,6 +125,12 @@ export const ACHIEVEMENTS: Achievement[] = [
     id: 'ragnarok', icon: '🌅', title: 'Ragnarök', text: 'Tre stjärnor på alla sju bossarna.',
     done: c => bossesBeaten(c.progress, 3) >= bosses.length, progress: c => [bossesBeaten(c.progress, 3), bosses.length],
   },
+  // 0.8: Hjältemod
+  { id: 'hero-1', icon: '👑', title: 'Hjältemodig', text: 'Vinn din första hjältekrona.', done: c => (c.progress.heroCrowns?.length ?? 0) >= 1 },
+  {
+    id: 'hero-all', icon: '🛡️', title: 'Hjälte i alla världar', text: `Vinn hjältekronan på alla ${levels.length} banor.`,
+    done: c => (c.progress.heroCrowns?.length ?? 0) >= levels.length, progress: c => [Math.min(c.progress.heroCrowns?.length ?? 0, levels.length), levels.length],
+  },
   {
     id: 'loot-100', icon: '🪙', title: 'Hundra skatter', text: 'Plundra 100 skatter.',
     done: c => c.stats.lootTaken >= 100, progress: c => [Math.min(c.stats.lootTaken, 100), 100],
@@ -193,7 +199,7 @@ export function unlock(meta: Meta, ids: string[], day: string): Meta {
 // ---------------------------------------------------------------- statistics
 
 export type RaidResult = {
-  mode: 'campaign' | 'daily' | 'endless' | 'boss' | 'weekly' | 'event'
+  mode: 'campaign' | 'daily' | 'endless' | 'boss' | 'weekly' | 'event' | 'hero'
   stars: number
   par: number
   loot: number // items plundered (every item is taken on a win)

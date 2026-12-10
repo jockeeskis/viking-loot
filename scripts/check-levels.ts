@@ -4,6 +4,7 @@ import { levels, worlds, startGame, optionsOf } from '../src/game/levels.ts'
 import { bosses } from '../src/game/bosses.ts'
 import { validateLevelGraph } from '../src/game/engine.ts'
 import { solve } from '../src/game/solver.ts'
+import { heroRule, heroLevel, HERO_KEEPS_THREE, HERO_EXTRA_WAIT } from '../src/game/hero.ts'
 
 const rates: number[] = []
 const all = [...levels.map((l, i) => ({ l, tag: `${i + 1}` })), ...bosses.map(b => ({ l: b.level, tag: `Boss ${b.world + 1}` }))]
@@ -41,3 +42,19 @@ worlds.forEach((w, wi) => {
   })
 })
 console.log(flagged ? `${flagged} level(s) stand out.` : 'The curve is smooth.')
+
+// 0.8: Hjältemod. Two seats (three where two cannot win), no undo or hints, and the crown at the hero limit.
+console.log('\nHjältemod (% of all lines that win; · = three seats kept, + = one wait over par):')
+let heroBroken = 0
+worlds.forEach(w => {
+  const row: string[] = []
+  for (let i = w.first; i <= Math.min(w.last, levels.length - 1); i++) {
+    const rule = heroRule(i)
+    const r = solve(startGame(heroLevel(i)))
+    if (!r.winnable || r.minWaits !== rule.waits) { heroBroken++; console.log(`    ⚠ hero level ${i + 1}: winnable=${r.winnable}, fewest waits ${r.minWaits}, limit ${rule.waits}`) }
+    const mark = HERO_KEEPS_THREE.includes(i) ? '·' : HERO_EXTRA_WAIT.includes(i) ? '+' : ' '
+    row.push(`${String(Math.round((100 * r.winningLines) / (r.winningLines + r.losingLines))).padStart(3)}${mark}`)
+  }
+  console.log(`  ${w.name.padEnd(11)} ${row.join('')}`)
+})
+console.log(heroBroken ? `${heroBroken} hero level(s) are broken.` : 'Every hero level can be won within its limit.')

@@ -14,13 +14,14 @@ export type Progress = {
   seenIntros: string[] // mechanics whose introduction has been shown
   bossStars: number[] // 0.5: best stars per boss, indexed by world (0 = not beaten yet)
   seenStory: string[] // 0.5: story cards that have been shown (they can be read again in Krönikan)
+  heroCrowns: number[] // 0.8: levels (index) won in Hjältemod within the hero limit (hero.ts)
 }
 
 const KEY = 'viking-loot-0.3-progress'
 const OLD_KEY = 'viking-loot-0.2-unlocked'
 
 export function emptyProgress(): Progress {
-  return { unlocked: 0, stars: [], seenIntros: [], bossStars: [], seenStory: [] }
+  return { unlocked: 0, stars: [], seenIntros: [], bossStars: [], seenStory: [], heroCrowns: [] }
 }
 
 /** Parse stored progress, tolerating missing or malformed data. */
@@ -35,6 +36,10 @@ export function parseProgress(raw: string | null, legacyUnlocked: string | null)
       if (Array.isArray(d.seenIntros)) p.seenIntros = d.seenIntros.filter(x => typeof x === 'string')
       if (Array.isArray(d.bossStars)) p.bossStars = starList(d.bossStars)
       if (Array.isArray(d.seenStory)) p.seenStory = d.seenStory.filter(x => typeof x === 'string')
+      // 0.8: older saves have no crowns and start with none.
+      if (Array.isArray(d.heroCrowns)) {
+        p.heroCrowns = [...new Set(d.heroCrowns.filter((n): n is number => Number.isInteger(n) && (n as number) >= 0))].sort((a, b) => a - b)
+      }
       // A new world opens after the old last level: that level was capped at "unlocked", so a player
       // who had won it (e.g. level 60 in 0.6) gets the next one now (the app caps at the last level).
       const lastWon = p.stars.reduce((m, s, i) => (s > 0 ? i : m), -1)

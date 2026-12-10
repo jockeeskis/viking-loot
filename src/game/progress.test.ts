@@ -24,7 +24,7 @@ test('progress parsing tolerates junk and migrates 0.2 unlocks', () => {
   assert.equal(migrated.unlocked, 4)
   assert.deepEqual(migrated.stars, [1, 1, 1, 1])
   const p = parseProgress(JSON.stringify({ unlocked: 2, stars: [3, 9, 'x'], seenIntros: ['house', 7] }), '11')
-  assert.deepEqual(p, { unlocked: 2, stars: [3, 3, 0], seenIntros: ['house'], bossStars: [], seenStory: [] }, 'the 0.3 key wins over the old one')
+  assert.deepEqual(p, { unlocked: 2, stars: [3, 3, 0], seenIntros: ['house'], bossStars: [], seenStory: [], heroCrowns: [] }, 'the 0.3 key wins over the old one')
   // 0.5 fields: missing in old saves, junk is cleaned.
   const q = parseProgress(JSON.stringify({ unlocked: 1, stars: [2], bossStars: [3, 'x', 7], seenStory: ['start', 5] }), null)
   assert.deepEqual(q.bossStars, [3, 0, 3])

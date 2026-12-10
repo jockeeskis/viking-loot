@@ -7,10 +7,10 @@ import { mechanicsForTier, previousDay, type Tier } from './modes.ts'
 import type { Mechanic } from './intros.ts'
 import type { RaidResult } from './achievements.ts'
 
-export type QuestKind = 'wins' | 'perfect' | 'noWait' | 'loot' | 'daily' | 'clean' | 'endless' | 'mechanic' | 'gold'
+export type QuestKind = 'wins' | 'perfect' | 'noWait' | 'loot' | 'daily' | 'clean' | 'endless' | 'mechanic' | 'gold' | 'hero'
 export type Quest = { kind: QuestKind; n: number; mechanic?: Mechanic }
 export const QUEST_ICONS: Record<QuestKind, string> = {
-  wins: '🪓', perfect: '⭐', noWait: '⛵', loot: '💰', daily: '📅', clean: '🧠', endless: '♾️', mechanic: '🧩', gold: '🪙',
+  wins: '🪓', perfect: '⭐', noWait: '⛵', loot: '💰', daily: '📅', clean: '🧠', endless: '♾️', mechanic: '🧩', gold: '🪙', hero: '👑',
 }
 export const QUESTS_PER_DAY = 3
 export const RUNES_PER_CHEST = 10
@@ -22,12 +22,14 @@ export type QuestWin = Pick<RaidResult, 'mode' | 'stars' | 'loot' | 'usedUndo' |
   mechanics: Mechanic[]
 }
 
-/** Today's three quests for a tier: three different kinds, only kinds the player's tier can do. */
-export function questsFor(day: string, tier: Tier): Quest[] {
+/** Today's three quests for a tier: three different kinds, only kinds the player's tier can do.
+ * 0.8: with Hjältemod open (`hero`), a hero win can be asked for too. */
+export function questsFor(day: string, tier: Tier, hero = false): Quest[] {
   const rand = rng(hashString(`viking-loot quests ${day} tier ${tier}`))
   const kinds: QuestKind[] = ['wins', 'perfect', 'noWait', 'loot', 'daily', 'clean', 'endless']
   if (tier >= 1) kinds.push('mechanic')
   if (tier >= 4) kinds.push('gold')
+  if (hero) kinds.push('hero')
   return shuffle(kinds, rand).slice(0, QUESTS_PER_DAY).map((kind): Quest => {
     switch (kind) {
       case 'wins': return { kind, n: 2 + Math.floor(rand() * 3) }
@@ -55,12 +57,14 @@ export function questStep(q: Quest, w: QuestWin): number {
     case 'endless': return w.mode === 'endless' ? 1 : 0
     case 'mechanic': return q.mechanic && w.mechanics.includes(q.mechanic) ? 1 : 0
     case 'gold': return w.gold
+    case 'hero': return w.mode === 'hero' && w.stars >= 3 ? 1 : 0
   }
 }
 
 export type QuestProgress = {
   day: string // the day the counts belong to ('' before the first day)
   tier: Tier // the tier the day's quests were chosen for (kept all day)
+  hero: boolean // 0.8: whether Hjältemod was open when the day's quests were chosen (kept all day)
   counts: number[]
   done: boolean[]
   runes: number // every rune ever earned
@@ -69,19 +73,19 @@ export type QuestProgress = {
   full: { last: string | null; streak: number; best: number }
 }
 export const emptyQuests = (): QuestProgress => ({
-  day: '', tier: 0, counts: [0, 0, 0], done: [false, false, false], runes: 0, opened: 0, full: { last: null, streak: 0, best: 0 },
+  day: '', tier: 0, hero: false, counts: [0, 0, 0], done: [false, false, false], runes: 0, opened: 0, full: { last: null, streak: 0, best: 0 },
 })
 
 /** Start the day: a new day gets fresh counts and quests for the current tier; the same day keeps its own. */
-export function startDay(qp: QuestProgress, day: string, tier: Tier): QuestProgress {
+export function startDay(qp: QuestProgress, day: string, tier: Tier, hero = false): QuestProgress {
   if (qp.day === day) return qp
-  return { ...qp, day, tier, counts: [0, 0, 0], done: [false, false, false] }
+  return { ...qp, day, tier, hero, counts: [0, 0, 0], done: [false, false, false] }
 }
-export const todaysQuests = (qp: QuestProgress) => questsFor(qp.day, qp.tier)
+export const todaysQuests = (qp: QuestProgress) => questsFor(qp.day, qp.tier, qp.hero)
 
 /** Record a won raid. Returns the new progress, the quests that were just finished and how many chests just opened. */
-export function recordQuestWin(qp0: QuestProgress, day: string, tier: Tier, w: QuestWin): { qp: QuestProgress; finished: number[]; chests: number } {
-  const qp = startDay(qp0, day, tier)
+export function recordQuestWin(qp0: QuestProgress, day: string, tier: Tier, w: QuestWin, hero = false): { qp: QuestProgress; finished: number[]; chests: number } {
+  const qp = startDay(qp0, day, tier, hero)
   const quests = todaysQuests(qp)
   const counts = [...qp.counts]
   const done = [...qp.done]
@@ -122,7 +126,8 @@ export function parseQuests(raw: string | null): QuestProgress {
     const d = raw ? JSON.parse(raw) : null
     if (!d || typeof d !== 'object') return q
     if (isDay(d.day)) q.day = d.day
-    if ([0, 1, 2, 3, 4, 5].includes(d.tier)) q.tier = d.tier
+    if ([0, 1, 2, 3, 4, 5, 6].includes(d.tier)) q.tier = d.tier
+    q.hero = d.hero === true
     if (Array.isArray(d.counts)) q.counts = [0, 1, 2].map(i => nonNeg(d.counts[i]))
     if (Array.isArray(d.done)) q.done = [0, 1, 2].map(i => d.done[i] === true)
     q.runes = nonNeg(d.runes)

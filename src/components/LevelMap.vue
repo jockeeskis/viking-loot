@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // World map (0.8): one world at a time – a winding path of islands with stars underneath, ◀ ▶ or a swipe
-// to the next world, and the boss under the islands.
+// to the next world, and the boss under the islands. 0.8 fas 5: a switch between the normal levels and
+// Hjältemod, where every island shows its 👑 hero crown instead of stars.
 import { computed, ref, watch, onBeforeUnmount } from 'vue'
 import { sfx } from '../game/sfx'
 import { swipeStep, stepWorld } from '../game/nav'
@@ -18,8 +19,18 @@ const props = defineProps<{
   reduced?: boolean
   world: number // the world shown
   active?: boolean // whether the map tab is showing
+  hero?: boolean // Hjältemod shown instead of the normal levels
+  heroOpen?: boolean[] // per world: its boss is beaten
+  crowns?: number[] // levels with a hero crown
+  heroCurrent?: number // the hero level being played (-1 for none)
 }>()
-const emit = defineEmits<{ select: [index: number]; boss: [world: number]; 'update:world': [world: number] }>()
+const emit = defineEmits<{
+  select: [index: number]; boss: [world: number]; 'update:world': [world: number]; 'update:hero': [hero: boolean]; hero: [index: number]
+}>()
+const anyHero = computed(() => !!props.heroOpen?.some(Boolean))
+const heroHere = computed(() => !!props.heroOpen?.[shown.value.world])
+const crowned = (i: number) => !!props.crowns?.includes(i)
+const crownCount = computed(() => shown.value.nodes.filter(n => crowned(n.index)).length)
 
 const COLS = 4
 
@@ -91,7 +102,8 @@ onBeforeUnmount(() => clearTimeout(timer))
     <button class="arrow" :disabled="world <= 0" :aria-label="t('map.prev')" @click="go(-1)">◀</button>
     <div class="world-title">
       <h3>{{ shown.name }}</h3>
-      <span v-if="shown.status === 'open'" class="total">★ {{ shown.earned }}/{{ shown.max }}</span>
+      <span v-if="hero && heroHere" class="total">{{ t('hero.crowns', { n: crownCount, max: shown.nodes.length }) }}</span>
+      <span v-else-if="shown.status === 'open'" class="total">★ {{ shown.earned }}/{{ shown.max }}</span>
       <span v-else class="total">🔒</span>
     </div>
     <button class="arrow" :disabled="world >= worlds.length - 1" :aria-label="t('map.next')" @click="go(1)">▶</button>
@@ -103,10 +115,32 @@ onBeforeUnmount(() => clearTimeout(timer))
       @click="go(w.world - world)"
     ></button>
   </div>
+  <div v-if="anyHero" class="hero-switch" role="radiogroup">
+    <button role="radio" :aria-checked="!hero" :class="{ on: !hero }" @click="emit('update:hero', false)">{{ t('hero.normal') }}</button>
+    <button role="radio" :aria-checked="hero" :class="{ on: hero }" @click="emit('update:hero', true)">{{ t('hero.hero') }}</button>
+  </div>
   <div class="world-stage" @touchstart.passive="onTouchStart" @touchend.passive="onTouchEnd">
     <Transition :name="reduced ? '' : dir > 0 ? 'world-next' : 'world-prev'" mode="out-in">
-      <section :key="shown.world" class="world" :class="{ opening: opening === shown.world }">
+      <section :key="`${shown.world}-${hero ? 'h' : 'n'}`" class="world" :class="{ opening: opening === shown.world, heroic: hero }">
         <div v-if="shown.status === 'soon'" class="world-locked">{{ t('map.soon') }}</div>
+        <template v-else-if="hero">
+          <div v-if="!heroHere" class="world-locked">{{ t('hero.locked', { name: shown.boss?.name ?? '' }) }}</div>
+          <div v-else class="map hero-map" :style="{ gridTemplateRows: `repeat(${shown.rows}, 86px)` }">
+            <svg class="path" :viewBox="`0 0 ${COLS} ${shown.rows}`" preserveAspectRatio="none" aria-hidden="true">
+              <polyline :points="shown.path" />
+            </svg>
+            <button
+              v-for="n in shown.nodes" :key="n.index"
+              class="node" :class="{ current: n.index === heroCurrent, done: crowned(n.index) }"
+              :style="{ gridRow: n.row + 1, gridColumn: n.col + 1 }"
+              :title="names[n.index]"
+              @click="emit('hero', n.index)"
+            >
+              <span class="isle">{{ n.index + 1 }}</span>
+              <span class="crown" :class="{ on: crowned(n.index) }" :aria-label="t('hero.crownAria', { yes: crowned(n.index) ? '✔' : '–' })">👑</span>
+            </button>
+          </div>
+        </template>
         <div v-else-if="shown.status === 'locked'" class="world-locked">{{ t('map.locked', { n: shown.first }) }}</div>
         <div v-else class="map" :style="{ gridTemplateRows: `repeat(${shown.rows}, 86px)` }">
           <svg class="path" :viewBox="`0 0 ${COLS} ${shown.rows}`" preserveAspectRatio="none" aria-hidden="true">
@@ -128,7 +162,7 @@ onBeforeUnmount(() => clearTimeout(timer))
           </button>
         </div>
         <button
-          v-if="shown.boss && shown.status === 'open'" class="boss-node" :class="{ locked: !shown.boss.open, current: shown.boss.current, done: shown.boss.stars > 0 }"
+          v-if="shown.boss && shown.status === 'open' && !hero" class="boss-node" :class="{ locked: !shown.boss.open, current: shown.boss.current, done: shown.boss.stars > 0 }"
           :disabled="!shown.boss.open" @click="emit('boss', shown.boss.world)"
         >
           <span class="boss-icon">{{ shown.boss.open ? shown.boss.icon : '🔒' }}</span>
@@ -191,6 +225,13 @@ onBeforeUnmount(() => clearTimeout(timer))
 .world-dots button.here{background:#7cc4ef}
 .world-dots button.on{background:#ffd45a;transform:scale(1.25)}
 .world-stage{overflow:hidden;touch-action:pan-y}
+.hero-switch{display:flex;justify-content:center;gap:0;margin:-4px auto 10px;width:max-content;border:3px solid #3b2414;border-radius:999px;overflow:hidden;background:#00000033}
+.hero-switch button{padding:5px 16px;border:0;border-radius:0;box-shadow:none;background:transparent;color:#ffe3a8;font-weight:800;font-size:13px}
+.hero-switch button.on{background:linear-gradient(#ffd45a,#e0a82e);color:#3b2414}
+.hero-map{background:radial-gradient(circle at 30% 20%,#7a3b2e,#4a2018);box-shadow:inset 0 0 0 2px #ffd45a55}
+.hero-map .isle{background:radial-gradient(circle at 40% 35%,#c9c3b8,#8d877c 60%,#5f5a52)}
+.crown{font-size:16px;line-height:1;margin-top:3px;filter:grayscale(1) brightness(.45) drop-shadow(0 1px 0 #3b2414);opacity:.7}
+.crown.on{filter:drop-shadow(0 1px 0 #3b2414);opacity:1}
 .world-next-enter-active,.world-next-leave-active,.world-prev-enter-active,.world-prev-leave-active{transition:transform .22s ease,opacity .22s ease}
 .world-next-enter-from,.world-prev-leave-to{transform:translateX(40%);opacity:0}
 .world-next-leave-to,.world-prev-enter-from{transform:translateX(-40%);opacity:0}

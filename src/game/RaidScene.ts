@@ -89,7 +89,8 @@ type Sprite = Phaser.GameObjects.Container
 
 /** Which island a level is played on: by its world, or for generated raids by the newest mechanics it uses. */
 function islandStyleOf(data: Level): IslandStyle {
-  const index = levels.indexOf(data)
+  // A hero level (0.8) is a copy of its level with fewer seats; it shares the loot, so it gets the same island.
+  const index = levels.findIndex(l => l === data || l.loot === data.loot)
   if (index >= 0) {
     if (index >= (worlds[6]?.first ?? Infinity)) return 'mountain'
     if (index >= (worlds[5]?.first ?? Infinity)) return 'mist'

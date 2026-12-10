@@ -39,6 +39,7 @@ import { wantsTutorial, nextStep, TARGET, TUTORIAL_ID, type TutorialStep } from 
 import { setVibration, haptics } from './game/haptics'
 import { registerSW } from 'virtual:pwa-register'
 import { TABS, isTab, mapWorldFor, wipeFor, type Tab, type Wipe } from './game/nav'
+import { heroLevel, heroRule, heroOpen, anyHeroOpen, recordCrown, heroWorldDone, HERO_KEEPS_THREE } from './game/hero'
 import { dailyShareText, shareText, isIos, offerIosGuide, INSTALL_SEEN_KEY } from './game/share'
 
 // ---------- app updates (PWA) ----------
@@ -109,9 +110,15 @@ const showSettings = ref(false)
 // loop asleep) while another tab shows. Android's back button goes back to the previous tab.
 const tab = ref<Tab>('raid')
 const mapWorld = ref(0)
+const mapHero = ref(false) // 0.8: the map shows Hjältemod
 function setTab(next: Tab, push = true) {
   if (next === tab.value) return
-  if (next === 'map') mapWorld.value = mapWorldFor(worlds, { mode: mode.value, current: current.value, bossWorld: bossWorld.value, unlocked: unlocked.value })
+  if (next === 'map') {
+    mapWorld.value = mode.value === 'hero'
+      ? worldOf(heroIndex.value)
+      : mapWorldFor(worlds, { mode: mode.value, current: current.value, bossWorld: bossWorld.value, unlocked: unlocked.value })
+    if (mode.value === 'hero') mapHero.value = true
+  }
   tab.value = next
   if (push) { try { history.pushState({ tab: next }, '') } catch { /* sandboxed */ } }
   window.scrollTo({ top: 0 })
@@ -171,7 +178,7 @@ const tier = computed(() => tierFor(worlds.map(w => (progress.value.stars[w.last
 // ---------- the daily quests and Skattkistan (0.7) ----------
 const quests = ref(loadQuests())
 /** Today's quests as the player sees them (a new day starts with fresh counts for the current tier). */
-const questDay = computed(() => startDay(quests.value, today.value, tier.value))
+const questDay = computed(() => startDay(quests.value, today.value, tier.value, anyHeroOpen(progress.value)))
 const NAMED: Mechanic[] = ['wild', 'danny'] // intro titles that are names keep their capital letter
 function mechName(m: Mechanic) {
   const title = tr(INTROS[m].title, `intro.${m}.title`).replace(/^(Nytt|New): /, '')
@@ -197,9 +204,10 @@ const chestView = computed(() => {
 })
 
 // ---------- what is being played ----------
-type Mode = 'campaign' | 'daily' | 'endless' | 'boss' | 'weekly' | 'event'
+type Mode = 'campaign' | 'daily' | 'endless' | 'boss' | 'weekly' | 'event' | 'hero'
 const mode = ref<Mode>('campaign')
 const bossWorld = ref(0) // the boss being fought (mode 'boss')
+const heroIndex = ref(0) // 0.8: the level played in Hjältemod (mode 'hero')
 const active = shallowRef<Level>(levels[current.value])
 const today = ref(dateKey(new Date()))
 const playingDay = ref('') // the day of the Dagens räd being played
@@ -227,6 +235,7 @@ const worldOf = (i: number) => Math.max(0, worlds.findIndex(w => i >= w.first &&
 function themeNow(): ThemeId {
   if (mode.value === 'boss') return 'boss'
   if (mode.value === 'event') return 'event'
+  if (mode.value === 'hero') return WORLD_THEMES[worldOf(heroIndex.value)] ?? 'coast'
   return WORLD_THEMES[worldOf(mode.value === 'campaign' ? current.value : unlocked.value)] ?? 'coast'
 }
 /** 0.7: the world whose last level was just won for the first time ("Världen erövrad"). */
@@ -244,7 +253,7 @@ const wrongText = computed(() => {
   if (!w) return ''
   if (w === 'none') return t('fatal.none')
   const text = t('fatal.text', { n: w.move, who: whoText(w.who) })
-  return w.last && !isEndless.value ? `${text} ${t('fatal.undo')}` : text
+  return w.last && !noHelp.value ? `${text} ${t('fatal.undo')}` : text
 })
 function whereWrong() { wrong.value = scene?.whereWrong() ?? 'none' }
 const par = computed(() => active.value.par)
@@ -252,6 +261,10 @@ const mainSlots = computed(() => active.value.ships?.[0]?.slots ?? WAITING_SLOTS
 const waitsText = (n: number) => tn('waits', n)
 const roundsText = (n: number) => tn('rounds', n)
 const isEndless = computed(() => mode.value === 'endless')
+/** No undo and no hints: the endless raid and Hjältemod (0.8). */
+const noHelp = computed(() => isEndless.value || mode.value === 'hero')
+/** 0.8: the hero result – 'new' crown, a crown won 'again', or 'none' (won over the limit); worldDone when it completed a world. */
+const heroResult = ref<{ crown: 'new' | 'again' | 'none'; worldDone: number | null }>({ crown: 'none', worldDone: null })
 
 let game: Phaser.Game | undefined
 let scene: RaidScene | undefined
@@ -269,6 +282,7 @@ function update(d: RaidUpdate) {
   if (tutorial.value && d.status !== 'playing') endTutorial()
   if (justWon) {
     const tierAtStart = tier.value // the quests of a day keep the tier the day started with
+    const heroAtStart = anyHeroOpen(progress.value) // … and whether Hjältemod was open
     lastStars.value = starsFor(d.waits, active.value.par)
     const shipsBefore = unlockedShips(progress.value)
     const rewardsBefore = allOwned(ownCtx.value)
@@ -283,8 +297,21 @@ function update(d: RaidUpdate) {
       if (boss && bosses.filter(b => bossUnlocked(progress.value, worlds[b.world].last)).length > openBefore) {
         toast(boss.icon, t('toast.boss', { name: bName(boss.world) }), t('toast.bossText'))
       }
+    } else if (mode.value === 'hero') {
+      const i = heroIndex.value, w = worldOf(i)
+      const had = progress.value.heroCrowns.includes(i), worldBefore = heroWorldDone(progress.value.heroCrowns, w)
+      if (lastStars.value === 3 && !had) {
+        progress.value = recordCrown(progress.value, i)
+        saveProgress(progress.value)
+      }
+      heroResult.value = {
+        crown: lastStars.value < 3 ? 'none' : had ? 'again' : 'new',
+        worldDone: !worldBefore && heroWorldDone(progress.value.heroCrowns, w) ? w : null,
+      }
     } else if (mode.value === 'boss') {
+      const heroBefore = heroOpen(progress.value, bossWorld.value)
       progress.value = recordBossWin(progress.value, bossWorld.value, lastStars.value)
+      if (!heroBefore) toast('⚔️', t('toast.hero', { world: wName(bossWorld.value) }), t('toast.heroText'))
       saveProgress(progress.value)
       queueStory(bossStory(bossWorld.value, 'after'))
       // The first four bosses free Muspelheim ('finale'), Loke too brings them home ('finale-2'),
@@ -326,7 +353,7 @@ function update(d: RaidUpdate) {
       mode: mode.value, stars: lastStars.value, loot, usedUndo, usedHint, waits: d.waits,
       gold: active.value.loot.filter(l => l.gold).length, mechanics: mechanicsOf(active.value),
     }
-    const qr = recordQuestWin(quests.value, today.value, quests.value.day === today.value ? quests.value.tier : tierAtStart, win)
+    const qr = recordQuestWin(quests.value, today.value, quests.value.day === today.value ? quests.value.tier : tierAtStart, win, heroAtStart)
     const openedBefore = quests.value.opened
     quests.value = qr.qp
     saveQuests(quests.value)
@@ -462,6 +489,22 @@ function openBoss(w: number) {
   queueStory(bossStory(w, 'before'))
   if (!story.value) scene?.bossEntrance()
 }
+/** 0.8: a level in Hjältemod (open once the world's boss is beaten). */
+function openHero(i: number) {
+  if (!levels[i] || !heroOpen(progress.value, worldOf(i))) return
+  setTab('raid')
+  ticket++
+  generating.value = false
+  mode.value = 'hero'
+  heroIndex.value = i
+  show(heroLevel(i), currentTitle(), `h${i}`)
+}
+/** After a hero win: the next level of the same world, or null at the world's end. */
+const nextHero = computed(() => {
+  if (mode.value !== 'hero') return null
+  const n = heroIndex.value + 1
+  return n < levels.length && worldOf(n) === worldOf(heroIndex.value) ? n : null
+})
 /** After winning a world's last level, the result offers its boss. */
 const nextBoss = computed(() => {
   if (mode.value !== 'campaign') return null
@@ -585,7 +628,7 @@ const nextIsland = computed(() => {
   return null
 })
 /** Whether the result has a way forward; then "play again" is shown small, below it. */
-const hasForward = computed(() => !!nextBoss.value || mode.value === 'boss' || mode.value === 'daily'
+const hasForward = computed(() => !!nextBoss.value || mode.value === 'boss' || mode.value === 'daily' || mode.value === 'hero'
   || (mode.value === 'campaign' && current.value < levels.length - 1)
   || ((mode.value === 'weekly' || mode.value === 'event') && nextIsland.value !== null))
 function goNextIsland() {
@@ -632,9 +675,9 @@ let hintFor = `c${current.value}` // the level being played (the first one shown
 const hintsUsed = new Set<string>() // levels whose hint is spent – restarting or reopening them gives no new one
 let usedUndo = false, usedHint = false // in this attempt (for the "Utan ånger" achievement)
 function restart() { if (!isEndless.value) { usedUndo = usedHint = false; scene?.restart() } }
-function undo() { if (!isEndless.value && info.value.canUndo) { usedUndo = true; scene?.undo() } }
+function undo() { if (!noHelp.value && info.value.canUndo) { usedUndo = true; scene?.undo() } }
 function showHint() {
-  if (!scene || isEndless.value || hintsLeft.value <= 0) return
+  if (!scene || noHelp.value || hintsLeft.value <= 0) return
   // A hint is only used up when there is a winning move to point at.
   if (scene.showHint()) { hintsLeft.value--; hintsUsed.add(hintFor); usedHint = true; hintMsg.value = '' }
   else hintMsg.value = t('hint.none')
@@ -644,6 +687,7 @@ function currentTitle(): string {
   if (mode.value === 'daily') return t('daily.name', { day: dayLabel(playingDay.value) })
   if (mode.value === 'endless') return t('endless.name', { n: endless.value.round })
   if (mode.value === 'boss') return t('boss.title', { name: bossName(bossWorld.value) })
+  if (mode.value === 'hero') return t('hero.title', { n: heroIndex.value + 1, name: levelName(heroIndex.value) })
   if (mode.value === 'weekly') return t('weekly.name', { n: playingWeek.value.step + 1 })
   if (mode.value === 'event') {
     const { id, index } = playingEvent.value
@@ -658,6 +702,10 @@ const activeHint = computed(() => {
   if (mode.value === 'daily') return t('daily.hint')
   if (mode.value === 'endless') return t('endless.hint')
   if (mode.value === 'boss') return bossHint(bossWorld.value)
+  if (mode.value === 'hero') {
+    const r = heroRule(heroIndex.value)
+    return t(HERO_KEEPS_THREE.includes(heroIndex.value) ? 'hero.hintThree' : 'hero.hint', { slots: r.slots, waits: waitsText(r.waits) })
+  }
   if (mode.value === 'weekly') return t('weekly.hint')
   if (mode.value === 'event') {
     const ev = EVENTS.find(e => e.id === playingEvent.value.id)!
@@ -725,7 +773,9 @@ function chooseShip(id: ShipId) {
 // ---------- sails, shields and the album (0.6) ----------
 const yardTab = ref<'ship' | Slot>('ship')
 const showAlbum = ref(false)
-const ownCtx = computed<OwnCtx>(() => ({ unlocked: meta.value.unlocked, owned: meta.value.owned, bossStars: progress.value.bossStars }))
+const ownCtx = computed<OwnCtx>(() => ({
+  unlocked: meta.value.unlocked, owned: meta.value.owned, bossStars: progress.value.bossStars, heroCrowns: progress.value.heroCrowns,
+}))
 const looks = () => [overlayOf(meta.value.sail), overlayOf(meta.value.shields)] as const
 function chooseLook(id: string) {
   const next = equip(meta.value, id, ownCtx.value)
@@ -748,6 +798,7 @@ function sourceText(src: Source) {
   if (src.kind === 'event') return t('reward.fromEvent', { name: t(`event.${src.id}`) })
   if (src.kind === 'weekly') return t('reward.fromWeekly')
   if (src.kind === 'chest') return t('reward.fromChest')
+  if (src.kind === 'hero') return t('reward.fromHero', { world: wName(src.world) })
   return ''
 }
 /** The reward an achievement gives, shown under it in the list. */
@@ -786,6 +837,7 @@ const statRows = computed(() => {
     ['📅', t('stat.daily'), s.dailyWins],
     ['🔥', t('stat.streak'), `${streak.value} (${modes.value.daily.bestStreak})`],
     ['♾️', t('stat.endless'), roundsText(modes.value.endless.best)],
+    ['👑', t('stat.crowns'), `${progress.value.heroCrowns.length}/${levels.length}`],
   ] as [string, string, string | number][]
 })
 
@@ -895,7 +947,7 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
       <span>🪙 {{ t('stats.left') }}: <strong>{{ info.remaining }}</strong></span>
       <span>🛡️ {{ t('stats.queue') }}: <strong>{{ info.queue }}</strong></span>
       <span :class="{ risk: info.waiting >= mainSlots - 1 }">⛵ {{ t('stats.waiting') }}: <strong>{{ info.waiting }}/{{ mainSlots }}</strong></span>
-      <span :title="t('stats.parTitle')">⭐ <strong>{{ info.waits }}</strong>/{{ par }}</span>
+      <span :title="t('stats.parTitle')">{{ mode === 'hero' ? '👑' : '⭐' }} <strong>{{ info.waits }}</strong>/{{ par }}</span>
     </div>
     <p class="hint">💡 {{ hintMsg || activeHint }}</p>
     <div class="game-wrap">
@@ -929,14 +981,21 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
         <!-- Campaign and the daily raid -->
         <div v-else class="result" :class="{ conquered: won && conquered !== null }">
           <h2 v-if="won && conquered !== null">{{ t('result.conquered', { world: wName(conquered) }) }}</h2>
+          <h2 v-else-if="won && mode === 'hero'">{{ heroResult.crown === 'new' ? t('hero.won') : t('result.win') }}</h2>
           <h2 v-else>{{ won ? (mode === 'boss' ? t('boss.won', { name: bName(bossWorld) }) : t('result.win')) : t('result.lose') }}</h2>
           <p v-if="won && conquered !== null" class="conquered-text">{{ t('result.conqueredText') }}</p>
-          <div v-if="won" class="result-stars" :class="{ perfect: lastStars === 3 }" :aria-label="t('stars.aria', { n: lastStars })">
+          <div v-if="won && mode === 'hero'" class="result-crown" :class="{ on: heroResult.crown !== 'none' }" aria-hidden="true">👑</div>
+          <div v-else-if="won" class="result-stars" :class="{ perfect: lastStars === 3 }" :aria-label="t('stars.aria', { n: lastStars })">
             <i v-for="s in 3" :key="s" :class="{ on: s <= lastStars }" :style="{ animationDelay: `${s * 0.18}s` }">★</i>
           </div>
           <p v-if="won">
             {{ t('result.summary', { moves: info.moves, waits: waitsText(info.waits) }) }}<br />
-            <small v-if="lastStars < 3">{{ t('result.threeStars', { waits: waitsText(par) }) }}</small>
+            <template v-if="mode === 'hero'">
+              <small v-if="heroResult.crown === 'none'">{{ t('hero.noCrown', { waits: waitsText(par) }) }}</small>
+              <small v-else-if="heroResult.crown === 'again'">{{ t('hero.wonAgain') }}</small>
+              <template v-if="heroResult.worldDone !== null"><br /><strong>{{ t('hero.worldDone', { world: wName(heroResult.worldDone) }) }}</strong></template>
+            </template>
+            <small v-else-if="lastStars < 3">{{ t('result.threeStars', { waits: waitsText(par) }) }}</small>
             <small v-else>{{ t('result.perfect') }}</small>
             <template v-if="mode === 'daily'">
               <br /><strong v-if="dailyCounted">{{ t('result.dailyDone', { days: tn('days', streak) }) }}</strong>
@@ -953,11 +1012,13 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
             <button v-if="won && mode === 'campaign' && current < levels.length - 1" class="go" @click="next">{{ nextWorld !== null ? t('result.nextWorld', { world: wName(nextWorld) }) : t('result.next') }}</button>
             <button v-if="won && nextBoss" class="boss-go" @click="openBoss(nextBoss.world)"><span class="boss-go-icon">{{ nextBoss.icon }}</span>{{ t('result.bossGo', { name: bName(nextBoss.world) }) }}</button>
             <button v-if="won && mode === 'boss'" class="go" @click="toMap">{{ t('result.map') }}</button>
+            <button v-if="won && mode === 'hero' && nextHero !== null" class="go" @click="openHero(nextHero)">{{ t('hero.next') }}</button>
+            <button v-if="won && mode === 'hero' && nextHero === null" class="go" @click="toMap">{{ t('result.map') }}</button>
             <button v-if="won && mode === 'daily'" class="go" @click="shareDaily">{{ t('share.button') }}</button>
             <button v-if="won && (mode === 'weekly' || mode === 'event') && nextIsland !== null" class="go" @click="goNextIsland">{{ t('result.nextIsland') }}</button>
             <button v-if="lost" class="go" @click="restart">{{ t('result.retry') }}</button>
             <div class="result-secondary">
-              <button v-if="lost && info.canUndo" class="soft" @click="undo">{{ t('actions.undo') }}</button>
+              <button v-if="lost && info.canUndo && !noHelp" class="soft" @click="undo">{{ t('actions.undo') }}</button>
               <button v-if="won" :class="{ soft: hasForward }" @click="restart">{{ t('result.again') }}</button>
             </div>
           </div>
@@ -992,8 +1053,8 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
     </div>
     <div class="actions">
       <button :disabled="isEndless" @click="restart">{{ t('actions.restart') }}</button>
-      <button :disabled="isEndless || !info.canUndo || info.busy" @click="undo">{{ t('actions.undo') }}</button>
-      <button :disabled="isEndless || hintsLeft <= 0 || info.busy || info.status !== 'playing'" :title="hintsLeft > 0 ? t('hint.left') : t('hint.used')" @click="showHint">{{ t('actions.hint', { n: isEndless ? 0 : hintsLeft }) }}</button>
+      <button :disabled="noHelp || !info.canUndo || info.busy" @click="undo">{{ t('actions.undo') }}</button>
+      <button :disabled="noHelp || hintsLeft <= 0 || info.busy || info.status !== 'playing'" :title="hintsLeft > 0 ? t('hint.left') : t('hint.used')" @click="showHint">{{ t('actions.hint', { n: noHelp ? 0 : hintsLeft }) }}</button>
     </div>
     </section>
     <section v-show="tab === 'map'" class="tab-map">
@@ -1061,6 +1122,8 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
       :names="levels.map((_, i) => lvlName(i))" :stars="progress.stars" :unlocked="unlocked"
       :current="mode === 'campaign' ? current : -1" :t="t" :reduced="reduced"
       :bosses="bossCards" @select="openLevel" @boss="openBoss"
+      v-model:hero="mapHero" :hero-open="worlds.map((_, w) => heroOpen(progress, w))" :crowns="progress.heroCrowns"
+      :hero-current="mode === 'hero' ? heroIndex : -1" @hero="openHero"
     />
     </section>
     <section v-show="tab === 'village'" class="tab-village">

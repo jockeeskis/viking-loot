@@ -1,6 +1,6 @@
 # Viking Loot 0.8 – Jotunheim, Hjältemod, Vikingabyn och en ny karta
 
-> **Status (2026-12-07):** Fas 1–4 är klara: flikar i stället för en lång sida, kartan en värld i taget, ett segel som sveper mellan banorna, delning av Dagens räd, hjälp att installera appen, Jotunheims mekaniker (tung skatt, snöskred, jätten) och själva Jotunheim med bana 73–84 och Trym. Nästa: fas 5 (Hjältemod). Användaren startar varje fas själv.
+> **Status (2026-12-10):** Fas 1–5 är klara: flikar i stället för en lång sida, kartan en värld i taget, ett segel som sveper mellan banorna, delning av Dagens räd, hjälp att installera appen, Jotunheims mekaniker (tung skatt, snöskred, jätten), själva Jotunheim med bana 73–84 och Trym, samt Hjältemod. Nästa: fas 6 (Vikingabyn). Användaren startar varje fas själv.
 
 ## Syfte
 
@@ -246,6 +246,24 @@ Tre mekaniker. De kan justeras när fasen startar.
   - Prestationen *Hjälte i alla världar*.
 - **Dagliga uppdrag:** typen "Vinn en bana i Hjältemod" tillkommer när spelaren har Hjältemod.
 
+**Så blev det (fas 5):**
+- **Reglerna** finns i `hero.ts` (ren). Lösaren gick igenom alla 84 banor med 2 platser:
+  - 67 banor går att vinna inom par med 2 platser. Där kräver kronan högst par i väntan.
+  - 4 banor (9, 42, 74, 78) går med 2 platser men behöver en väntan mer än par. Där är gränsen par + 1 (`HERO_EXTRA_WAIT`).
+  - 13 banor (10, 12, 22, 26, 30, 35, 36, 52, 64, 71, 79, 80, 83) går inte alls med 2 platser. De behåller 3 platser (`HERO_KEEPS_THREE`).
+  - **Avsteg från planen:** de 13 banorna kräver högst par i väntan utan ångra och tips, inte noll väntan. Alla 13 har par 1 eller högre, så noll väntan går inte att nå.
+  - Gränsen är alltid exakt det minsta antal väntan som lösaren hittar. `hero.test.ts` och `check-levels` kontrollerar det, och `check-levels` skriver ut Hjältemodets kurva.
+- **Spelet:** hjältebanan är banan med färre platser och gränsen som par, så tre stjärnor betyder kronan. Ångra och tips är spärrade, men Börja om fungerar. Statusraden visar 👑 väntan/gräns, och tipsraden förklarar reglerna. En vinst över gränsen räknas som vinst men ger ingen krona.
+- **Kartan:** växeln Vanlig / ⚔️ Hjälte visas så fort någon världs Hjältemod är öppet. Hjältekartan har mörkröd botten, grå öar och en krona under varje ö. När ett Hjältemod öppnas efter en boss kommer en notis.
+- **Belöningar:**
+  - Kronorna sparas i `Progress.heroCrowns`, och gamla sparningar får en tom lista.
+  - Sju hjältesegel, ett per värld (`sail-hjalte-0..6`): en gyllene krona på världens färg, renderade i Blender.
+  - Prestationerna *Hjältemodig* (första kronan) och *Hjälte i alla världar* (alla 84).
+  - Raden Hjältekronor i statistiken.
+- **Dagliga uppdrag:** "Vinn en hjältekrona". Om Hjältemod var öppet sparas för dagen (`QuestProgress.hero`), så dagens uppdrag inte byts mitt på dagen. Spelare utan Hjältemod får exakt samma uppdrag som förut.
+- **Rättat på vägen:** sparade uppdrag med nivå 6 (Jotunheim) föll tillbaka till nivå 0.
+- **Kontroll i Chrome:** hjältekartan visades. Hjältebana 12 (3 platser) vanns med lösarens drag, och kronan, "Alla kronor i Kusten" och notisen om seglet visades. Hjältebana 5 visade 2 platser och spärrade knappar. Seglet syntes på varvet. Inga fel i konsolen.
+
 ## 6. Vikingabyn
 
 - **Utseende:** fliken Byn visar en målad by. Bakgrunden och byggnaderna renderas i Blender, och byn växer.
@@ -286,7 +304,7 @@ Tre mekaniker. De kan justeras när fasen startar.
 - [x] Banorna 1–72, bossarna och händelserna har samma siffror från lösaren som i 0.7 (fas 3, `jotunheim.test.ts`).
 - [x] Varje ny mekanik har tester och en introbana som inte går att förlora (`jotunheim.test.ts`, `progress.test.ts`).
 - [x] Alla 84 banor och de sju bossarna är vinnbara, och `par` stämmer med lösaren (`check-levels`, `bosses.test.ts`).
-- [ ] Varje hjältebana är vinnbar med sina regler.
+- [x] Varje hjältebana är vinnbar med sina regler (`hero.test.ts`, `check-levels`).
 - [ ] Byn räknas rätt ur statistiken och tål gamla sparningar.
 - [x] Ingen flik kräver lång scroll, och kartan visar en värld i taget (fas 1, `nav.test.ts`).
 - [x] Delningstexten är densamma för samma resultat och avslöjar ingen lösning (`share.test.ts`).

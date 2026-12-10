@@ -728,7 +728,14 @@ export const MANIFEST: AssetManifest = {
       "vagor": "assets/ships/sail-vagor.webp",
       "sparre": "assets/ships/sail-sparre.webp",
       "runor": "assets/ships/sail-runor.webp",
-      "nattsol": "assets/ships/sail-nattsol.webp"
+      "nattsol": "assets/ships/sail-nattsol.webp",
+      "hjalte-0": "assets/ships/sail-hjalte-0.webp",
+      "hjalte-1": "assets/ships/sail-hjalte-1.webp",
+      "hjalte-2": "assets/ships/sail-hjalte-2.webp",
+      "hjalte-3": "assets/ships/sail-hjalte-3.webp",
+      "hjalte-4": "assets/ships/sail-hjalte-4.webp",
+      "hjalte-5": "assets/ships/sail-hjalte-5.webp",
+      "hjalte-6": "assets/ships/sail-hjalte-6.webp"
     },
     "shields": {
       "delad": "assets/ships/shields-delad.webp",
