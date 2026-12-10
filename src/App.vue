@@ -29,6 +29,9 @@ import {
   type Quest, type QuestWin,
 } from './game/quests'
 import LevelMap from './components/LevelMap.vue'
+import VillageView from './components/Village.vue'
+import { villageOf, villagersFor, unseen, seeAll, grown, loadSeen, saveSeen, BUILDINGS, type Goal, type BuildingId } from './game/village'
+import { MANIFEST } from './game/assets.generated'
 import SettingsPanel from './components/Settings.vue'
 import {
   t as tt, tn as ttn, tr as ttr, getLang, setLang, detectLang, levelName, levelHint, worldName, dayLabel, bossName, bossHint, say as tsay, whoText,
@@ -123,6 +126,7 @@ function setTab(next: Tab, push = true) {
   if (push) { try { history.pushState({ tab: next }, '') } catch { /* sandboxed */ } }
   window.scrollTo({ top: 0 })
   gameAwake(next === 'raid')
+  if (next === 'village') maybeVillageGrows()
   if (next !== 'raid') maybeIosGuide()
 }
 function gameAwake(on: boolean) {
@@ -838,8 +842,52 @@ const statRows = computed(() => {
     ['🔥', t('stat.streak'), `${streak.value} (${modes.value.daily.bestStreak})`],
     ['♾️', t('stat.endless'), roundsText(modes.value.endless.best)],
     ['👑', t('stat.crowns'), `${progress.value.heroCrowns.length}/${levels.length}`],
+    ['🏘️', t('stat.village'), `${villageLevels.value}/${villageMax}`],
   ] as [string, string, string | number][]
 })
+
+// ---------- Vikingabyn (0.8 fas 6) ----------
+// Worked out from the statistics; only the levels already shown are saved. A toast after the win that
+// built something, and "Byn växer!" the next time the Byn tab opens.
+const village = computed(() => villageOf({ stats: meta.value.stats, progress: progress.value, quests: quests.value }))
+const villageSeen = ref(loadSeen())
+const villageNew = computed(() => unseen(village.value, villageSeen.value))
+const villageGrows = ref<{ id: BuildingId; level: number }[] | null>(null)
+const building = (id: BuildingId) => BUILDINGS.find(b => b.id === id)!
+const bldName = (id: BuildingId) => tr(building(id).name, `bld.${id}.name`)
+function goalText(g: Goal, p: [number, number]) {
+  const a = Math.min(p[0], p[1]), b = p[1]
+  if (g.kind === 'world') return t('goal.world', { a, b, world: wName(g.world) })
+  if (g.kind === 'boss') return t('goal.boss', { boss: bName(g.world) })
+  return t(`goal.${g.kind}`, { a, b })
+}
+const villageCards = computed(() => village.value.map(v => {
+  const b = building(v.id)
+  return {
+    id: v.id, icon: b.icon, name: bldName(v.id), text: tr(b.text, `bld.${v.id}.text`), level: v.level, max: b.goals.length,
+    goal: v.next && v.progress ? t(v.level ? 'village.next' : 'village.first', { goal: goalText(v.next, v.progress) }) : t('village.max'),
+    frac: v.progress ? Math.min(1, v.progress[0] / v.progress[1]) : null,
+  }
+}))
+const villageLevels = computed(() => village.value.reduce((n, v) => n + v.level, 0))
+const villageMax = BUILDINGS.reduce((n, b) => n + b.goals.length, 0)
+const villagers = computed(() => villagersFor(village.value))
+const villageImage = (id: BuildingId, level: number) => {
+  const img = MANIFEST.village?.buildings[id]?.[level - 1]
+  return img ? `${import.meta.env.BASE_URL}${img.image}` : ''
+}
+const grewText = (g: { id: BuildingId; level: number }) => `${bldName(g.id)}${g.level > 1 ? ` (${t('village.levelUp', { n: g.level })})` : ''}`
+watch(village, (now, before) => {
+  for (const g of grown(before, now)) toast(building(g.id).icon, t('toast.village', { name: grewText(g) }), t('toast.villageText'))
+})
+function maybeVillageGrows() {
+  if (tab.value === 'village' && villageNew.value.length && !villageGrows.value) villageGrows.value = villageNew.value
+}
+function closeVillageGrows() {
+  villageGrows.value = null
+  villageSeen.value = seeAll(village.value)
+  saveSeen(villageSeen.value)
+}
 
 // ---------- the raid cards ----------
 const streak = computed(() => currentStreak(modes.value, today.value))
@@ -872,7 +920,7 @@ const eventView = computed(() => {
 })
 /** The iPhone guide shows once by itself, after the first won raid, when no other box is open. */
 function maybeIosGuide() {
-  if (showIosGuide.value || story.value || chestOpen.value || showSettings.value) return
+  if (showIosGuide.value || story.value || chestOpen.value || showSettings.value || villageGrows.value) return
   if (offerIosGuide({ ios: onIos, standalone, seen: installSeen(), raidsWon: meta.value.stats.raidsWon })) showIosGuide.value = true
 }
 
@@ -1127,11 +1175,10 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
     />
     </section>
     <section v-show="tab === 'village'" class="tab-village">
-      <div class="village-soon">
-        <div class="village-icon">🏘️</div>
-        <h2>{{ t('village.soonTitle') }}</h2>
-        <p>{{ t('village.soonText') }}</p>
-      </div>
+      <VillageView
+        :cards="villageCards" :villagers="villagers" :t="t" :active="tab === 'village'" :reduced="reduced"
+        :battery="settings.batterySaver" :fresh="villageNew.map(v => v.id)"
+      />
     </section>
     <section v-show="tab === 'yard'" class="tab-yard">
     <h2 class="section-title">{{ t('section.shipyard') }} <small>★ {{ stars }}</small></h2>
@@ -1188,7 +1235,7 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
     </details>
     <p class="foot">{{ t('foot') }}</p>
     </section>
-    <div v-if="showChronicle || showAlbum || chestView || showSettings || showIosGuide" class="modal-host">
+    <div v-if="showChronicle || showAlbum || chestView || showSettings || showIosGuide || villageGrows" class="modal-host">
       <div v-if="showChronicle" class="overlay" @click.self="showChronicle = false">
         <div class="result chronicle">
           <h2>{{ t('chronicle.title') }}</h2>
@@ -1210,6 +1257,19 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
             </li>
           </ul>
           <button class="close-btn" @click="showAlbum = false">{{ t('story.close') }}</button>
+        </div>
+      </div>
+      <div v-if="villageGrows" class="overlay" @click.self="closeVillageGrows">
+        <div class="result village-grows" role="dialog" :aria-label="t('village.grows')">
+          <h2>🏘️ {{ t('village.grows') }}</h2>
+          <p><small>{{ t('village.growsText') }}</small></p>
+          <ul>
+            <li v-for="g in villageGrows" :key="g.id">
+              <img v-if="villageImage(g.id, g.level)" :src="villageImage(g.id, g.level)" alt="" />
+              <span><strong>{{ bldName(g.id) }}</strong><small>{{ g.level > 1 ? t('village.levelUp', { n: g.level }) : t('village.built') }}</small></span>
+            </li>
+          </ul>
+          <button class="go" @click="closeVillageGrows">{{ t('village.ok') }}</button>
         </div>
       </div>
       <div v-if="chestView" class="overlay chest-overlay" @click.self="chestOpen = null">
@@ -1260,6 +1320,7 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
       >
         <span class="tab-icon">{{ tb.icon }}</span><span>{{ t(`tab.${tb.id}`) }}</span>
         <i v-if="tb.id === 'map' && !todayStars" class="dot" :title="t('daily.title')"></i>
+        <i v-if="tb.id === 'village' && villageNew.length" class="dot" :title="t('village.grows')"></i>
       </button>
     </nav>
     <div class="toasts" aria-live="polite">

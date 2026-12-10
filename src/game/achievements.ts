@@ -7,6 +7,7 @@ import { EVENTS, EVENT_NAMES, type EventId } from './events.ts'
 import { COSMETICS, DEFAULT_SAIL, DEFAULT_SHIELDS } from './cosmetics.ts'
 import { RELICS } from './relics.ts'
 import type { QuestProgress } from './quests.ts'
+import { villageOf, builtCount, BUILDINGS, MAX_LEVEL } from './village.ts'
 
 export type Stats = {
   raidsWon: number // every win: campaign, Dagens räd and endless rounds
@@ -130,6 +131,13 @@ export const ACHIEVEMENTS: Achievement[] = [
   {
     id: 'hero-all', icon: '🛡️', title: 'Hjälte i alla världar', text: `Vinn hjältekronan på alla ${levels.length} banor.`,
     done: c => (c.progress.heroCrowns?.length ?? 0) >= levels.length, progress: c => [Math.min(c.progress.heroCrowns?.length ?? 0, levels.length), levels.length],
+  },
+  // 0.8: Vikingabyn
+  { id: 'village-1', icon: '🏘️', title: 'Byn grundas', text: 'Bygg den första byggnaden i Vikingabyn.', done: c => builtCount(villageOf(c)) >= 1 },
+  {
+    id: 'village-all', icon: '🏰', title: 'Jarlens by', text: 'Bygg ut alla byggnader i Vikingabyn till högsta nivån.',
+    done: c => villageOf(c).every(b => b.level >= MAX_LEVEL),
+    progress: c => [villageOf(c).reduce((n, b) => n + b.level, 0), BUILDINGS.length * MAX_LEVEL],
   },
   {
     id: 'loot-100', icon: '🪙', title: 'Hundra skatter', text: 'Plundra 100 skatter.',

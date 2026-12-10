@@ -2209,6 +2209,407 @@ def render_island(manifest, snow=False, lava=False, gold=False, mist=False, moun
     manifest[key] = {'image': rel, 'x': 0, 'y': ISLAND_TOP, 'width': 360, 'height': ISLAND_H}
 
 
+# ---------------------------------------------------------------- Vikingabyn (0.8 fas 6)
+# One painted village: a background (meadow, fjord, paths and empty plots) and every building at
+# every level, each rendered alone with the same camera and cropped, so the app can stack them.
+VIL_W, VIL_H = 720, 960          # rendered at 2x; shown at 360 x 480 logical px
+VIL_ORTHO, VIL_ELEV, VIL_TARGET = 5.6, 40.0, (0, 0.62, 0)
+VS = 1.25  # the layout is drawn at 48° and stretched in depth for the lower 40° camera
+VIL_SLOTS = {  # ground position of each building (y grows away from the camera)
+    'jarl': (0.0, 2.75 * VS), 'temple': (1.42, 2.3 * VS), 'meadhall': (-1.38, 2.15 * VS), 'longhouse': (0.0, 1.05 * VS),
+    'smithy': (1.45, 0.75 * VS), 'runestone': (-1.42, 0.55 * VS), 'statue': (0.0, -0.4 * VS), 'shipwright': (1.3, -1.45 * VS),
+    'harbour': (-0.95, -2.35 * VS),
+}
+VIL_TURN = {'jarl': -12, 'temple': -22, 'meadhall': 22, 'longhouse': 14, 'smithy': -24, 'runestone': 20, 'statue': 18,
+            'shipwright': -14, 'harbour': 0}  # each building turns a little so a gable shows
+VIL_SHORE = -1.85 * VS
+TURF, TURF_DARK = '#6E9A3E', '#557D2E'
+
+
+def vil_camera():
+    return camera(VIL_TARGET, VIL_ORTHO, (VIL_W, VIL_H), elev=VIL_ELEV)
+
+
+def flat(rx, ry, z, color, root, loc=(0, 0), seg=24, outline=False, emission=False, thick=0.01):
+    return part('flat', cyl(1, 1, thick, seg=seg, scale=(rx, ry, 1), loc=(loc[0], loc[1], z + thick / 2)), color, root,
+                outline=outline, emission=emission, smooth=False)
+
+
+def gable_house(root, cx, cy, w, d, h, rh, wall, roof, door=True, windows=2, over=0.06):
+    """A wooden house with two roof slabs; the front (-y) faces the camera."""
+    part('walls', box(scale=(w, d, h), loc=(cx, cy, h / 2)), wall, root, smooth=False, bevel=0.012)
+    for z in (h * 0.3, h * 0.65):
+        part('log', box(scale=(w + 0.01, d + 0.01, 0.01), loc=(cx, cy, z)), shade(wall, -0.3), root, smooth=False, outline=False)
+    for x in (cx - w / 2, cx + w / 2):
+        part('gable', poly([(x, cy - d / 2, h), (x, cy + d / 2, h), (x, cy, h + rh)], [(0, 1, 2)]), wall, root, smooth=False)
+    ang = math.atan2(rh, d / 2)
+    slab_l = math.hypot(rh, d / 2) + over
+    for sy in (-1, 1):
+        nrm = Vector((0, sy * math.sin(ang), math.cos(ang)))
+        loc = Vector((cx, cy + sy * d / 4, h + rh / 2)) + nrm * 0.025 + Vector((0, sy * over / 2, -0.01))
+        part('roof', box(scale=(w + 2 * over, slab_l, 0.05), rot=(-sy * ang, 0, 0), loc=tuple(loc)), roof, root, smooth=False, bevel=0.012)
+        for k in (0.35, 0.7):
+            l2 = Vector((cx, cy + sy * (d / 2) * (1 - k), h + rh * k)) + nrm * 0.052
+            part('ridge', box(scale=(w + 2 * over + 0.01, 0.018, 0.012), rot=(-sy * ang, 0, 0), loc=tuple(l2)), shade(roof, -0.22), root,
+                 smooth=False, outline=False)
+    fy = cy - d / 2 - 0.006
+    if door:
+        part('door', box(scale=(0.13, 0.02, 0.2), loc=(cx, fy, 0.1)), P['wood_dark'], root, smooth=False, bevel=0.006)
+    if windows:
+        xs = [cx + (i + 0.5) / windows * w - w / 2 for i in range(windows)] if not door else \
+             [cx + s * w * 0.3 for s in (-1, 1)][:windows]
+        for x in xs:
+            part('window', box(scale=(0.08, 0.02, 0.07), loc=(x, fy, h * 0.6)), P['window'], root, smooth=False, outline=False, emission=True)
+            part('frame', box(scale=(0.1, 0.014, 0.09), loc=(x, fy + 0.004, h * 0.6)), P['wood_dark'], root, smooth=False, outline=False)
+
+
+def banner(root, x, y, h, color, gold=False):
+    part('pole', cyl(0.018, 0.016, h, seg=8, loc=(x, y, h / 2)), P['wood_dark'], root)
+    part('banner', box(scale=(0.16, 0.012, 0.22), loc=(x + 0.09, y, h - 0.14)), color, root, smooth=False)
+    part('bannerbar', cyl(0.01, 0.01, 0.2, seg=6, rot=(0, math.pi / 2, 0), loc=(x + 0.09, y, h - 0.02)), P['wood_dark'], root, outline=False)
+    if gold:
+        part('bannersun', cyl(0.045, 0.045, 0.014, seg=14, rot=(math.pi / 2, 0, 0), loc=(x + 0.09, y - 0.01, h - 0.14)), P['gold'], root, outline=False)
+        part('poletop', sphere(0.03, seg=10, rings=6, loc=(x, y, h + 0.02)), P['gold'], root, outline=False)
+
+
+def barrel(root, x, y, s=1.0, color=None):
+    part('barrel', lathe([(0.06 * s, 0), (0.075 * s, 0.07 * s), (0.06 * s, 0.14 * s)], seg=14, loc=(x, y, 0)), color or P['wood'], root)
+    part('hoop', torus(0.072 * s, 0.008, seg=16, ring=6, loc=(x, y, 0.07 * s)), P['steel_dark'], root, outline=False)
+
+
+def build_longhouse(lv):
+    root = empty('root')
+    w = (1.0, 1.3, 1.6)[lv - 1]
+    gable_house(root, 0, 0, w, 0.56, 0.3, 0.3, P['wood_light'], TURF, windows=2)
+    if lv >= 2:  # shields along the wall
+        n = 6
+        for i in range(n):
+            x = -w / 2 + 0.1 + i * (w - 0.2) / (n - 1)
+            if abs(x) < 0.12:
+                continue
+            col = (P['red'], P['blue'], P['yellow'])[i % 3]
+            part('shield', cyl(0.055, 0.055, 0.02, seg=16, rot=(math.pi / 2, 0, 0), loc=(x, -0.3, 0.2)), col, root)
+            part('boss', sphere(0.016, seg=8, rings=6, loc=(x, -0.312, 0.2)), P['gold'], root, outline=False)
+    if lv >= 3:  # gold dragon heads on the gables and a banner
+        for sx in (-1, 1):
+            for k in range(5):
+                u = k / 4
+                part('dragon', sphere(0.035 - 0.008 * u, seg=10, rings=6, loc=(sx * (w / 2 + 0.05 + 0.08 * u), 0, 0.6 + 0.1 * u)), P['gold'], root)
+            part('dragonhead', sphere(1, scale=(0.06, 0.035, 0.035), loc=(sx * (w / 2 + 0.17), 0, 0.72)), P['gold'], root)
+        banner(root, w / 2 + 0.12, -0.25, 0.75, P['sail_red'], gold=True)
+    # a woodpile by the gable
+    for k in range(3):
+        part('log', cyl(0.028, 0.028, 0.22, seg=10, rot=(math.pi / 2, 0, 0), loc=(-w / 2 - 0.1, -0.1, 0.03 + 0.05 * k)), P['wood'], root)
+    return root
+
+
+def build_harbour(lv):
+    root = empty('root')
+    shore = VIL_SHORE - VIL_SLOTS['harbour'][1]  # local y of the shore line
+    def pier(x, length):
+        for k in range(int(length / 0.09)):
+            y = shore + 0.05 - k * 0.09
+            part('plank', box(scale=(0.34, 0.075, 0.025), loc=(x, y, 0.05)), P['wood_light'] if k % 2 else P['wood'], root, smooth=False, bevel=0.004)
+        for y in (shore - 0.1, shore - length + 0.1):
+            for sx in (-1, 1):
+                part('post', cyl(0.025, 0.025, 0.2, seg=8, loc=(x + sx * 0.17, y, -0.02)), P['wood_dark'], root)
+    pier(0.0, (0.7, 0.95, 0.95)[lv - 1])
+    if lv >= 2:
+        b = build_boat('red')
+        b.parent = root
+        b.scale = (0.5, 0.5, 0.5)
+        b.location = (0.5, shore - 0.68, -0.06)
+    if lv >= 3:
+        pier(-0.75, 0.7)
+        b = build_boat('blue')
+        b.parent = root
+        b.scale = (0.45, 0.45, 0.45)
+        b.location = (-0.38, shore - 0.78, -0.06)
+        for x, y in ((0.12, shore + 0.12), (-0.05, shore + 0.16)):
+            barrel(root, x, y, 1.1)
+    # rope coil and a bollard
+    part('bollard', cyl(0.03, 0.03, 0.12, seg=10, loc=(0.13, shore - 0.15, 0.1)), P['wood_dark'], root)
+    part('rope', torus(0.04, 0.012, seg=16, ring=6, loc=(-0.08, shore - 0.2, 0.07)), P['rope'], root, outline=False)
+    return root
+
+
+def build_smithy(lv):
+    root = empty('root')
+    w = 0.62 if lv < 3 else 0.78
+    gable_house(root, 0, 0.05, w, 0.48, 0.28, 0.22, P['stone'], '#6B5B4E', windows=1)
+    part('chimney', box(scale=(0.12, 0.12, 0.62), loc=(w / 2 - 0.12, 0.12, 0.31)), shade(P['stone'], -0.2), root, smooth=False, bevel=0.01)
+    part('ember', box(scale=(0.08, 0.08, 0.02), loc=(w / 2 - 0.12, 0.12, 0.625)), P['lava_hot'], root, smooth=False, outline=False, emission=True)
+    part('anvilbase', cyl(0.05, 0.06, 0.1, seg=10, loc=(-0.2, -0.42, 0.05)), P['wood_dark'], root)
+    part('anvil', box(scale=(0.16, 0.07, 0.05), loc=(-0.2, -0.42, 0.125)), P['steel_dark'], root, smooth=False, bevel=0.008)
+    if lv >= 2:  # an open forge under a lean-to, glowing
+        part('forge', box(scale=(0.26, 0.2, 0.14), loc=(w / 2 + 0.18, -0.15, 0.07)), shade(P['stone'], -0.1), root, smooth=False, bevel=0.01)
+        part('coals', box(scale=(0.18, 0.13, 0.02), loc=(w / 2 + 0.18, -0.15, 0.145)), P['lava'], root, smooth=False, outline=False, emission=True)
+        for x in (w / 2 + 0.06, w / 2 + 0.3):
+            part('leanpost', cyl(0.015, 0.015, 0.36, seg=6, loc=(x, -0.3, 0.18)), P['wood_dark'], root)
+        part('leanroof', box(scale=(0.34, 0.36, 0.03), rot=(0.35, 0, 0), loc=(w / 2 + 0.18, -0.15, 0.38)), '#6B5B4E', root, smooth=False)
+    if lv >= 3:  # a rack of axes and shields, and smoke
+        part('rack', box(scale=(0.3, 0.03, 0.03), loc=(-w / 2 - 0.05, -0.32, 0.22)), P['wood_dark'], root, smooth=False)
+        for i, x in enumerate((-w / 2 - 0.15, -w / 2 - 0.05, -w / 2 + 0.05)):
+            part('axehandle', cyl(0.01, 0.01, 0.24, seg=6, loc=(x, -0.34, 0.12)), P['wood'], root, outline=False)
+            part('axehead', box(scale=(0.06, 0.012, 0.05), loc=(x + 0.025, -0.35, 0.22)), P['steel'], root, smooth=False)
+        for k, (dx, z, r) in enumerate(((0.0, 0.74, 0.06), (0.05, 0.86, 0.075), (0.02, 0.99, 0.09))):
+            part('smoke', sphere(r, seg=12, rings=8, loc=(w / 2 - 0.12 + dx, 0.12, z)), '#C9CED3', root, outline=False)
+    return root
+
+
+def build_meadhall(lv):
+    root = empty('root')
+    w = (0.95, 1.05, 1.15)[lv - 1]
+    gable_house(root, 0, 0.05, w, 0.62, 0.34, 0.34, P['wood'], P['sail_red'], windows=2)
+    barrel(root, w / 2 + 0.05, -0.3)
+    if lv >= 2:  # more barrels and a table with a bench outside
+        barrel(root, w / 2 + 0.17, -0.25)
+        barrel(root, w / 2 + 0.11, -0.28, 0.9)
+        part('table', box(scale=(0.36, 0.12, 0.025), loc=(-w / 2 + 0.15, -0.5, 0.11)), P['wood_light'], root, smooth=False, bevel=0.004)
+        for x in (-w / 2 + 0.02, -w / 2 + 0.28):
+            part('leg', box(scale=(0.02, 0.1, 0.1), loc=(x, -0.5, 0.05)), P['wood_dark'], root, smooth=False, outline=False)
+        part('bench', box(scale=(0.36, 0.05, 0.02), loc=(-w / 2 + 0.15, -0.62, 0.06)), P['wood'], root, smooth=False)
+        part('horn', cyl(0.018, 0.006, 0.07, seg=8, rot=(0, 1.2, 0), loc=(-w / 2 + 0.1, -0.5, 0.15)), P['horn'], root, outline=False)
+    if lv >= 3:  # banners and a gold horn over the door
+        banner(root, -w / 2 - 0.1, -0.3, 0.8, P['gold'])
+        banner(root, w / 2 + 0.28, -0.05, 0.8, P['gold'])
+        part('goldhorn', cyl(0.035, 0.008, 0.18, seg=10, rot=(0, 1.3, 0), loc=(0, -0.37, 0.3)), P['gold'], root)
+    return root
+
+
+def runestone(root, x, y, h, glow):
+    part('stone', box(scale=(0.16, 0.08, h), loc=(x, y, h / 2)), '#9A9DA2', root, smooth=False, bevel=0.03)
+    part('cap', sphere(1, seg=12, rings=8, cut=('above', 0), scale=(0.08, 0.04, 0.06), loc=(x, y, h - 0.01)), '#9A9DA2', root)
+    col = P['gold'] if glow else '#B8322A'
+    for k in range(3):  # carved runes
+        z = h * (0.3 + 0.22 * k)
+        part('rune', box(scale=(0.012, 0.01, 0.08), loc=(x - 0.03, y - 0.041, z)), col, root, smooth=False, outline=False, emission=glow)
+        part('rune', box(scale=(0.05, 0.01, 0.012), rot=(0, 0.6 if k % 2 else -0.6, 0), loc=(x + 0.02, y - 0.041, z)), col, root,
+             smooth=False, outline=False, emission=glow)
+
+
+def build_runestone(lv):
+    root = empty('root')
+    flat(0.42, 0.3, 0.0, '#A7A9AD', root, thick=0.012)
+    runestone(root, 0, 0, 0.42, lv >= 3)
+    if lv >= 2:
+        runestone(root, -0.26, 0.1, 0.32, lv >= 3)
+    if lv >= 3:
+        runestone(root, 0.26, 0.12, 0.34, True)
+        for a in range(8):
+            ang = a / 8 * 2 * math.pi
+            part('pebble', sphere(0.03, seg=8, rings=6, loc=(0.38 * math.cos(ang), 0.26 * math.sin(ang), 0.015)), '#C9CBCF', root, outline=False)
+    return root
+
+
+def build_temple(lv):
+    root = empty('root')
+    dark, roofc = '#4A3426', '#7A4A30'
+    part('base', box(scale=(0.66, 0.66, 0.34), loc=(0, 0, 0.17)), P['wood'], root, smooth=False, bevel=0.012)
+    part('door', box(scale=(0.14, 0.02, 0.22), loc=(0, -0.336, 0.11)), dark, root, smooth=False)
+    z, r = 0.34, 0.56
+    for k in range(lv):  # one roof tier per level, stacked like a stave church
+        part('tier', cyl(r, r * 0.35, 0.2, seg=4, rot=(0, 0, math.pi / 4), loc=(0, 0, z + 0.1)), roofc, root, smooth=False)
+        if k < lv - 1:
+            part('drum', box(scale=(r * 0.55, r * 0.55, 0.14), loc=(0, 0, z + 0.26)), P['wood_light'], root, smooth=False)
+            for sx, sy in ((1, 1), (1, -1), (-1, 1), (-1, -1)):  # dragon tips on the corners
+                part('tip', cyl(0.02, 0.0, 0.1, seg=6, rot=(sy * 0.6, -sx * 0.6, 0), loc=(sx * r * 0.62, sy * r * 0.62, z + 0.06)),
+                     P['gold'] if lv >= 3 else P['wood_dark'], root, smooth=False, outline=False)
+        z += 0.3
+        r *= 0.66
+    part('spire', cyl(0.03, 0.0, 0.22, seg=6, loc=(0, 0, z + 0.03)), P['gold'] if lv >= 2 else P['wood_dark'], root, smooth=False)
+    if lv >= 3:  # a fire bowl in front
+        part('bowlfoot', cyl(0.03, 0.05, 0.14, seg=10, loc=(0.32, -0.5, 0.07)), P['stone'], root)
+        part('bowl', sphere(0.08, seg=14, rings=8, cut=('below', 0), loc=(0.32, -0.5, 0.2)), P['stone'], root)
+        part('fire', cyl(0.06, 0.0, 0.14, seg=7, loc=(0.32, -0.5, 0.25)), P['lava'], root, smooth=False, outline=False, emission=True)
+        part('fire2', cyl(0.035, 0.0, 0.1, seg=7, loc=(0.32, -0.5, 0.25)), P['lava_hot'], root, smooth=False, outline=False, emission=True)
+    return root
+
+
+def build_shipwright(lv):
+    root = empty('root')
+    for x in (-0.42, 0.0, 0.42):  # the stocks
+        part('stock', box(scale=(0.06, 0.3, 0.08), loc=(x, 0, 0.04)), P['wood_dark'], root, smooth=False)
+    if lv == 1:  # a keel and its ribs
+        part('keel', box(scale=(1.05, 0.04, 0.04), loc=(0, 0, 0.1)), P['wood'], root, smooth=False)
+        for k in range(7):
+            x = -0.42 + k * 0.14
+            for sy in (-1, 1):
+                part('rib', box(scale=(0.025, 0.025, 0.26), rot=(sy * 0.55, 0, 0), loc=(x, sy * 0.07, 0.21)), P['wood_light'], root, smooth=False, outline=False)
+        part('stem', cyl(0.025, 0.02, 0.36, seg=8, rot=(0, 0.35, 0), loc=(0.56, 0, 0.24)), P['wood'], root)
+    else:
+        s = build_ship('ormen') if lv >= 3 else None
+        if s is None:  # a planked hull without mast or sail
+            s = empty('hull')
+            part('hull', sphere(1, seg=40, rings=20, cut=('below', 0.0), scale=(1.25, 0.36, 0.32), loc=(0, 0, 0.27)), P['wood'], s)
+            part('strake', sphere(1, seg=40, rings=20, cut=('below', 0.0), scale=(1.27, 0.37, 0.1), loc=(0, 0, 0.2)), P['wood_dark'], s)
+            for k in range(5):
+                part('rib', torus(0.3, 0.02, seg=20, ring=6, scale=(1, 1.15, 1), rot=(0, math.pi / 2, 0), loc=(-0.6 + k * 0.3, 0, 0.3)), P['wood_light'], s, outline=False)
+        s.parent = root
+        s.scale = (0.44, 0.44, 0.44)
+        s.location = (0, 0, 0.02)
+    # a stack of planks and a saw horse
+    for k in range(3):
+        part('plank', box(scale=(0.42, 0.07, 0.025), loc=(0.05, -0.36, 0.015 + k * 0.027)), P['wood_light'] if k % 2 else P['wood'], root, smooth=False)
+    if lv >= 2:
+        banner(root, -0.6, 0.1, 0.7, P['blue'])
+    return root
+
+
+def build_jarl(lv):
+    root = empty('root')
+    roof = P['gold'] if lv >= 3 else '#2F6FA8'
+    gable_house(root, 0, 0.05, 1.0, 0.6, 0.34, 0.34, P['wood_light'], roof, windows=2)
+    # a fence around the yard
+    for i in range(12):
+        x = -0.85 + i * (1.7 / 11)
+        part('fence', box(scale=(0.03, 0.03, 0.14), loc=(x, -0.52, 0.07)), P['wood_dark'], root, smooth=False, outline=False)
+    part('rail', box(scale=(0.7, 0.02, 0.02), loc=(-0.5, -0.52, 0.1)), P['wood'], root, smooth=False, outline=False)
+    part('rail', box(scale=(0.7, 0.02, 0.02), loc=(0.5, -0.52, 0.1)), P['wood'], root, smooth=False, outline=False)
+    if lv >= 2:  # a barn and a well
+        gable_house(root, -0.78, 0.15, 0.42, 0.4, 0.22, 0.2, P['wood'], TURF, door=True, windows=0)
+        part('well', cyl(0.08, 0.08, 0.1, seg=14, loc=(0.7, -0.25, 0.05)), P['stone'], root)
+        part('wellwater', cyl(0.06, 0.06, 0.01, seg=14, loc=(0.7, -0.25, 0.1)), '#2F6FA8', root, outline=False)
+        for sx in (-1, 1):
+            part('wellpost', cyl(0.012, 0.012, 0.2, seg=6, loc=(0.7 + sx * 0.07, -0.25, 0.18)), P['wood_dark'], root, outline=False)
+        part('wellroof', box(scale=(0.2, 0.14, 0.02), loc=(0.7, -0.25, 0.29)), TURF, root, smooth=False)
+    if lv >= 3:
+        banner(root, 0.62, -0.2, 0.95, P['sail_red'], gold=True)
+        banner(root, -0.6, -0.22, 0.95, P['sail_red'], gold=True)
+    return root
+
+
+def build_statue(lv):
+    root = empty('root')
+    stone = ('#A3A7AD', '#B9733A', P['gold'])[lv - 1]
+    rig = build_viking('ragnar', 'red')
+    pose_viking(rig, 'victory', 0.4)
+    rig['root'].parent = root
+    rig['root'].scale = (0.38, 0.38, 0.38)
+    rig['root'].location = (0, 0, 0.18)
+    for ob in [o for o in bpy.context.scene.objects if o.type == 'MESH']:  # one material: stone, bronze or gold
+        for slot in ob.material_slots:
+            if slot.material and not slot.material.name.startswith('Outline'):
+                slot.material = mat(stone)
+    part('pedestal', box(scale=(0.28, 0.28, 0.18), loc=(0, 0, 0.09)), '#8E9196', root, smooth=False, bevel=0.015)
+    part('plinth', box(scale=(0.36, 0.36, 0.04), loc=(0, 0, 0.02)), '#7D8086', root, smooth=False, bevel=0.01)
+    if lv >= 3:
+        part('trim', box(scale=(0.29, 0.29, 0.025), loc=(0, 0, 0.17)), P['gold'], root, smooth=False, outline=False)
+        for a in range(6):  # flowers round the foot
+            ang = a / 6 * 2 * math.pi
+            part('flower', sphere(0.025, seg=8, rings=6, loc=(0.25 * math.cos(ang), 0.25 * math.sin(ang), 0.02)),
+                 ('#E5484D', P['white'], P['gold'])[a % 3], root, outline=False)
+    return root
+
+
+VIL_BUILDERS = {
+    'longhouse': build_longhouse, 'harbour': build_harbour, 'smithy': build_smithy, 'meadhall': build_meadhall,
+    'runestone': build_runestone, 'temple': build_temple, 'shipwright': build_shipwright, 'jarl': build_jarl, 'statue': build_statue,
+}
+VIL_PATH = [(0.98 * math.cos(2 * math.pi * k / 24), (-0.38 + 0.62 * math.sin(2 * math.pi * k / 24)) * VS) for k in range(24)]
+
+
+def vil_tree(x, y, s, root):
+    t = empty('tree', (x, y, 0))
+    t.parent = root
+    part('trunk', cyl(0.04 * s, 0.035 * s, 0.24 * s, seg=10, loc=(0, 0, 0.12 * s)), P['wood_dark'], t)
+    for i, col in enumerate(('#2F7D3A', '#3C9445', '#4FAE52')):
+        part('crown', cyl((0.21 - i * 0.05) * s, 0.0, 0.42 * s, seg=14, loc=(0, 0, (0.36 + i * 0.22) * s)), col, t, smooth=False)
+
+
+def build_village_ground():
+    root = empty('ground')
+    part('meadow', box(scale=(9, 9, 0.1), loc=(0, VIL_SHORE + 4.5, -0.05)), '#6CBB48', root, smooth=False, outline=False)
+    part('water', box(scale=(9, 3, 0.1), loc=(0, VIL_SHORE - 1.6, -0.09)), '#3F93C7', root, smooth=False, outline=False)
+    part('beach', box(scale=(9, 0.28, 0.1), loc=(0, VIL_SHORE + 0.02, -0.06)), '#E6CF98', root, smooth=False, outline=False)
+    for k in range(7):  # light wave lines
+        x, y = -1.8 + k * 0.62, VIL_SHORE - 0.5 - (k % 3) * 0.38
+        part('wave', box(scale=(0.3, 0.025, 0.01), loc=(x, y, -0.035)), '#7CC0E6', root, smooth=False, outline=False)
+    for x, y, rx, ry in ((-1.6, 1.4, 0.4, 0.22), (1.7, 1.55, 0.35, 0.2), (0.9, -0.7, 0.3, 0.16), (-1.0, -1.2, 0.35, 0.18), (0.5, 3.4, 0.5, 0.2)):
+        flat(rx, ry, 0.0, '#86CC5B', root, loc=(x, y * VS))
+    for x, y in VIL_PATH:  # the cobbled path round the square
+        flat(0.09, 0.06, 0.0, '#D3CBB8', root, loc=(x, y), seg=12)
+    for (x0, y0), (x1, y1) in (((0, 0.24), (0, 0.75)), ((0.9, -0.1), (1.35, 0.45)), ((-0.9, -0.1), (-1.35, 0.3)), ((0.7, -0.85), (1.1, -1.2)),
+                               ((-0.6, -0.9), (-0.9, -1.75)), ((0, 1.35), (0, 2.4)), ((0.4, 1.4), (1.25, 2.0)), ((-0.4, 1.4), (-1.2, 1.85))):
+        n = max(2, int(math.dist((x0, y0 * VS), (x1, y1 * VS)) / 0.16))
+        for k in range(n + 1):
+            u = k / n
+            flat(0.07, 0.05, 0.0, '#CFC2A6', root, loc=(x0 + (x1 - x0) * u, (y0 + (y1 - y0) * u) * VS), seg=10)
+    for key, (x, y) in VIL_SLOTS.items():  # empty plots, dug and staked out
+        if key == 'harbour':
+            continue
+        flat(0.42 if key in ('longhouse', 'jarl', 'meadhall') else 0.32, 0.26, 0.002, '#B48A5A', root, loc=(x, y + 0.05))
+        for sx in (-1, 1):
+            part('stake', cyl(0.015, 0.01, 0.12, seg=6, loc=(x + sx * 0.3, y - 0.12, 0.06)), P['wood'], root, outline=False)
+    for x, y, s in ((-1.95, 2.9, 1.1), (-1.7, 3.3, 1.3), (1.95, 3.0, 1.2), (2.0, 1.4, 1.0), (-2.0, 0.9, 1.1), (1.95, -0.3, 0.9),
+                    (-1.95, -0.6, 1.0), (0.75, 3.35, 1.0), (-0.7, 3.4, 1.15), (2.0, 2.2, 0.9), (-2.0, 1.8, 0.9),
+                    (-1.25, 3.75, 1.2), (0.15, 3.8, 1.3), (1.4, 3.7, 1.1), (2.05, 3.85, 1.2), (-2.05, 3.85, 1.3), (-0.55, 4.05, 1.2), (0.9, 4.1, 1.3)):
+        vil_tree(x, y * VS, s, root)
+    for x, y, s in ((-0.3, -1.6, 0.8), (1.9, -1.6, 0.9), (-1.85, -1.55, 0.8)):
+        r = empty('rock', (x, y * VS, 0))
+        r.parent = root
+        part('rock', sphere(0.2 * s, seg=9, rings=6, cut=('above', -0.02), scale=(1.15, 0.9, 0.62)), '#8E9196', r, smooth=False)
+    return root
+
+
+def crop_save(tmp, rel):
+    """Crop a full-frame render to its visible pixels; returns the box in logical px (half size)."""
+    img = bpy.data.images.load(tmp)
+    w, h = img.size
+    px = np.empty(w * h * 4, dtype=np.float32)
+    img.pixels.foreach_get(px)
+    bpy.data.images.remove(img)
+    px = px.reshape(h, w, 4)
+    rows = np.where(px[..., 3].max(axis=1) > 0.02)[0]
+    cols = np.where(px[..., 3].max(axis=0) > 0.02)[0]
+    r0, r1 = max(0, rows.min() - 2), min(h - 1, rows.max() + 2)
+    c0, c1 = max(0, cols.min() - 2), min(w - 1, cols.max() + 2)
+    r0 -= r0 % 2; c0 -= c0 % 2  # even edges keep the half-size box exact
+    r1 += (r1 - r0 + 1) % 2; c1 += (c1 - c0 + 1) % 2
+    r1, c1 = min(h - 1, r1), min(w - 1, c1)
+    sub = px[r0:r1 + 1, c0:c1 + 1]
+    out = bpy.data.images.new('crop', sub.shape[1], sub.shape[0], alpha=True)
+    out.pixels.foreach_set(sub.ravel())
+    save_image(out, os.path.join(PUBLIC, rel))
+    bpy.data.images.remove(out)
+    top = h - 1 - r1  # Blender rows run bottom-up
+    return {'image': rel, 'x': c0 / 2, 'y': top / 2, 'width': sub.shape[1] / 2, 'height': sub.shape[0] / 2}
+
+
+def render_village(manifest):
+    out = {'width': VIL_W // 2, 'height': VIL_H // 2, 'buildings': {}, 'slots': {}}
+    reset_scene()
+    OUTLINE_W[0] = 0.012
+    build_village_ground()
+    cam = vil_camera()
+    tmp = os.path.join(TMP, 'village', 'ground.png')
+    render_to(tmp)
+    rel = 'assets/village/ground.webp'
+    pack([tmp], VIL_W, VIL_H, 1, os.path.join(PUBLIC, rel))
+    out['ground'] = rel
+    out['path'] = [list(anchor(cam, (x, y, 0))) for x, y in VIL_PATH]
+    for key, (x, y) in VIL_SLOTS.items():
+        gy = VIL_SHORE - 0.4 if key == 'harbour' else y
+        out['slots'][key] = list(anchor(cam, (x, gy, 0)))
+    # a villager is as tall as the longhouse wall and a bit: the character frame (1.7 units) at 0.3
+    out['villager'] = round(1.7 * 0.3 / (VIL_ORTHO * VIL_W / VIL_H), 4)
+    for key, build in VIL_BUILDERS.items():
+        frames = []
+        for lv in (1, 2, 3):
+            reset_scene()
+            OUTLINE_W[0] = 0.012
+            root = build(lv)
+            root.location = (*VIL_SLOTS[key], 0)
+            root.rotation_euler.z = math.radians(VIL_TURN[key])
+            vil_camera()
+            tmp = os.path.join(TMP, 'village', f'{key}-{lv}.png')
+            render_to(tmp)
+            frames.append(crop_save(tmp, f'assets/village/{key}-{lv}.webp'))
+        out['buildings'][key] = frames
+        print(f'[viking-loot] rendered village {key}')
+    manifest['village'] = out
+
+
 ICON_BG = '#193a4b'  # same sea blue as the game background / manifest
 
 
@@ -2263,7 +2664,7 @@ def write_manifest(manifest):
 
 def main():
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-    want = set(argv) or {*CHARACTERS, 'loot', 'ship', 'cosmetics', 'decor', 'boats', 'island', 'island-snow', 'island-lava', 'island-gold', 'island-mist', 'island-mountain', 'raven', 'bosses'}
+    want = set(argv) or {*CHARACTERS, 'loot', 'ship', 'cosmetics', 'decor', 'boats', 'island', 'island-snow', 'island-lava', 'island-gold', 'island-mist', 'island-mountain', 'raven', 'bosses', 'village'}
     if 'harald' in want:
         want |= {'harald-red', 'harald-blue', 'harald-yellow'}
     manifest = {'vikings': {}, 'loot': None, 'ship': None, 'island': None}
@@ -2307,6 +2708,9 @@ def main():
     if 'island-mountain' in want:
         render_island(manifest, mountain=True)
         print('[viking-loot] rendered Jotunheim island')
+    if 'village' in want:
+        render_village(manifest)
+        print('[viking-loot] rendered village')
     if 'raven' in want:
         render_raven(manifest)
         print('[viking-loot] rendered raven')

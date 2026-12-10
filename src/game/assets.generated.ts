@@ -890,5 +890,356 @@ export const MANIFEST: AssetManifest = {
     "y": 36,
     "width": 360,
     "height": 372
+  },
+  "village": {
+    "width": 360,
+    "height": 480,
+    "buildings": {
+      "longhouse": [
+        {
+          "image": "assets/village/longhouse-1.webp",
+          "x": 124.0,
+          "y": 147.0,
+          "width": 113.0,
+          "height": 79.0
+        },
+        {
+          "image": "assets/village/longhouse-2.webp",
+          "x": 111.0,
+          "y": 145.0,
+          "width": 138.0,
+          "height": 83.0
+        },
+        {
+          "image": "assets/village/longhouse-3.webp",
+          "x": 92.0,
+          "y": 136.0,
+          "width": 187.0,
+          "height": 94.0
+        }
+      ],
+      "harbour": [
+        {
+          "image": "assets/village/harbour-1.webp",
+          "x": 79.0,
+          "y": 390.0,
+          "width": 39.0,
+          "height": 57.0
+        },
+        {
+          "image": "assets/village/harbour-2.webp",
+          "x": 79.0,
+          "y": 390.0,
+          "width": 101.0,
+          "height": 70.0
+        },
+        {
+          "image": "assets/village/harbour-3.webp",
+          "x": 15.0,
+          "y": 376.0,
+          "width": 165.0,
+          "height": 84.0
+        }
+      ],
+      "smithy": [
+        {
+          "image": "assets/village/smithy-1.webp",
+          "x": 264.0,
+          "y": 171.0,
+          "width": 84.0,
+          "height": 74.0
+        },
+        {
+          "image": "assets/village/smithy-2.webp",
+          "x": 264.0,
+          "y": 171.0,
+          "width": 95.0,
+          "height": 84.0
+        },
+        {
+          "image": "assets/village/smithy-3.webp",
+          "x": 244.0,
+          "y": 149.0,
+          "width": 116.0,
+          "height": 107.0
+        }
+      ],
+      "meadhall": [
+        {
+          "image": "assets/village/meadhall-1.webp",
+          "x": 3.0,
+          "y": 60.0,
+          "width": 119.0,
+          "height": 91.0
+        },
+        {
+          "image": "assets/village/meadhall-2.webp",
+          "x": 0.0,
+          "y": 59.0,
+          "width": 134.0,
+          "height": 111.0
+        },
+        {
+          "image": "assets/village/meadhall-3.webp",
+          "x": 0.0,
+          "y": 53.0,
+          "width": 148.0,
+          "height": 118.0
+        }
+      ],
+      "runestone": [
+        {
+          "image": "assets/village/runestone-1.webp",
+          "x": 22.0,
+          "y": 202.0,
+          "width": 73.0,
+          "height": 53.0
+        },
+        {
+          "image": "assets/village/runestone-2.webp",
+          "x": 22.0,
+          "y": 202.0,
+          "width": 73.0,
+          "height": 53.0
+        },
+        {
+          "image": "assets/village/runestone-3.webp",
+          "x": 22.0,
+          "y": 196.0,
+          "width": 73.0,
+          "height": 59.0
+        }
+      ],
+      "temple": [
+        {
+          "image": "assets/village/temple-1.webp",
+          "x": 255.0,
+          "y": 62.0,
+          "width": 93.0,
+          "height": 79.0
+        },
+        {
+          "image": "assets/village/temple-2.webp",
+          "x": 255.0,
+          "y": 43.0,
+          "width": 93.0,
+          "height": 98.0
+        },
+        {
+          "image": "assets/village/temple-3.webp",
+          "x": 255.0,
+          "y": 23.0,
+          "width": 93.0,
+          "height": 129.0
+        }
+      ],
+      "shipwright": [
+        {
+          "image": "assets/village/shipwright-1.webp",
+          "x": 245.0,
+          "y": 344.0,
+          "width": 102.0,
+          "height": 57.0
+        },
+        {
+          "image": "assets/village/shipwright-2.webp",
+          "x": 240.0,
+          "y": 311.0,
+          "width": 100.0,
+          "height": 90.0
+        },
+        {
+          "image": "assets/village/shipwright-3.webp",
+          "x": 237.0,
+          "y": 311.0,
+          "width": 122.0,
+          "height": 90.0
+        }
+      ],
+      "jarl": [
+        {
+          "image": "assets/village/jarl-1.webp",
+          "x": 96.0,
+          "y": 23.0,
+          "width": 149.0,
+          "height": 102.0
+        },
+        {
+          "image": "assets/village/jarl-2.webp",
+          "x": 87.0,
+          "y": 23.0,
+          "width": 159.0,
+          "height": 102.0
+        },
+        {
+          "image": "assets/village/jarl-3.webp",
+          "x": 87.0,
+          "y": 22.0,
+          "width": 159.0,
+          "height": 103.0
+        }
+      ],
+      "statue": [
+        {
+          "image": "assets/village/statue-1.webp",
+          "x": 158.0,
+          "y": 248.0,
+          "width": 44.0,
+          "height": 68.0
+        },
+        {
+          "image": "assets/village/statue-2.webp",
+          "x": 158.0,
+          "y": 248.0,
+          "width": 44.0,
+          "height": 68.0
+        },
+        {
+          "image": "assets/village/statue-3.webp",
+          "x": 156.0,
+          "y": 248.0,
+          "width": 48.0,
+          "height": 70.0
+        }
+      ]
+    },
+    "slots": {
+      "jarl": [
+        0.5,
+        0.1766
+      ],
+      "temple": [
+        0.8381,
+        0.2412
+      ],
+      "meadhall": [
+        0.1714,
+        0.2627
+      ],
+      "longhouse": [
+        0.5,
+        0.4205
+      ],
+      "smithy": [
+        0.8452,
+        0.4636
+      ],
+      "runestone": [
+        0.1619,
+        0.4923
+      ],
+      "statue": [
+        0.5,
+        0.6286
+      ],
+      "shipwright": [
+        0.8095,
+        0.7792
+      ],
+      "harbour": [
+        0.2738,
+        0.8825
+      ]
+    },
+    "ground": "assets/village/ground.webp",
+    "path": [
+      [
+        0.7333,
+        0.6257
+      ],
+      [
+        0.7254,
+        0.6027
+      ],
+      [
+        0.7021,
+        0.5812
+      ],
+      [
+        0.665,
+        0.5628
+      ],
+      [
+        0.6167,
+        0.5486
+      ],
+      [
+        0.5604,
+        0.5398
+      ],
+      [
+        0.5,
+        0.5367
+      ],
+      [
+        0.4396,
+        0.5398
+      ],
+      [
+        0.3833,
+        0.5486
+      ],
+      [
+        0.335,
+        0.5628
+      ],
+      [
+        0.2979,
+        0.5812
+      ],
+      [
+        0.2746,
+        0.6027
+      ],
+      [
+        0.2667,
+        0.6257
+      ],
+      [
+        0.2746,
+        0.6487
+      ],
+      [
+        0.2979,
+        0.6702
+      ],
+      [
+        0.335,
+        0.6886
+      ],
+      [
+        0.3833,
+        0.7027
+      ],
+      [
+        0.4396,
+        0.7116
+      ],
+      [
+        0.5,
+        0.7146
+      ],
+      [
+        0.5604,
+        0.7116
+      ],
+      [
+        0.6167,
+        0.7027
+      ],
+      [
+        0.665,
+        0.6886
+      ],
+      [
+        0.7021,
+        0.6702
+      ],
+      [
+        0.7254,
+        0.6487
+      ]
+    ],
+    "villager": 0.1214
   }
 }

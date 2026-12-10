@@ -187,10 +187,12 @@ button:disabled{cursor:not-allowed;opacity:.4}
 .modal-host{position:fixed;inset:0;z-index:30}
 .yard-books{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .yard-books button{padding:10px 6px;font-size:14px}.yard-books small{opacity:.75}
-.village-soon{margin-top:20px;padding:26px 18px;text-align:center;border-radius:20px;background:linear-gradient(#8a5a33,#5b3a20);border:4px solid #3b2414;box-shadow:inset 0 2px 0 #c9925a,0 10px 30px #0006}
-.village-soon h2{margin:6px 0;font-family:"Arial Black","Segoe UI Black",Arial,sans-serif;color:#ffd45a;text-shadow:0 2px 0 #3b2414}
-.village-soon p{margin:0;color:#ffe3a8;line-height:1.5}
-.village-icon{font-size:64px;line-height:1}
+/* Vikingabyn (0.8 fas 6): "Byn växer!" lists what was built, each with its picture. */
+.village-grows ul{list-style:none;margin:10px 0 14px;padding:0;display:grid;gap:8px;max-height:46vh;overflow:auto}
+.village-grows li{display:flex;align-items:center;gap:12px;text-align:left;padding:6px 8px;border-radius:12px;background:#0002}
+.village-grows img{width:84px;height:64px;object-fit:contain;flex:none}
+.village-grows strong{display:block}
+.village-grows small{opacity:.85}
 /* The sail: red and cream stripes that cover the new level for a moment and then sweep away to the left. */
 .wipe{position:absolute;inset:-2px;z-index:6;pointer-events:none;display:grid;place-items:center;background:repeating-linear-gradient(90deg,#b8322a 0 46px,#efe2c4 46px 92px);box-shadow:inset 0 14px 0 #6b4423,inset 0 18px 0 #3b2414;animation:wipe-away 750ms cubic-bezier(.55,0,.75,.4) both}
 .wipe.world{background:repeating-linear-gradient(90deg,#1d4f7a 0 46px,#efe2c4 46px 92px)}

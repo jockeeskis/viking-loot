@@ -1,6 +1,6 @@
 # Viking Loot 0.8 – Jotunheim, Hjältemod, Vikingabyn och en ny karta
 
-> **Status (2026-12-10):** Fas 1–5 är klara: flikar i stället för en lång sida, kartan en värld i taget, ett segel som sveper mellan banorna, delning av Dagens räd, hjälp att installera appen, Jotunheims mekaniker (tung skatt, snöskred, jätten), själva Jotunheim med bana 73–84 och Trym, samt Hjältemod. Nästa: fas 6 (Vikingabyn). Användaren startar varje fas själv.
+> **Status (2026-12-10):** Fas 1–6 är klara: flikar i stället för en lång sida, kartan en värld i taget, ett segel som sveper mellan banorna, delning av Dagens räd, hjälp att installera appen, Jotunheims mekaniker (tung skatt, snöskred, jätten), själva Jotunheim med bana 73–84 och Trym, Hjältemod och Vikingabyn. Nästa: fas 7 (0.8.0 och test på Android). Användaren startar varje fas själv.
 
 ## Syfte
 
@@ -289,6 +289,56 @@ Tre mekaniker. De kan justeras när fasen startar.
   - Den räknas fram ur befintlig statistik med en ren funktion, `villageOf(ctx)` i `village.ts`.
   - Den enda nya sparningen är vilka byggnader som redan har visats.
 
+**Så blev det (fas 6):**
+- **Regelmotorn:** `village.ts` (ren). `villageOf(ctx)` räknar fram byn ur statistiken, stjärnorna, bossarna, hjältekronorna och runorna. Nivåerna nås i ordning, och varje byggnad visar sitt nästa mål med siffror, till exempel "120/300 plundrade skatter".
+- **De nio byggnaderna,** med tre nivåer var (första nivån som i planen):
+
+  | Byggnad | Nivå 1 | Nivå 2 | Nivå 3 |
+  |---|---|---|---|
+  | Långhuset | 50 skatter | 300 skatter | 1000 skatter |
+  | Hamnen | Kusten klar | Fjordarna klar | 10 vunna Dagens räd |
+  | Smedjan | Isriket klar | Muspelheim klar | 25 krutfat |
+  | Mjödhallen | 100 stjärnor | 175 stjärnor | 250 stjärnor |
+  | Runstenen | 30 runor | 60 runor | 100 runor |
+  | Templet | Asgård klar | Niflheim klar | alla sju bossar |
+  | Skeppsbyggaren | 5 skepp | 7 skepp | alla 8 skepp |
+  | Jarlens gård | Jotunheim klar | Trym besegrad | tre stjärnor på alla 84 banor |
+  | Hjältestatyn | en värld i Hjältemod | fyra världar | alla sju världar |
+
+- **Grafiken:** i Blender (`npm run render-art -- village`) renderas marken (äng, stigar, tomter, skog och fjorden) och 27 bilder, en per byggnad och nivå. Allt renderas med samma kamera och beskärs, så att bilderna hamnar rätt ovanpå marken. Varje byggnad får mer för varje nivå, till exempel sköldar och guldiga drakhuvuden på långhuset, båtar i hamnen och ett helt skepp hos skeppsbyggaren. Statyn går från sten till brons till guld.
+- **Fliken Byn** (`Village.vue`):
+  - En obyggd tomt visar en skylt med byggnadens ikon.
+  - Trycker man på en byggnad visas texten, nivån, nästa mål och en stapel.
+  - Under bilden finns en lista med alla byggnader och deras nivåer.
+- **Byborna:**
+  - Ragnar finns med från början. Björn, Ylva, Sigrid och Danny flyttar in när byn har 1, 3, 5 och 7 byggnader.
+  - Byborna går runt torget och stannar ibland.
+  - Med Mindre rörelse står de stilla. Med Spara batteri uppdateras de 12 gånger i sekunden.
+  - När fliken inte visas står animeringen helt stilla.
+- **När byn växer:**
+  - Efter en vinst som bygger något kommer notisen "Byn växer: …".
+  - Fliken Byn får en prick.
+  - Nästa gång fliken öppnas visas rutan "Byn växer!" med bilder på det som byggts.
+  - En spelare med en gammal sparning får rutan med allt som redan finns, första gången fliken öppnas.
+- **Sparningen:** bara vilka nivåer som har visats (`viking-loot-0.8-village`). Trasig data tolereras.
+- **Mer:**
+  - Prestationerna *Byn grundas* och *Jarlens by*.
+  - Raden Nivåer i byn i statistiken.
+  - Texter på svenska och engelska.
+- **Tester:** `village.test.ts`, 8 tester:
+  - milstolparna
+  - ordningen på nivåerna
+  - hela byn klar
+  - gamla sparningar
+  - det som har visats och sparningen
+  - prestationerna
+- **Kontroll i Chrome:**
+  - Med en sparad spelare visades rutan "Byn växer!" med fem byggnader, och sedan försvann pricken.
+  - Templets skylt visade "0/12 levels in Asgard".
+  - Fler skatter gav notisen om långhusets nivå 3.
+  - Fyra bybor gick omkring.
+  - Inga fel i konsolen.
+
 ## 7. Faser
 
 1. Ny struktur: flikar, karta per värld och övergångar
@@ -305,7 +355,7 @@ Tre mekaniker. De kan justeras när fasen startar.
 - [x] Varje ny mekanik har tester och en introbana som inte går att förlora (`jotunheim.test.ts`, `progress.test.ts`).
 - [x] Alla 84 banor och de sju bossarna är vinnbara, och `par` stämmer med lösaren (`check-levels`, `bosses.test.ts`).
 - [x] Varje hjältebana är vinnbar med sina regler (`hero.test.ts`, `check-levels`).
-- [ ] Byn räknas rätt ur statistiken och tål gamla sparningar.
+- [x] Byn räknas rätt ur statistiken och tål gamla sparningar (`village.test.ts`).
 - [x] Ingen flik kräver lång scroll, och kartan visar en värld i taget (fas 1, `nav.test.ts`).
 - [x] Delningstexten är densamma för samma resultat och avslöjar ingen lösning (`share.test.ts`).
 - [ ] Gamla sparningar laddas och migreras.

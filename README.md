@@ -2,7 +2,7 @@
 
 Mobilanpassat pusselspel med Vue 3, TypeScript och Phaser 3.
 
-- Spelregler och acceptanskriterier: `VIKING_LOOT_0.2.md` (klar) , `VIKING_LOOT_0.3.md` (klar), `VIKING_LOOT_0.4.md` (klar) och `VIKING_LOOT_0.5.md` (klar) och `VIKING_LOOT_0.6.md` (klar, version 0.6.0, testad på Android) och `VIKING_LOOT_0.7.md` (klar, version 0.7.0 – Niflheim och Hel, Danny Dingus, dagliga uppdrag och Skattkistan; testad på Android) och `VIKING_LOOT_0.8.md` (pågår: fas 1–5 klara – flikar, kartan en värld i taget, seglet mellan banor, dela Dagens räd och installera appen, Jotunheims mekaniker tung skatt, snöskred och jätten, bana 73–84 och Trym, Hjältemod med kronor och hjältesegel; planerat: ny karta med flikar, Jotunheim och Trym, Hjältemod, Vikingabyn, dela och installera)
+- Spelregler och acceptanskriterier: `VIKING_LOOT_0.2.md` (klar) , `VIKING_LOOT_0.3.md` (klar), `VIKING_LOOT_0.4.md` (klar) och `VIKING_LOOT_0.5.md` (klar) och `VIKING_LOOT_0.6.md` (klar, version 0.6.0, testad på Android) och `VIKING_LOOT_0.7.md` (klar, version 0.7.0 – Niflheim och Hel, Danny Dingus, dagliga uppdrag och Skattkistan; testad på Android) och `VIKING_LOOT_0.8.md` (pågår: fas 1–6 klara – flikar, kartan en värld i taget, seglet mellan banor, dela Dagens räd och installera appen, Jotunheims mekaniker tung skatt, snöskred och jätten, bana 73–84 och Trym, Hjältemod med kronor och hjältesegel, Vikingabyn som växer av sig själv; planerat: ny karta med flikar, Jotunheim och Trym, Hjältemod, Vikingabyn, dela och installera)
 - Visuell stil, UI och plan för 3D-assets: `ui-settings.md`
 
 Repo: https://github.com/jockeeskis/viking-loot

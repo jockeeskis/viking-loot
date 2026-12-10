@@ -49,11 +49,21 @@ export type AssetManifest = {
   cosmetics?: Partial<Record<'sail' | 'shields', Record<string, string>>>
   /** Event decorations (0.6 fas 5): one still image each, set on a corner of the island. */
   decor?: Record<string, string>
+  /** Vikingabyn (0.8): the ground and every building at every level, cropped and placed in the 360x480 scene. */
+  village?: VillageAsset | null
   /** Small colour ships, one frame per colour. */
   boats?: (SheetInfo & { frames: Record<LootColor, number> }) | null
 }
 export type ShipAsset = SheetInfo & { anims: { bob: AnimRange } }
 export type BossAsset = { sheet: string; portrait: string; frameWidth: number; frameHeight: number; anims: { idle: AnimRange } }
+/** `slots`, `path`: points on the ground as fractions (0..1) of the scene; `villager`: a character frame's width as a fraction. */
+export type VillageAsset = {
+  width: number; height: number; ground: string
+  buildings: Record<string, IslandInfo[]>
+  slots: Record<string, [number, number]>
+  path: [number, number][]
+  villager: number
+}
 export type IslandInfo = { image: string; x: number; y: number; width: number; height: number }
 
 export const sheetKey = (a: VikingAsset) => `viking-${a.name}`
