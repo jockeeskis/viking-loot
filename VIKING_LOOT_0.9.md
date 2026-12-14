@@ -1,6 +1,6 @@
 # Viking Loot 0.9 – Svartalfheim, händelsebossar, en levande by och Play Store
 
-> **Status (2026-12-14):** Fas 1–3 är klara: flytta sparningen, tillgänglighet, Svartalfheims mekaniker (dvärgen, gruvvagnen och raset), och själva Svartalfheim med bana 85–96 och Brokk. Nästa: fas 4 (händelsebossar och årsringar). Användaren startar varje fas själv.
+> **Status (2026-12-14):** Fas 1–4 är klara: flytta sparningen, tillgänglighet, Svartalfheims mekaniker (dvärgen, gruvvagnen och raset), själva Svartalfheim med bana 85–96 och Brokk, och händelsebossar med årsringar. Nästa: fas 5 (mer liv i byn). Användaren startar varje fas själv.
 
 ## Syfte
 
@@ -224,6 +224,27 @@ I `events.test.ts`:
 - årsringarna räknas rätt över ett årsskifte (Midvinterblot går från 12-01 till 01-06)
 - gamla resultat finns kvar
 
+**Så blev det (fas 4):**
+- **Fyra händelsebossar** på händelsernas sista ö, i stället för de handgjorda finalerna. De hittades med `npm run generate-levels -- --events`:
+
+  | Händelse | Boss | Mekaniker | Vinst | Par |
+  |---|---|---|---|---|
+  | Midvinterblot | Julbocken 🐐 | is, nyckel och kista, snöskred var tredje drag | 15 % | 3 |
+  | Vårblot | Vårfrosten ❄️ | hus, dolda skatter och is under löven | 17 % | 2 |
+  | Midsommar | Näcken 🎻 | Ylva, hus, sten och tidvatten | 15 % | 2 |
+  | Alvablot | Alvkungen 👑 | dimma, Sigrid, korpen var fjärde drag och irrbloss | 13 % | 2 |
+
+- Bossen ligger på samma plats i resultatraden (ö 6), så gamla resultat och belöningar gäller. Regressionstesten för 0.6–0.8 jämför nu banorna och världsbossarna; de gamla finalernas siffror ligger kvar i testen men jämförs inte.
+- Bossen står i havet uppe till höger med sin mätare, gör entré efter ett eget berättelsekort med porträtt (`evboss-<händelse>`) och spelas till bossmusiken. På kartan visar sista knappen bossens ikon.
+- **Blender:** Julbocken (Frejas halmbock som vaknat, på ett isflak i snöfall), Vårfrosten (isgubbe med istapp-krona och frusen björkkvist), Näcken (spelar fiol på en sten bland näckrosor) och Alvkungen (silverkrona, lykta på stav, irrbloss i dimman).
+- **Årsringar:** `eventRings` räknar fram åren ur nycklarna `<händelse>-<år>` i `modes.events` när alla sex öar är klara. Ingen ny sparning behövs, och januari räknas till förra decemberns Midvinterblot.
+  - En notis ("Årsring: Midvinterblot 2026") när en händelse blir klar.
+  - Varvet visar ringarna på händelsens segelkort och har en egen panel, Årsringar, med alla händelser.
+  - Ringen visas inte på seglet ute på havet, bara i Varvet.
+- **Prestation:** Trogen blotare 🎗️ – klara samma händelse två olika år.
+- `check-levels` tar med händelsebossarna och kontrollerar par för alla banor och bossar.
+- Minnessakerna i byn kommer i fas 5.
+
 ## 5. Mer liv i byn
 
 - **Ny byggnad, Dvärgporten:**
@@ -297,14 +318,14 @@ Sparningen flyttas från webben till appen med funktionen från fas 1.
 
 ## 9. Acceptanskriterier
 
-- [ ] Banorna 1–84, bossarna och händelserna har samma siffror från lösaren som i 0.8, utom de nya händelsebossarna.
+- [x] Banorna 1–84, bossarna och händelserna har samma siffror från lösaren som i 0.8, utom de nya händelsebossarna (`svartalfheim.test.ts`).
 - [x] Varje ny mekanik har tester och en introbana som inte går att förlora (`svartalfheim.test.ts`, `progress.test.ts`).
-- [ ] Alla 96 banor, de åtta bossarna och de fyra händelsebossarna går att vinna, och par stämmer (banorna och de åtta bossarna klara i fas 3, händelsebossarna i fas 4).
+- [x] Alla 96 banor, de åtta bossarna och de fyra händelsebossarna går att vinna, och par stämmer (`check-levels`, `events.test.ts`).
 - [x] Varje hjältebana i Svartalfheim går att vinna med sina regler (`check-levels`, fas 3).
 - [x] En export och en import ger samma sparning, och en trasig kod avvisas (`backup.test.ts`, fas 1).
 - [x] Spelet går att spela med tangentbord, och skärmläsaren får veta vad som händer (`a11y.test.ts`, fas 1).
 - [ ] Byn räknas rätt, inklusive Dvärgporten, pyntet och minnessakerna, och tål gamla sparningar.
-- [ ] Årsringarna räknas ur befintliga resultat, också över årsskiftet.
+- [x] Årsringarna räknas ur befintliga resultat, också över årsskiftet (`events.test.ts`, fas 4).
 - [ ] Android-appen fungerar helt offline, och tillbaka-knappen, delningen och vibrationen fungerar.
 - [ ] Gamla sparningar laddas, och Mindre rörelse och Spara batteri gäller allt nytt.
 - [ ] Testat i Android-appen och på webben.

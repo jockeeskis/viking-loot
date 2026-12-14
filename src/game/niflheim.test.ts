@@ -7,7 +7,6 @@ import {
 } from './engine.ts'
 import { levels, stacks, startGame, withoutDanny, DRAUG, WILD } from './levels.ts'
 import { bosses } from './bosses.ts'
-import { EVENTS } from './events.ts'
 import { solve, hint, winnable } from './solver.ts'
 import { blockReason, findsNothing } from './feedback.ts'
 import { mechanicsOf } from './intros.ts'
@@ -22,11 +21,11 @@ const types = (s: GameState) => s.events.map(e => e.type)
 
 // --- Nothing old changes ----------------------------------------------------------------
 
-test('regression: levels 1–60, the five bosses and the event finales give the same solver numbers as in 0.6', () => {
+test('regression: levels 1–60, the five bosses (and the old event finales) give the same solver numbers as in 0.6', () => {
   // [winning lines, losing lines, par], computed with the 0.6 engine before Niflheim was added.
   const v06 = [[1458, 0, 0], [6, 0, 0], [18, 0, 0], [122, 34, 1], [68, 83, 1], [256, 429, 2], [22, 28, 1], [52, 91, 1], [168, 360, 2], [104, 340, 2], [208, 1055, 1], [88, 419, 2], [54, 0, 0], [180, 210, 1], [18, 0, 0], [20, 33, 1], [18, 0, 1], [308, 722, 2], [18, 0, 0], [154, 331, 1], [18, 0, 0], [162, 324, 2], [366, 923, 1], [510, 3852, 0], [18, 0, 0], [74, 76, 2], [18, 0, 0], [42, 70, 2], [18, 0, 1], [276, 280, 2], [54, 0, 0], [4308, 6963, 1], [392, 892, 2], [224, 742, 2], [259, 969, 2], [1296, 9594, 3], [18, 0, 0], [136, 286, 1], [18, 0, 0], [670, 1175, 2], [10, 0, 0], [176, 349, 2], [54, 0, 0], [1484, 2890, 1], [264, 641, 1], [420, 1892, 2], [238, 1414, 2], [1786, 11332, 1], [18, 0, 0], [544, 895, 1], [18, 0, 1], [272, 759, 2], [98, 0, 1], [6956, 11169, 2], [908, 3383, 0], [5382, 19680, 1], [224, 1098, 2], [2826, 20732, 1], [1208, 8696, 1], [11182, 96708, 2], [124, 331, 1], [32, 130, 2], [78, 466, 5], [468, 2419, 1], [2764, 18598, 1], [216, 974, 2], [300, 929, 2], [1060, 3027, 1], [9168, 30150, 2]]
-  const all = [...levels.slice(0, 60), ...bosses.filter(b => b.world < 5).map(b => b.level), ...EVENTS.map(e => e.finale)]
-  assert.equal(all.length, v06.length)
+  const all = [...levels.slice(0, 60), ...bosses.filter(b => b.world < 5).map(b => b.level)]  // the event finales (the last four numbers) became bosses in 0.9
+  assert.equal(all.length, v06.length - 4)
   all.forEach((l, i) => {
     const r = solve(startGame(withoutDanny(l))) // Danny Dingus joined twelve of these levels afterwards
     assert.deepEqual([r.winningLines, r.losingLines, r.minWaits], v06[i], l.name)

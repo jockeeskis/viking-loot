@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { EVENTS, activeEvent, eventYear, eventKey, eventDaysLeft, eventLevel, inRange } from './events.ts'
+import { EVENTS, activeEvent, eventYear, eventKey, eventDaysLeft, eventLevel, inRange, eventRings, allRings, eventOfReward } from './events.ts'
 import {
   weekKey, daysLeftInWeek, weeklyLevel, recordWeeklyWin, weekDone, recordEventWin, eventDone, parseModes, emptyModes,
   WEEKLY_ISLANDS, EVENT_ISLANDS,
@@ -61,20 +61,50 @@ test('the week\'s islands are the same for everyone and winnable', () => {
   assert.notDeepEqual(weeklyLevel('2026-W49', 0, 2), weeklyLevel('2026-W48', 0, 2), 'a new week, new islands')
 })
 
-test('every event: the generated islands and the handmade finale are winnable', () => {
+test('every event: the generated islands and the boss are winnable', () => {
   for (const e of EVENTS) {
     for (let i = 0; i < EVENT_ISLANDS - 1; i++) {
       const l = eventLevel(e.id, 2026, i, 4)
       assert.deepEqual(eventLevel(e.id, 2026, i, 4), l, `${e.id} ${i} is seeded`)
       assert.ok(winnable(startGame(l)), `${e.id} island ${i + 1}`)
     }
-    const f = e.finale
-    assert.equal(eventLevel(e.id, 2026, EVENT_ISLANDS - 1, 0), f)
+    const f = e.boss.level
+    assert.equal(eventLevel(e.id, 2026, EVENT_ISLANDS - 1, 0), f, 'the boss is the last island')
     validateLevelGraph(f.loot, f.ships, f.queue, optionsOf(f))
     const r = solve(startGame(f))
-    assert.ok(r.winnable, `${e.id} finale`)
-    assert.equal(r.minWaits, f.par, `${e.id} finale par`)
+    assert.ok(r.winnable, `${e.id} boss`)
+    assert.equal(r.minWaits, f.par, `${e.id} boss par`)
   }
+  assert.equal(new Set(EVENTS.map(e => e.boss.id)).size, EVENTS.length, 'one boss per event')
+})
+
+test('year rings: one per year an event was cleared, counted from the saved results', () => {
+  const six = [1, 2, 3, 3, 2, 1]
+  const p = {
+    ...emptyModes(),
+    events: {
+      'midvinterblot-2026': six, // cleared in December 2026 – or in January 2027, it is the same season
+      'midvinterblot-2027': [3, 3, 3, 3, 3, 0], // the boss is not beaten: no ring
+      'midvinterblot-2025': six,
+      'varblot-2027': six,
+    },
+  }
+  assert.deepEqual(eventRings(p, 'midvinterblot'), [2025, 2026], 'oldest first, unfinished years left out')
+  assert.deepEqual(eventRings(p, 'varblot'), [2027])
+  assert.deepEqual(eventRings(p, 'alvablot'), [])
+  assert.deepEqual(allRings(p), { midvinterblot: [2025, 2026], varblot: [2027], midsommar: [], alvablot: [] })
+  // a win on 2 January 2027 is saved under last December's key, so the ring says 2026
+  const mv = EVENTS[0]
+  let q = emptyModes()
+  for (let i = 0; i < EVENT_ISLANDS; i++) q = recordEventWin(q, eventKey(mv, eventYear(mv, day('2027-01-02'))), i, 2)
+  assert.deepEqual(eventRings(q, 'midvinterblot'), [2026])
+  // old saves (0.6–0.8, with the handmade finale on the last island) keep their results and give rings
+  const old = parseModes(JSON.stringify({ events: { 'alvablot-2026': six, 'junk-key': six, 'midsommar-2026': [1, 1] } }))
+  assert.deepEqual(old.events['alvablot-2026'], six)
+  assert.deepEqual(eventRings(old, 'alvablot'), [2026])
+  assert.deepEqual(eventRings(old, 'midsommar'), [], 'two islands are not a ring')
+  assert.equal(eventOfReward('sail-midvinter')?.id, 'midvinterblot')
+  assert.equal(eventOfReward('sail-hjalte-7'), null)
 })
 
 test('weekly and event results are saved, and old saves still load', () => {

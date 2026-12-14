@@ -3,7 +3,7 @@ import { levels, worlds } from './levels.ts'
 import { bosses } from './bosses.ts'
 import type { Progress } from './progress.ts'
 import { weekDone, eventDone, type ModeProgress } from './modes.ts'
-import { EVENTS, EVENT_NAMES, type EventId } from './events.ts'
+import { EVENTS, EVENT_NAMES, eventRings, type EventId } from './events.ts'
 import { COSMETICS, DEFAULT_SAIL, DEFAULT_SHIELDS } from './cosmetics.ts'
 import { RELICS } from './relics.ts'
 import type { QuestProgress } from './quests.ts'
@@ -203,6 +203,12 @@ export const ACHIEVEMENTS: Achievement[] = [
     id: `event-${e.id}`, icon: e.icon, title: EVENT_TITLES[e.id], text: `Klara alla sex öar i ${EVENT_NAMES[e.id]}.`,
     done: c => Object.keys(c.modes.events).some(k => k.startsWith(`${e.id}-`) && eventDone(c.modes, k)),
   })),
+  // 0.9: the year rings
+  {
+    id: 'faithful-blot', icon: '🎗️', title: 'Trogen blotare', text: 'Klara samma händelse två olika år.',
+    done: c => EVENTS.some(e => eventRings(c.modes, e.id).length >= 2),
+    progress: c => [Math.min(2, Math.max(...EVENTS.map(e => eventRings(c.modes, e.id).length))), 2],
+  },
 ]
 
 /** Achievements earned now that are not yet recorded, in list order. */

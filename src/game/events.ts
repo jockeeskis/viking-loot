@@ -1,13 +1,17 @@
 // The events (0.6): time-limited raids through the year, decided by the phone's own date so they
-// work offline. Each event has five generated islands and a handmade finale, and gives a relic,
-// a sail and an achievement. In development an event can be forced with `?event=<id>`.
-import { generateWithFallback, heights, evenHits, withMechanic, pickMechanics, mechanicsForTier, EVENT_ISLANDS, type Tier } from './modes.ts'
+// work offline. Each event has five generated islands and a boss (0.9; a handmade finale before), and gives a
+// relic, a sail and an achievement. Every year an event is cleared gives a year ring (0.9), counted from the
+// results already saved. In development an event can be forced with `?event=<id>`.
+import { generateWithFallback, heights, evenHits, withMechanic, pickMechanics, mechanicsForTier, eventDone, EVENT_ISLANDS, type Tier, type ModeProgress } from './modes.ts'
 import { hashString, rng, toLevel, type Spec } from './generator.ts'
 import { stacks, WILD, SCOUT, type Level } from './levels.ts'
 import type { Mechanic } from './intros.ts'
 
 export type EventId = 'midvinterblot' | 'varblot' | 'midsommar' | 'alvablot'
 export type DecorId = 'julbock' | 'bjorkris' | 'majstang' | 'lyktor'
+/** 0.9: the event bosses, one per event, on the event's last island. */
+export type EventBossId = 'julbocken' | 'varfrosten' | 'nacken' | 'alvkungen'
+export type EventBoss = { id: EventBossId; icon: string; level: Level }
 export type RaidEvent = {
   id: EventId
   icon: string
@@ -21,7 +25,8 @@ export type RaidEvent = {
   mist?: boolean
   /** Given once when every island is won (cosmetics.ts / relics.ts). */
   rewards: string[]
-  finale: Level
+  /** 0.9: the boss on the last island (it took the place of the handmade finale, so old results still count). */
+  boss: EventBoss
 }
 
 const R = 'red', B = 'blue', Y = 'yellow'
@@ -33,42 +38,59 @@ export const EVENTS: RaidEvent[] = [
   {
     id: 'midvinterblot', icon: '🐐', from: '12-01', to: '01-06', theme: ['ice', 'key'], decor: 'julbock', island: 'snow',
     rewards: ['relic-julbock', 'sail-midvinter'],
-    finale: {
-      name: 'Midvinternatten', par: 2,
-      hint: 'Isen smälter för varje viking du skickar. Vänta in den – och glöm inte nyckeln.',
-      queue: [Y, Y, R, Y, B, B, B, R],
-      loot: stacks(['y~4brr', 'bb~3by', 'yr#yy', 'b!ybr']),
+    boss: {
+      id: 'julbocken', icon: '🐐',
+      level: {
+        name: 'Julbocken',
+        par: 3,
+        hint: 'Bocken river ner snö från taken var tredje drag, och isen smälter långsamt. Räkna dragen – och glöm inte nyckeln till kistan.',
+        queue: [R, R, Y, Y, B, Y, Y, B, B],
+        avalanche: 3,
+        loot: stacks(['yyyy', 'b!byr', 'y~7#bbbr', 'ry~6b~7yr']),
+      },
     },
   },
   {
     id: 'varblot', icon: '🌿', from: '03-01', to: '04-30', theme: ['house', 'hidden'], decor: 'bjorkris', island: 'grass',
     rewards: ['relic-varkvist', 'sail-var'],
-    finale: {
-      name: 'Vårfloden', par: 2,
-      hint: 'Allt är täckt av vårens första löv. Husen kräver två hugg.',
-      queue: [Y, Y, R, R, R, R, B, Y, B],
-      loot: stacks(['?b?r?yY', '?r?b?ry', '?r?y?rb', '?R?r?by']),
+    boss: {
+      id: 'varfrosten', icon: '❄️',
+      level: {
+        name: 'Vårfrosten',
+        par: 2,
+        hint: 'Frosten har lagt is under löven, och husen är stängda. Vänta in tövädret innan du skickar fel viking.',
+        queue: [B, R, B, R, R, Y, B, Y, Y, B],
+        loot: stacks(['?y?b?Yy', '?r?y?~6b?rb', '?r?b?bb', '?R?r?b?y~3b']),
+      },
     },
   },
   {
     id: 'midsommar', icon: '🌸', from: '06-01', to: '06-30', theme: ['wild', 'house', 'stone'], decor: 'majstang', island: 'grass',
     rewards: ['relic-krans', 'sail-midsommar'],
-    finale: {
-      name: 'Midsommarnatten', par: 1,
-      hint: 'Ylva dansar runt stången och tar färg av första skatten hon rör. Husen kräver två hugg.',
-      queue: [WILD, R, R, Y, R, B, B, B, Y],
-      loot: stacks(['ysry', 'brrbb', 'rRrr', 'yybbb']),
+    boss: {
+      id: 'nacken', icon: '🎻',
+      level: {
+        name: 'Näcken',
+        par: 2,
+        hint: 'Näcken spelar så att vattnet stiger och sjunker. Ylva dansar efter fiolen, och husen kräver två hugg.',
+        queue: [Y, WILD, R, B, B, B, B, R, R],
+        loot: stacks(['rbrrs', 'ybby', '≈rbrBb', 'bbrb']),
+      },
     },
   },
   {
     id: 'alvablot', icon: '🏮', from: '10-01', to: '11-30', theme: ['hidden', 'scout', 'raven'], decor: 'lyktor', island: 'grass', mist: true,
     rewards: ['relic-lykta', 'sail-alva'],
-    finale: {
-      name: 'Alvadimman', par: 2,
-      hint: 'Dimman döljer allt och korpen kommer var fjärde drag. Låt Sigrid spana först.',
-      queue: [R, Y, R, R, B, B, R, SCOUT, R, Y, B],
-      raven: 4,
-      loot: stacks(['?y?r?rr', '?y?r?rr', '?b?y?b?br', '?r?b?y?bb']),
+    boss: {
+      id: 'alvkungen', icon: '👑',
+      level: {
+        name: 'Alvkungen',
+        par: 2,
+        hint: 'Alvkungen gömmer allt i dimman, och irrblossen skiftar färg för varje drag. Korpen kommer var fjärde drag – låt Sigrid spana.',
+        queue: [B, Y, SCOUT, R, R, Y, R, Y, Y, B, B],
+        raven: 4,
+        loot: stacks(['?y?yb/r?yy', '?r?b?yb', 'y/b?r?y?yb', '?r?r?bb']),
+      },
     },
   },
 ]
@@ -111,11 +133,26 @@ export function eventSpec(e: RaidEvent, index: number, tier: Tier, seed: number)
   return evenHits(spec, 3, Math.max(hi, 4))
 }
 
-/** An island of an event: 0–4 are generated (the same for everyone that year), 5 is the finale. */
+/** An island of an event: 0–4 are generated (the same for everyone that year), 5 is the boss. */
 export function eventLevel(id: EventId, year: number, index: number, tier: Tier): Level {
   const e = EVENTS.find(x => x.id === id)!
-  if (index >= EVENT_ISLANDS - 1) return e.finale
+  if (index >= EVENT_ISLANDS - 1) return e.boss.level
   const seed = hashString(`viking-loot event ${id} ${year} island ${index} tier ${tier}`)
   return toLevel(generateWithFallback(s => eventSpec(e, index, tier, s), seed), `${e.id} ${index + 1}`,
     'Händelsens öar är desamma för alla i år. Klara alla sex för händelsens belöningar.')
 }
+
+// ---------- year rings (0.9) ----------
+/** The years an event was cleared (all six islands), oldest first – one year ring each. Counted from the saved
+ *  results (`<id>-<year>`), so no new save is needed and old results give rings too. */
+export function eventRings(p: ModeProgress, id: EventId): number[] {
+  return Object.keys(p.events)
+    .map(k => /^([a-z]+)-(\d{4})$/.exec(k))
+    .filter((m): m is RegExpExecArray => !!m && m[1] === id && eventDone(p, m[0]))
+    .map(m => Number(m[2]))
+    .sort((a, b) => a - b)
+}
+/** Every year ring, per event. */
+export const allRings = (p: ModeProgress) => Object.fromEntries(EVENTS.map(e => [e.id, eventRings(p, e.id)])) as Record<EventId, number[]>
+/** The event a cosmetic or relic comes from, if any (its year rings are shown on it in the shipyard). */
+export const eventOfReward = (id: string) => EVENTS.find(e => e.rewards.includes(id)) ?? null

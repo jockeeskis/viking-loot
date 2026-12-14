@@ -70,6 +70,13 @@ button:disabled{cursor:not-allowed;opacity:.4}
 .badge-text{display:flex;flex-direction:column;min-width:0;flex:1}
 .badge-text strong{font-size:calc(14px * var(--ts, 1));color:#ffe3a8}.badge-text small{font-size:calc(12px * var(--ts, 1));color:#e6d6bd}
 .badge-progress{font-size:calc(12px * var(--ts, 1));font-weight:700;color:#ffd45a;white-space:nowrap}
+.rings-text{margin:0;padding:0 14px 6px;color:#e6d6bd}
+.ring-list{list-style:none;margin:0;padding:0 10px 10px;display:grid;gap:6px}
+.ring-list li{display:flex;align-items:center;gap:10px;padding:7px 9px;border-radius:12px;background:#00000030;font-size:calc(14px * var(--ts, 1));color:#ffe3a8}
+.ring-list li small{margin-left:auto;color:#e6d6bd;font-size:calc(12px * var(--ts, 1))}
+.ring-list .rings{margin-left:auto}
+.rings{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.ring{display:inline-block;padding:1px 7px;border-radius:999px;border:2px solid #e8b84a;color:#ffe3a8;background:#3b241499;font-size:calc(11px * var(--ts, 1));font-weight:800;line-height:1.4}
 .stat-list{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin:0;padding:0 14px 12px;font-size:calc(14px * var(--ts, 1))}
 .stat-list dt{color:#fff3dc}.stat-list dd{margin:0;color:#ffd45a;font-weight:800;text-align:right}
 .toasts{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;display:flex;flex-direction:column;gap:8px;width:min(92vw,420px);pointer-events:none}

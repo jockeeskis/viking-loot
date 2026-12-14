@@ -59,6 +59,10 @@ P = {
     # 0.9 – Svartalfheim: dark mine rock, forge embers, glowing crystals, leather and iron rails
     'mine_rock': '#4F4843', 'mine_dark': '#2F2A27', 'ember': '#FF8A3D', 'crystal': '#7FE0D2', 'crystal_dark': '#3FA79A',
     'leather': '#7A4E2E', 'brokk': '#6B3A26', 'beard_soot': '#3B3536', 'beard_dwarf': '#5C3A22', 'rail': '#8A8F99',
+    # 0.9 – the event bosses: the Yule goat, the spring frost, the Neck and the Elf King
+    'straw': '#E2B54A', 'straw_dark': '#B8862E', 'varfrost': '#8FC6E0', 'birch': '#EDEBE4', 'leaf': '#7CC45A',
+    'nacken': '#2F6B5E', 'nacken_skin': '#E6D2B0', 'nacken_hair': '#2E3B2F', 'fiddle': '#A0522D',
+    'alvkung': '#E3EAF4', 'alv_skin': '#F3E9E4',
 }
 RAINBOW = ('#E5484D', '#F28C38', '#F5C542', '#5BBF5A', '#458FC4', '#6B5BC4')
 TEAM = {'ragnar': 'red', 'bjorn': 'blue', 'freja': 'yellow'}
@@ -328,9 +332,11 @@ def build_viking(who, color=None):
     team = P[color] if color else P['sail_cream'] if who == 'ylva' else P['cloak'] if who == 'sigrid' \
         else P['ulvhild'] if who == 'ulvhild' else P['valkyrie'] if who == 'valkyrie' else P['loke'] if who == 'loke' \
         else P['draug'] if who == 'draug' else P['hel'] if who == 'hel' else P['danny'] if who == 'danny' \
-        else P['jotun'] if who == 'jotun' else P['trym'] if who == 'trym' else P['brokk'] if who == 'brokk' else P[TEAM[who]]
+        else P['jotun'] if who == 'jotun' else P['trym'] if who == 'trym' else P['brokk'] if who == 'brokk' \
+        else P['varfrost'] if who == 'varfrosten' else P['nacken'] if who == 'nacken' else P['alvkung'] if who == 'alvkungen' else P[TEAM[who]]
     # 0.7: the draug is pale and grey-green, Hel's face is half snow-white, half dark.
-    skin = P['draug_skin'] if who == 'draug' else P['hel_skin'] if who == 'hel' else P['jotun_skin'] if who in ('jotun', 'trym') else P['skin']
+    skin = P['draug_skin'] if who == 'draug' else P['hel_skin'] if who == 'hel' else P['jotun_skin'] if who in ('jotun', 'trym') \
+        else P['giant_skin'] if who == 'varfrosten' else P['nacken_skin'] if who == 'nacken' else P['alv_skin'] if who == 'alvkungen' else P['skin']
     sleeve = shade(team, -0.18)
     rig = {}
     root = rig['root'] = empty('root')
@@ -369,7 +375,7 @@ def build_viking(who, color=None):
     if who in ('jotun', 'trym'):  # 0.8: a shaggy fur over the shoulders
         part('fur', torus(0.25, 0.08, scale=(1, 0.9, 1), loc=(0, 0, 0.33)), P['fur_light'] if who == 'trym' else P['fur'], hips)
         part('furback', box(scale=(0.56, 0.06, 0.46), rot=(-0.1, 0, 0), loc=(0, 0.25, 0.1)), P['fur'], hips, smooth=False, bevel=0.04)
-    if who in ('harald', 'sigrid', 'ulvhild', 'loke'):  # the jarl's cape / the scout's travelling cloak, behind the torso
+    if who in ('harald', 'sigrid', 'ulvhild', 'loke', 'varfrosten', 'alvkungen'):  # the jarl's cape / the scout's travelling cloak, behind the torso
         part('cape', box(scale=(0.52, 0.05, 0.5), rot=(-0.12, 0, 0), loc=(0, 0.25, 0.08)), shade(team, -0.3), hips, smooth=False, bevel=0.03)
         part('clasp', sphere(0.045, loc=(0, -0.2, 0.33)), P['gold'], hips)
     if who in ('dwarf', 'brokk'):  # 0.9: a leather apron over the tunic
@@ -406,14 +412,15 @@ def build_viking(who, color=None):
         part('eye', sphere(0.045, seg=16, rings=10, scale=(1, 1, 1.15), loc=(x, -0.235, 0.215)), P['black'], head, outline=False)
         part('glint', sphere(0.015, seg=10, rings=6, loc=(x + 0.015, -0.275, 0.235)), P['white'], head, outline=False, emission=True)
 
-    if who in ('freja', 'ylva', 'sigrid', 'ulvhild', 'valkyrie', 'hel'):
+    if who in ('freja', 'ylva', 'sigrid', 'ulvhild', 'valkyrie', 'hel', 'nacken', 'alvkungen'):
         hair = {'freja': P['hair_blonde'], 'ylva': P['hair_dark'], 'sigrid': P['hair_red'], 'ulvhild': P['hair_silver'],
-                'valkyrie': P['hair_white'], 'hel': P['hel_dark']}[who]
+                'valkyrie': P['hair_white'], 'hel': P['hel_dark'], 'nacken': P['nacken_hair'], 'alvkungen': P['hair_silver']}[who]
         part('hair', sphere(0.285, loc=(0, 0.035, 0.19)), hair, head)
         for sx in (-1, 1):
             for k, (z, r) in enumerate(((0.06, 0.075), (-0.05, 0.068), (-0.15, 0.06))):
                 part('braid', sphere(r, loc=(sx * 0.245, -0.02, z)), shade(hair, -0.08 * k), head)
-            part('tie', sphere(0.035, loc=(sx * 0.245, -0.02, -0.21)), {'freja': P['red'], 'ylva': P['blue'], 'sigrid': P['gold'], 'ulvhild': P['gold'], 'valkyrie': P['gold'], 'hel': P['bone']}[who], head, outline=False)
+            part('tie', sphere(0.035, loc=(sx * 0.245, -0.02, -0.21)), {'freja': P['red'], 'ylva': P['blue'], 'sigrid': P['gold'], 'ulvhild': P['gold'], 'valkyrie': P['gold'], 'hel': P['bone'],
+                                                                     'nacken': P['white'], 'alvkungen': P['ice']}[who], head, outline=False)
             if who == 'hel':
                 continue  # no rosy cheeks in Hel's hall
             part('cheek', sphere(0.042, seg=12, rings=8, scale=(1, 0.4, 0.7), loc=(sx * 0.15, -0.235, 0.115)), P['cheek'], head, outline=False)
@@ -422,8 +429,8 @@ def build_viking(who, color=None):
     else:
         beard = {'ragnar': P['beard_red'], 'bjorn': P['beard_grey'], 'harald': P['beard_brown'], 'loke': P['hair_red'], 'draug': P['bone'],
                  'danny': P['hair_red'], 'jotun': P['moss'], 'trym': P['beard_grey'], 'dwarf': P['beard_dwarf'],
-                 'brokk': P['beard_soot']}[who]
-        long = who in ('bjorn', 'harald', 'draug', 'jotun', 'trym', 'dwarf', 'brokk')
+                 'brokk': P['beard_soot'], 'varfrosten': P['snow']}[who]
+        long = who in ('bjorn', 'harald', 'draug', 'jotun', 'trym', 'dwarf', 'brokk', 'varfrosten')
         if who in ('dwarf', 'brokk'):  # 0.9: a dwarf's beard ends in a braid with a gold ring
             part('braid', sphere(0.07, loc=(0, -0.16, -0.3)), shade(beard, -0.08), head)
             part('braidring', torus(0.055, 0.02, seg=16, ring=6, loc=(0, -0.16, -0.25)), P['gold'], head, outline=False)
@@ -441,7 +448,7 @@ def build_viking(who, color=None):
         if who in ('ragnar', 'harald', 'loke', 'danny'):  # loud, open grin
             part('mouth', sphere(1, seg=16, rings=10, scale=(0.075, 0.03, 0.05), loc=(0, -0.262, 0.035)), P['mouth'], head, outline=False)
         browc = shade(beard, -0.15)
-    stern = who in ('bjorn', 'draug', 'hel', 'jotun', 'trym', 'brokk')
+    stern = who in ('bjorn', 'draug', 'hel', 'jotun', 'trym', 'brokk', 'varfrosten', 'alvkungen')
     for sx in (-1, 1):
         part('brow', box(scale=(0.1, 0.03, 0.03), rot=(0, sx * (0.25 if stern else -0.18), 0), loc=(sx * 0.09, -0.25, 0.285)),
              browc, head, smooth=False, bevel=0.01, outline=False)
@@ -475,6 +482,54 @@ def build_viking(who, color=None):
         for k in range(3):
             part('spiritflame', cyl(0.07 - 0.015 * k, 0.0, 0.2 - 0.03 * k, seg=8, loc=(0.015 * (k - 1), 0, 0.08 + 0.03 * k)),
                  P['spirit'] if k != 1 else P['white'], flame, smooth=False, outline=False, emission=True)
+        return rig
+    if who == 'varfrosten':
+        # 0.9: the spring frost – a crown of icicles, and a birch twig with frozen buds in the left hand.
+        part('frostcap', sphere(0.29, cut=('above', 0.0), scale=(1, 1, 0.6), loc=(0, 0.02, hz)), P['snow'], head)
+        for k in range(9):
+            a = 2 * math.pi * k / 9 + math.pi / 2
+            part('icicle', cyl(0.04, 0.0, 0.22 if k % 2 else 0.14, seg=6, loc=(0.27 * math.cos(a), 0.27 * math.sin(a), hz + 0.16)),
+                 P['ice'], head, smooth=False, emission=k % 2 == 0)
+        arm = rig['armL']
+        part('twig', cyl(0.018, 0.012, 0.5, seg=8, rot=(0.2, 0, 0), loc=(0, -0.05, -0.38)), P['birch'], arm)
+        for k in range(5):
+            z = -0.2 - 0.07 * k
+            part('bud', sphere(0.035, seg=8, rings=6, loc=(0.04 * (1 if k % 2 else -1), -0.05 - 0.014 * k, z - 0.18)), P['leaf'], arm, outline=False)
+            part('budice', sphere(0.05, seg=8, rings=6, loc=(0.04 * (1 if k % 2 else -1), -0.05 - 0.014 * k, z - 0.18)), P['ice'], arm, outline=False)
+        return rig
+    if who == 'nacken':
+        # 0.9: the Neck – no helmet, a crown of water lilies and a fiddle with its bow.
+        for k in range(6):
+            a = 2 * math.pi * k / 6
+            part('lily', sphere(1, seg=10, rings=6, scale=(0.07, 0.04, 0.03), rot=(0, 0, a), loc=(0.24 * math.cos(a), 0.24 * math.sin(a) + 0.03, hz + 0.05)),
+                 P['white'], head)
+            part('lilyheart', sphere(0.025, seg=8, rings=6, loc=(0.24 * math.cos(a), 0.24 * math.sin(a) + 0.03, hz + 0.07)), P['gold'], head, outline=False)
+        fid = rig['fiddle'] = empty('fiddle', (0.02, -0.05, -0.2), rig['armL'])
+        part('fiddlebody', sphere(1, seg=18, rings=10, scale=(0.11, 0.04, 0.17), loc=(0, 0, 0)), P['fiddle'], fid)
+        part('fiddlewaist', sphere(1, seg=14, rings=8, scale=(0.08, 0.041, 0.05), loc=(0, -0.002, 0.02)), shade(P['fiddle'], -0.15), fid, outline=False)
+        part('neck', box(scale=(0.03, 0.025, 0.22), loc=(0, 0, 0.26)), P['wood_dark'], fid, smooth=False)
+        part('scroll', sphere(0.03, seg=10, rings=6, loc=(0, 0, 0.38)), P['wood_dark'], fid)
+        bow = empty('bow', (0, -0.07, -0.24), rig['armR'])
+        part('bowstick', cyl(0.01, 0.01, 0.5, seg=6, rot=(0, math.pi / 2 - 0.3, 0), loc=(-0.1, 0, 0)), P['wood_dark'], bow)
+        return rig
+    if who == 'alvkungen':
+        # 0.9: the Elf King – a tall crown of hoarfrost, pointed ears and a lantern on a staff.
+        # A slim silver circlet with leaf points and one glowing frost gem (Vårfrosten wears the tall icicles).
+        part('crown', torus(0.285, 0.025, seg=28, ring=8, loc=(0, 0.02, hz + 0.02)), P['steel'], head)
+        for k in range(5):
+            a = 2 * math.pi * k / 5 - math.pi / 2
+            part('leafpoint', sphere(1, seg=10, rings=6, scale=(0.04, 0.02, 0.09), loc=(0.29 * math.cos(a), 0.02 + 0.29 * math.sin(a), hz + 0.09)),
+                 P['steel'], head)
+        part('frostgem', sphere(0.045, seg=12, rings=8, loc=(0, -0.29, hz + 0.05)), P['spirit'], head, outline=False, emission=True)
+        for sx in (-1, 1):
+            part('ear', cyl(0.05, 0.0, 0.16, seg=8, rot=(0, sx * 1.2, 0), loc=(sx * 0.3, 0.02, 0.22)), P['alv_skin'], head, smooth=False)
+        staff = empty('staff', (0.0, -0.08, -0.2), rig['armR'])
+        part('staff', cyl(0.022, 0.022, 1.0, seg=10, loc=(0, 0, 0.1)), P['birch'], staff)
+        part('hook', torus(0.06, 0.015, seg=16, ring=6, rot=(math.pi / 2, 0, 0), loc=(0.05, 0, 0.62)), P['iron'], staff)
+        lamp = rig['lamp'] = empty('lamp', (0.1, 0, 0.5), staff)
+        part('lanterntop', cyl(0.04, 0.07, 0.05, seg=8, loc=(0, 0, 0.0)), P['iron'], lamp, smooth=False)
+        part('lantern', cyl(0.065, 0.065, 0.12, seg=8, loc=(0, 0, -0.09)), P['window'], lamp, smooth=False, outline=False, emission=True)
+        part('lanternbase', cyl(0.07, 0.05, 0.03, seg=8, loc=(0, 0, -0.16)), P['iron'], lamp, smooth=False)
         return rig
     if who in ('dwarf', 'brokk'):
         arm = rig['armR']
@@ -1284,13 +1339,134 @@ def build_brokk(t):
     return root
 
 
+def build_julbocken(t):
+    """Julbocken (0.9, Midvinterblot): Freja's straw Yule goat come alive – big, with red ribbons, frost-blue eyes
+    and curled horns, stamping on an ice floe while snow drifts past."""
+    root = empty('root')
+    water_ring(root, 0.7)
+    part('floe', cyl(0.62, 0.55, 0.12, seg=9, loc=(0, 0, 0.0)), P['ice'], root, smooth=False)
+    part('floesnow', cyl(0.5, 0.45, 0.05, seg=9, loc=(0, 0, 0.07)), P['snow'], root, smooth=False, outline=False)
+    p = 2 * math.pi * t
+    goat = empty('goat', (0, 0, 0.08 + 0.015 * abs(math.sin(p))), root)
+    goat.rotation_euler.z = math.radians(-28)
+    goat.scale = (1.35, 1.35, 1.35)
+    straw, dark = P['straw'], P['straw_dark']
+    part('body', sphere(1, scale=(0.32, 0.16, 0.16), loc=(0, 0, 0.5)), straw, goat)
+    for k in range(5):  # straw bands around the body
+        part('band', torus(0.155, 0.014, seg=20, ring=6, rot=(0, math.pi / 2, 0), loc=(-0.24 + 0.12 * k, 0, 0.5)), dark, goat, outline=False)
+    for i, x in enumerate((-0.22, 0.22)):
+        for j, y in enumerate((-0.08, 0.08)):
+            lift = 0.05 * max(0.0, math.sin(p + math.pi * (i + j)))  # stamping
+            part('leg', cyl(0.04, 0.032, 0.4, seg=10, loc=(x, y, 0.22 + lift)), straw, goat)
+    neck = empty('neck', (0.3, 0, 0.6), goat)
+    neck.rotation_euler.y = 0.12 * math.sin(p)
+    part('neck', cyl(0.075, 0.065, 0.3, seg=12, rot=(0, math.radians(-30), 0), loc=(0.04, 0, 0.08)), straw, neck)
+    part('head', sphere(1, scale=(0.14, 0.09, 0.09), loc=(0.15, 0, 0.21)), straw, neck)
+    part('beard', cyl(0.04, 0.0, 0.12, seg=8, rot=(math.pi, 0, 0), loc=(0.24, 0, 0.12)), dark, neck, smooth=False)
+    for y in (-0.05, 0.05):
+        part('eye', sphere(0.028, seg=10, rings=6, loc=(0.22, y * 1.3, 0.24)), P['spirit'], neck, outline=False, emission=True)
+        for k in range(14):  # horns curling back
+            a = k / 13 * math.pi * 1.1
+            part('horn', sphere(0.036 - 0.0012 * k, seg=10, rings=6, loc=(0.13 - 0.1 * math.sin(a), y * 1.5, 0.27 + 0.1 * (1 - math.cos(a)))), dark, neck, outline=False)
+    part('tail', sphere(0.05, loc=(-0.33, 0, 0.58)), straw, goat)
+    for x in (-0.12, 0.12):
+        part('ribbon', torus(0.165, 0.025, seg=24, ring=8, rot=(0, math.pi / 2, 0), loc=(x, 0, 0.5)), P['sail_red'], goat, outline=False)
+    part('ribbon', torus(0.08, 0.022, seg=20, ring=8, rot=(0, math.radians(60), 0), loc=(0.33, 0, 0.66)), P['sail_red'], goat, outline=False)
+    for k in range(7):  # snowflakes drifting down
+        a = 2 * math.pi * k / 7
+        z = 0.2 + 1.3 * ((k / 7 - t) % 1)
+        part('flake', sphere(0.03, seg=8, rings=5, loc=(0.62 * math.cos(a), 0.3 * math.sin(a) - 0.2, z)), P['snow'], root, outline=False)
+    return root
+
+
+def build_varfrosten(t):
+    """Vårfrosten (0.9, Vårblot): the spring frost that will not let go – an icy old man with a beard of snow and a
+    crown of icicles, holding a frozen birch twig, on a rock where green shoots peek out of the snow."""
+    root = empty('root')
+    water_ring(root, 0.55)
+    part('rock', sphere(1, scale=(0.42, 0.34, 0.16), loc=(0, 0, 0.02)), P['stone'], root)
+    part('rocksnow', sphere(1, seg=16, rings=8, cut=('above', 0.0), scale=(0.3, 0.24, 0.1), loc=(0.05, 0.04, 0.1)), P['snow'], root, outline=False)
+    for k in range(5):  # green shoots in the snow
+        a = 2 * math.pi * k / 5 + 0.4
+        part('shoot', cyl(0.02, 0.0, 0.1, seg=6, loc=(0.36 * math.cos(a), 0.26 * math.sin(a), 0.14)), P['leaf'], root, smooth=False)
+    rig = build_viking('varfrosten')
+    rig['root'].parent = root
+    rig['root'].location.z = 0.14
+    pose_viking(rig, 'idle', t)
+    p = 2 * math.pi * t
+    rig['armL'].rotation_euler = (-0.9 + 0.05 * math.sin(p), 0.35, 0)
+    rig['armR'].rotation_euler = (-0.4, -0.5, 0)
+    for k in range(4):  # frost breath drifting from his mouth
+        u = (k / 4 + t) % 1
+        part('breath', sphere(0.05 + 0.06 * u, seg=10, rings=6, loc=(-0.1 - 0.4 * u, -0.45 - 0.2 * u, 1.0 + 0.1 * u)), P['mist'], root, outline=False)
+    return root
+
+
+def build_nacken(t):
+    """Näcken (0.9, Midsommar): the Neck, sitting on a stone in the stream and playing his fiddle, with a crown of
+    water lilies, lily pads drifting round him."""
+    root = empty('root')
+    water_ring(root, 0.6)
+    part('rock', sphere(1, scale=(0.4, 0.32, 0.18), loc=(0, 0, 0.02)), P['granite'], root)
+    part('rockmoss', sphere(1, seg=16, rings=8, cut=('above', 0.0), scale=(0.26, 0.2, 0.08), loc=(-0.08, 0.06, 0.13)), P['moss'], root, outline=False)
+    p = 2 * math.pi * t
+    for k in range(5):  # lily pads, with a flower on every other one
+        a = 2 * math.pi * k / 5 + p / 6
+        x, y = 0.5 * math.cos(a), 0.34 * math.sin(a) - 0.05
+        part('pad', cyl(0.08, 0.08, 0.01, seg=14, loc=(x, y, 0.025)), P['pine'], root, outline=False)
+        if k % 2 == 0:
+            part('flower', sphere(0.04, seg=10, rings=6, loc=(x, y, 0.05)), P['white'], root, outline=False)
+    rig = build_viking('nacken')
+    rig['root'].parent = root
+    rig['root'].location.z = 0.16
+    pose_viking(rig, 'idle', t)
+    # The fiddle under his chin (left arm up), the bow sweeping across it (right arm).
+    rig['armL'].rotation_euler = (-1.9, 0.75, 0)
+    rig['armR'].rotation_euler = (-1.25, -0.25 - 0.35 * math.sin(p), 0)
+    rig['head'].rotation_euler.y = -0.18
+    for k in range(3):  # music notes rising
+        u = (k / 3 + t) % 1
+        part('note', sphere(0.035, seg=8, rings=6, loc=(0.35 + 0.15 * u, -0.3, 1.0 + 0.5 * u)), P['ink'], root, outline=False)
+        part('notestem', box(scale=(0.008, 0.008, 0.06), loc=(0.38 + 0.15 * u, -0.3, 1.06 + 0.5 * u)), P['ink'], root, smooth=False, outline=False)
+    return root
+
+
+def build_alvkungen(t):
+    """Alvkungen (0.9, Alvablot): the Elf King in his silver cloak and crown of hoarfrost, holding a lantern on a
+    staff, on a mossy stone in the mist with will-o'-wisps circling."""
+    root = empty('root')
+    water_ring(root, 0.55)
+    part('rock', sphere(1, scale=(0.42, 0.34, 0.16), loc=(0, 0, 0.02)), P['granite_dark'], root)
+    rig = build_viking('alvkungen')
+    rig['root'].parent = root
+    rig['root'].location.z = 0.14
+    pose_viking(rig, 'idle', t)
+    p = 2 * math.pi * t
+    rig['armR'].rotation_euler = (-0.45 + 0.04 * math.sin(p), -0.3, 0)
+    rig['armL'].rotation_euler = (-0.6, 0.5, 0)
+    rig['lamp'].rotation_euler.x = 0.12 * math.sin(p)
+    for k in range(6):  # mist around the stone
+        a = 2 * math.pi * k / 6 + p / 3
+        part('mistpuff', sphere(0.13 + 0.03 * (k % 2), seg=12, rings=8, scale=(1.4, 1, 0.5), loc=(0.48 * math.cos(a), 0.36 * math.sin(a), 0.1)),
+             P['mist'], root, outline=False)
+    for k in range(4):  # will-o'-wisps on both sides, bobbing and switching colour (never in front of his face)
+        a = math.pi / 4 + math.pi / 2 * k + 0.3 * math.sin(p)
+        c = (P['red'], P['blue'], P['yellow'])[(k + int(t * 4)) % 3]
+        part('wisp', sphere(0.05, seg=10, rings=6, loc=(0.6 * math.cos(a), 0.3 * math.sin(a), 0.55 + 0.12 * math.sin(p + k))), c, root,
+             outline=False, emission=True)
+    return root
+
+
 BOSS_BUILDERS = {'serpent': build_serpent, 'ulvhild': build_ulvhild, 'ymer': build_ymer, 'surt': build_surt, 'loke': build_loke, 'hel': build_hel,
-                 'trym': build_trym, 'brokk': build_brokk}
+                 'trym': build_trym, 'brokk': build_brokk,
+                 'julbocken': build_julbocken, 'varfrosten': build_varfrosten, 'nacken': build_nacken, 'alvkungen': build_alvkungen}
 # Camera target height and ortho scale per boss (the serpent and Surt's sword are tall).
 BOSS_CAMERA = {'serpent': (0, 0.55, 2.0), 'ulvhild': (0, 0.72, 1.85), 'ymer': (0, 0.6, 1.9), 'surt': (0.15, 0.75, 2.5),
-               'loke': (0, 0.74, 1.9), 'hel': (0, 0.78, 1.95), 'trym': (0, 0.85, 2.15), 'brokk': (0, 0.62, 1.9)}
+               'loke': (0, 0.74, 1.9), 'hel': (0, 0.78, 1.95), 'trym': (0, 0.85, 2.15), 'brokk': (0, 0.62, 1.9),
+               'julbocken': (0, 0.7, 1.9), 'varfrosten': (0, 0.78, 1.95), 'nacken': (0, 0.74, 1.9), 'alvkungen': (0, 0.8, 2.0)}
 BOSS_PORTRAIT = {'serpent': (0, 1.05, 0.75), 'ulvhild': (0, 1.2, 0.85), 'ymer': (0, 1.0, 0.95), 'surt': (0, 0.95, 0.95),
-                 'loke': (0, 1.24, 0.95), 'hel': (0, 1.22, 0.95), 'trym': (0, 1.42, 1.05), 'brokk': (0, 1.05, 0.95)}
+                 'loke': (0, 1.24, 0.95), 'hel': (0, 1.22, 0.95), 'trym': (0, 1.42, 1.05), 'brokk': (0, 1.05, 0.95),
+                 'julbocken': (0.42, 1.1, 1.0), 'varfrosten': (0, 1.12, 1.0), 'nacken': (0, 1.08, 0.95), 'alvkungen': (0, 1.18, 1.0)}
 BOSS_FRAME, BOSS_FRAMES = 240, 4
 
 

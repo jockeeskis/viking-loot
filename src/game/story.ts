@@ -14,6 +14,8 @@ export type StoryId =
   | 'world-7' | 'boss-7-before' | 'boss-7-after' | 'finale-5'
   // 0.6 fas 5: the events
   | 'event-midvinterblot' | 'event-varblot' | 'event-midsommar' | 'event-alvablot'
+  // 0.9: the event bosses, told before the first raid against each
+  | 'evboss-midvinterblot' | 'evboss-varblot' | 'evboss-midsommar' | 'evboss-alvablot'
 
 export type StoryCard = { id: StoryId; icon: string; title: { sv: string; en: string }; pages: { sv: string; en: string }[] }
 
@@ -448,9 +450,64 @@ export const STORY: StoryCard[] = [
       },
     ],
   },
+  // 0.9: the event bosses
+  {
+    id: 'evboss-midvinterblot', icon: '🐐', title: { sv: 'Julbocken vaknar', en: 'The Yule goat wakes' },
+    pages: [
+      {
+        sv: 'Freja flätade bocken lite för bra. I natt reste den sig, skakade snön av hornen och sprang ut på isen med hela julskatten.',
+        en: 'Freja wove the goat a little too well. Tonight it got up, shook the snow off its horns and ran out onto the ice with the whole Yule hoard.',
+      },
+      {
+        sv: 'Där den springer fryser allt, och var tredje drag river den ner snö från taken. Vi tar tillbaka skatten – försiktigt. Den är ju ändå Frejas.',
+        en: 'Everything freezes where it runs, and every third move it brings the snow down from the roofs. We take the hoard back – gently. It is Freja\'s, after all.',
+      },
+    ],
+  },
+  {
+    id: 'evboss-varblot', icon: '❄️', title: { sv: 'Vårfrosten', en: 'The spring frost' },
+    pages: [
+      {
+        sv: 'Vintern vill inte släppa taget. Vårfrosten har smugit sig tillbaka och lagt is över de första knopparna – och över halva skatten.',
+        en: 'Winter will not let go. The spring frost has crept back and laid ice over the first buds – and over half the hoard.',
+      },
+      {
+        sv: 'Löven döljer resten och husen är stängda. Vänta in tövädret, Björn. Det är inte varje dag jag säger åt dig att vänta.',
+        en: 'The leaves hide the rest and the houses are shut. Wait for the thaw, Björn. It is not every day I tell you to wait.',
+      },
+    ],
+  },
+  {
+    id: 'evboss-midsommar', icon: '🎻', title: { sv: 'Näcken spelar', en: 'The Neck plays' },
+    pages: [
+      {
+        sv: 'Vid bäcken sitter Näcken och spelar fiol. Ylva har redan börjat dansa, och vattnet stiger och sjunker i takt med låten.',
+        en: 'By the stream the Neck sits playing his fiddle. Ylva has already started dancing, and the water rises and falls to the tune.',
+      },
+      {
+        sv: 'Den som lyssnar för länge dansar tills solen går upp. Så vi lyssnar lagom länge – och tar hans skatt medan han stämmer om.',
+        en: 'Whoever listens too long dances until the sun comes up. So we listen just long enough – and take his hoard while he tunes.',
+      },
+    ],
+  },
+  {
+    id: 'evboss-alvablot', icon: '👑', title: { sv: 'Alvkungen', en: 'The Elf King' },
+    pages: [
+      {
+        sv: 'Lyktorna lockade fram fler alver än vi tänkt. Längst in i dimman står Alvkungen själv, med en krona av rimfrost.',
+        en: 'The lanterns drew out more elves than we meant to. Deep in the mist stands the Elf King himself, with a crown of hoarfrost.',
+      },
+      {
+        sv: 'Hans irrbloss skiftar färg för att lura oss, och korpen flyger åt honom. Sigrid, du ser längst. Visa vägen.',
+        en: 'His will-o\'-wisps change colour to fool us, and the raven flies for him. Sigrid, you see furthest. Show us the way.',
+      },
+    ],
+  },
 ]
 
 export const storyCard = (id: string) => STORY.find(c => c.id === id)
 /** The arrival card of a world (none for Kusten – the start card covers it). */
 export const worldStory = (world: number): StoryId | null => (world >= 1 && world <= 7 ? (`world-${world}` as StoryId) : null)
 export const bossStory = (world: number, when: 'before' | 'after') => `boss-${world}-${when}` as StoryId
+/** 0.9: the card before an event's boss. */
+export const eventBossStory = (event: string) => `evboss-${event}` as StoryId

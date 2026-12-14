@@ -687,6 +687,58 @@ export const MANIFEST: AssetManifest = {
           "fps": 4
         }
       }
+    },
+    "julbocken": {
+      "sheet": "assets/bosses/julbocken.webp",
+      "portrait": "assets/bosses/julbocken-portrait.webp",
+      "frameWidth": 240,
+      "frameHeight": 240,
+      "anims": {
+        "idle": {
+          "start": 0,
+          "end": 3,
+          "fps": 4
+        }
+      }
+    },
+    "varfrosten": {
+      "sheet": "assets/bosses/varfrosten.webp",
+      "portrait": "assets/bosses/varfrosten-portrait.webp",
+      "frameWidth": 240,
+      "frameHeight": 240,
+      "anims": {
+        "idle": {
+          "start": 0,
+          "end": 3,
+          "fps": 4
+        }
+      }
+    },
+    "nacken": {
+      "sheet": "assets/bosses/nacken.webp",
+      "portrait": "assets/bosses/nacken-portrait.webp",
+      "frameWidth": 240,
+      "frameHeight": 240,
+      "anims": {
+        "idle": {
+          "start": 0,
+          "end": 3,
+          "fps": 4
+        }
+      }
+    },
+    "alvkungen": {
+      "sheet": "assets/bosses/alvkungen.webp",
+      "portrait": "assets/bosses/alvkungen-portrait.webp",
+      "frameWidth": 240,
+      "frameHeight": 240,
+      "anims": {
+        "idle": {
+          "start": 0,
+          "end": 3,
+          "fps": 4
+        }
+      }
     }
   },
   "valkyrie": {

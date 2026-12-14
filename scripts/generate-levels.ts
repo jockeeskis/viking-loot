@@ -42,13 +42,17 @@ const BOSS_SPECS: Spec[] = [
   // Hel (0.7): two draugar who give the dead back, will-o'-wisps and a chain, and only two seats on the ship.
   { label: 'hel', heights: [5, 4, 5, 4], draugs: 2, wisps: 2, chains: 1, mainSlots: 2, min: 0.04, max: 0.2, seed: 106, tries: 100000 },
 ]
-// The handmade finales of the events (0.6), one per event: a fair puzzle with the event's theme.
-// Run with `npm run generate-levels -- --events [label ...]`.
+// The event bosses (0.9), one per event: the event's theme plus a twist, a little easier than the late world bosses.
+// They replaced the handmade finales of 0.6 (see git history). Run with `npm run generate-levels -- --events [label ...]`.
 const EVENT_SPECS: Spec[] = [
-  { label: 'midvinterblot', heights: [4, 4, 4, 4], ice: 2, keys: 1, min: 0.15, max: 0.3, seed: 201, tries: 40000 },
-  { label: 'varblot', heights: [4, 4, 4, 4], houses: 2, hidden: true, min: 0.15, max: 0.3, seed: 202, tries: 40000 },
-  { label: 'midsommar', heights: [4, 5, 4, 5], wilds: 1, houses: 1, stones: 1, min: 0.15, max: 0.3, seed: 203, tries: 40000 },
-  { label: 'alvablot', heights: [4, 4, 5, 5], hidden: true, scouts: 1, raven: 4, min: 0.15, max: 0.3, seed: 204, tries: 40000 },
+  // Julbocken: ice and a key, and the snow comes down every third move.
+  { label: 'midvinterblot', heights: [4, 4, 5, 5], ice: 3, keys: 1, avalanche: 3, min: 0.08, max: 0.3, seed: 313, tries: 60000 },
+  // Vårfrosten: houses and hidden loot, and the last frost locks two piles.
+  { label: 'varblot', heights: [4, 5, 4, 5], houses: 2, hidden: true, ice: 2, min: 0.1, max: 0.25, seed: 302, tries: 60000 },
+  // Näcken: Ylva, houses and a stone, and the water rises and falls.
+  { label: 'midsommar', heights: [5, 4, 5, 4], wilds: 1, houses: 1, stones: 1, tides: 1, min: 0.1, max: 0.25, seed: 303, tries: 60000 },
+  // Alvkungen: mist, the raven and Sigrid, and will-o'-wisps that lead astray.
+  { label: 'alvablot', heights: [5, 4, 5, 4], hidden: true, scouts: 1, raven: 4, wisps: 2, min: 0.1, max: 0.25, seed: 304, tries: 60000 },
 ]
 const DEFAULT_TRIES = 20000
 const KEEP = 6 // candidates collected per spec

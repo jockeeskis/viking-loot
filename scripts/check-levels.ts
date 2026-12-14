@@ -2,12 +2,14 @@
 // Viking labels: colour letter, `+` jarl, `*` wild, `@` scout, `^` valkyrie, `†` draug, `%` Danny Dingus (plays himself), `Ω` giant, `⛏` dwarf (after its colour), `p-…` a prisoner freed from a cage.
 import { levels, worlds, startGame, optionsOf } from '../src/game/levels.ts'
 import { bosses } from '../src/game/bosses.ts'
+import { EVENTS } from '../src/game/events.ts'
 import { validateLevelGraph } from '../src/game/engine.ts'
 import { solve } from '../src/game/solver.ts'
 import { heroRule, heroLevel, HERO_KEEPS_THREE, HERO_EXTRA_WAIT } from '../src/game/hero.ts'
 
 const rates: number[] = []
-const all = [...levels.map((l, i) => ({ l, tag: `${i + 1}` })), ...bosses.map(b => ({ l: b.level, tag: `Boss ${b.world + 1}` }))]
+const all = [...levels.map((l, i) => ({ l, tag: `${i + 1}` })), ...bosses.map(b => ({ l: b.level, tag: `Boss ${b.world + 1}` })),
+  ...EVENTS.map(e => ({ l: e.boss.level, tag: `Event boss ${e.id}` }))] // 0.9
 for (const { l, tag } of all) {
   validateLevelGraph(l.loot, l.ships, l.queue, optionsOf(l))
   const g = startGame(l)
@@ -42,6 +44,12 @@ worlds.forEach((w, wi) => {
   })
 })
 console.log(flagged ? `${flagged} level(s) stand out.` : 'The curve is smooth.')
+// 0.9: the event bosses – par must match, and they should sit around 10–30 % (a little easier than the late world bosses).
+const evRates = rates.slice(levels.length + bosses.length)
+console.log(`  Event bosses ${EVENTS.map((e, i) => `${e.boss.icon} ${Math.round(evRates[i])}`).join('  ')}`)
+let parBroken = 0
+for (const { l, tag } of all) { const r = solve(startGame(l)); if (r.minWaits !== l.par) { parBroken++; console.log(`    ⚠ ${tag} ${l.name}: par ${l.par}, fewest waits ${r.minWaits}`) } }
+console.log(parBroken ? `${parBroken} par value(s) are wrong.` : 'Every par is right.')
 
 // 0.8: Hjältemod. Two seats (three where two cannot win), no undo or hints, and the crown at the hero limit.
 console.log('\nHjältemod (% of all lines that win; · = three seats kept, + = one wait over par):')

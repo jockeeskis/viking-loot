@@ -64,6 +64,15 @@ test('each achievement is unlocked by its own event', () => {
   assert.ok(earned(ctx({ modes: recordEndlessRound(emptyModes(), 5) })).includes('endless-5'))
   assert.ok(!earned(ctx({ modes: recordEndlessRound(emptyModes(), 9) })).includes('endless-10'))
   assert.ok(earned(ctx({ modes: recordEndlessRound(emptyModes(), 10) })).includes('endless-10'))
+
+  // 0.9: Trogen blotare – the same event cleared in two different years (two year rings)
+  const six = [1, 1, 1, 1, 1, 1]
+  const one = { ...emptyModes(), events: { 'midsommar-2026': six, 'varblot-2027': six } }
+  assert.ok(!earned(ctx({ modes: one })).includes('faithful-blot'), 'two events, one year each')
+  const faithful = ACHIEVEMENTS.find(a => a.id === 'faithful-blot')!
+  assert.deepEqual(faithful.progress!(ctx({ modes: one })), [1, 2])
+  const two = { ...emptyModes(), events: { 'midsommar-2026': six, 'midsommar-2027': six } }
+  assert.ok(earned(ctx({ modes: two })).includes('faithful-blot'))
 })
 
 test('new achievements are reported once', () => {

@@ -3,6 +3,7 @@
 import { ref, computed } from 'vue'
 import type { StoryCard } from '../game/story'
 import type { Lang } from '../game/settings'
+import { EVENTS } from '../game/events'
 
 const props = defineProps<{
   card: StoryCard
@@ -16,11 +17,12 @@ const last = computed(() => page.value >= props.card.pages.length - 1)
 const base = import.meta.env.BASE_URL
 const ragnar = `${base}assets/characters/ragnar/portrait.webp`
 // Boss cards also show the boss (when its art exists).
-const bossId = computed(() => ['serpent', 'ulvhild', 'ymer', 'surt', 'loke', 'hel', 'trym', 'brokk'][Number(/^boss-(\d)/.exec(props.card.id)?.[1] ?? -1)])
+const bossId = computed(() => ['serpent', 'ulvhild', 'ymer', 'surt', 'loke', 'hel', 'trym', 'brokk'][Number(/^boss-(\d)/.exec(props.card.id)?.[1] ?? -1)]
+  ?? EVENTS.find(e => props.card.id === `evboss-${e.id}`)?.boss.id) // 0.9: the event bosses
 const bossPic = computed(() => (bossId.value ? `${base}assets/bosses/${bossId.value}-portrait.webp` : ''))
 const bossOk = ref(true)
 // Cards before a raid end with "To the raid!", the others (after a boss, the finale) with "Close".
-const raid = computed(() => props.card.id === 'start' || props.card.id.startsWith('world-') || props.card.id.endsWith('-before'))
+const raid = computed(() => props.card.id === 'start' || props.card.id.startsWith('world-') || props.card.id.endsWith('-before') || props.card.id.startsWith('evboss-'))
 function next() { if (last.value) emit('close'); else page.value++ }
 </script>
 

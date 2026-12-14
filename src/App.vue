@@ -8,14 +8,14 @@ import { isMuted, setMuted, unlockAudio, isMusicOn, setMusicOn, setMusicTheme, W
 import pkg from '../package.json'
 import { loadProgress, saveProgress, recordWin, recordBossWin, bossUnlocked, seeStory, starsFor } from './game/progress'
 import { bosses, bossOf } from './game/bosses'
-import { STORY, storyCard, worldStory, bossStory, type StoryId } from './game/story'
+import { STORY, storyCard, worldStory, bossStory, eventBossStory, type StoryId } from './game/story'
 import StoryCard from './components/StoryCard.vue'
 import { INTROS, mechanicsOf, type Mechanic } from './game/intros'
 import {
   dateKey, tierFor, type Tier, loadModes, saveModes, recordDailyWin, currentStreak, startEndlessRun, recordEndlessRound,
   weekKey, daysLeftInWeek, recordWeeklyWin, weekDone, WEEKLY_ISLANDS, recordEventWin, eventDone, EVENT_ISLANDS,
 } from './game/modes'
-import { activeEvent, eventYear, eventKey, eventDaysLeft, EVENTS, type EventId } from './game/events'
+import { activeEvent, eventYear, eventKey, eventDaysLeft, eventRings, eventOfReward, EVENTS, type EventId } from './game/events'
 import { requestLevel, isEmergency, type LevelRequest } from './game/levelGen'
 import {
   ACHIEVEMENTS, SHIPS, loadMeta, saveMeta, migrate, newlyEarned, unlock, recordRaid, lootOf, totalStars, shipUnlocked, unlockedShips,
@@ -250,6 +250,8 @@ const playingDay = ref('') // the day of the Dagens räd being played
 // 0.6 fas 5: the weekly challenge and the events
 const playingWeek = ref({ week: '', step: 0 }) // the weekly island being played
 const playingEvent = ref({ id: 'midvinterblot' as EventId, year: 0, index: 0 }) // the event island being played
+/** 0.9: the event boss being fought (the event's last island), if any. */
+const eventBossNow = () => (mode.value === 'event' && playingEvent.value.index === EVENT_ISLANDS - 1 ? EVENTS.find(e => e.id === playingEvent.value.id)!.boss : null)
 /** In development an event can be forced with ?event=<id>, so every event can be tried on any day. */
 const forcedEvent = import.meta.env.DEV ? new URLSearchParams(location.search).get('event') : null
 const endless = ref({ round: 0, runSeed: 0, tier: 0 as Tier, over: false, bestBefore: 0 })
@@ -270,7 +272,7 @@ const appVersion = pkg.version
 const worldOf = (i: number) => Math.max(0, worlds.findIndex(w => i >= w.first && i <= w.last))
 function themeNow(): ThemeId {
   if (mode.value === 'boss') return 'boss'
-  if (mode.value === 'event') return 'event'
+  if (mode.value === 'event') return eventBossNow() ? 'boss' : 'event' // 0.9: the event bosses fight to the boss theme
   if (mode.value === 'hero') return WORLD_THEMES[worldOf(heroIndex.value)] ?? 'coast'
   return WORLD_THEMES[worldOf(mode.value === 'campaign' ? current.value : unlocked.value)] ?? 'coast'
 }
@@ -366,9 +368,12 @@ function update(d: RaidUpdate) {
     } else if (mode.value === 'event') {
       const { id, year, index } = playingEvent.value
       const key = eventKey(EVENTS.find(e => e.id === id)!, year)
+      const doneBefore = eventDone(modes.value, key)
       modes.value = recordEventWin(modes.value, key, index, lastStars.value)
       saveModes(modes.value)
       if (eventDone(modes.value, key)) meta.value = grant(meta.value, EVENTS.find(e => e.id === id)!.rewards)
+      // 0.9: every year an event is cleared gives a year ring
+      if (!doneBefore && eventDone(modes.value, key)) toast('🎗️', t('toast.ring', { name: t(`event.${id}`), year }), t('toast.ringText'))
     } else if (mode.value === 'daily') {
       dailyCounted.value = !modes.value.daily.results[playingDay.value]
       modes.value = recordDailyWin(modes.value, playingDay.value, lastStars.value)
@@ -481,7 +486,7 @@ function show(level: Level, title: string, key: string) {
   if (tutorial.value) { tutorial.value = null; scene?.pointAt(null) } // leaving level 1 ends the tour for now
   const ev = mode.value === 'event' ? EVENTS.find(e => e.id === playingEvent.value.id) : null
   scene?.setEventLook(ev ? { decor: ev.decor, island: ev.island, mist: !!ev.mist } : null)
-  scene?.play(level, title, mode.value === 'boss' ? bossOf(bossWorld.value)?.id : undefined)
+  scene?.play(level, title, mode.value === 'boss' ? bossOf(bossWorld.value)?.id : eventBossNow()?.id)
   setMusicTheme(themeNow())
   maybeIntro()
   maybeTutorial()
@@ -635,7 +640,7 @@ async function openEvent(index: number) {
   const year = eventYear(ev, new Date()), tierNow = tier.value
   mode.value = 'event'
   playingEvent.value = { id: ev.id, year, index }
-  let level: Level | null = index === EVENT_ISLANDS - 1 ? ev.finale : cachedLevel(`e:${ev.id}:${year}:${index}:${tierNow}`)
+  let level: Level | null = index === EVENT_ISLANDS - 1 ? ev.boss.level : cachedLevel(`e:${ev.id}:${year}:${index}:${tierNow}`)
   if (!level) {
     generating.value = true
     level = await requestLevel({ kind: 'event', event: ev.id, year, index, tier: tierNow })
@@ -645,6 +650,7 @@ async function openEvent(index: number) {
   }
   show(level, currentTitle(), `v${ev.id}${year}-${index}`)
   queueStory(`event-${ev.id}` as StoryId)
+  if (index === EVENT_ISLANDS - 1) { queueStory(eventBossStory(ev.id)); if (!story.value) scene?.bossEntrance() } // 0.9: the event boss
   for (let i = index + 1; i < EVENT_ISLANDS - 1; i++) prefetch(`e:${ev.id}:${year}:${i}:${tierNow}`, { kind: 'event', event: ev.id, year, index: i, tier: tierNow })
 }
 /** After a won weekly or event island: the next one not yet won (or simply the next). */
@@ -730,7 +736,7 @@ function currentTitle(): string {
     const { id, index } = playingEvent.value
     const name = t(`event.${id}`)
     const ev = EVENTS.find(e => e.id === id)!
-    return index === EVENT_ISLANDS - 1 ? `${ev.icon} ${tr(ev.finale.name, `event.${id}.finale`)}` : t('event.name', { name, n: index + 1 })
+    return index === EVENT_ISLANDS - 1 ? `${ev.boss.icon} ${tr(ev.boss.level.name, `event.${id}.boss`)}` : t('event.name', { name, n: index + 1 })
   }
   return `${current.value + 1}. ${levelName(current.value)}`
 }
@@ -746,7 +752,7 @@ const activeHint = computed(() => {
   if (mode.value === 'weekly') return t('weekly.hint')
   if (mode.value === 'event') {
     const ev = EVENTS.find(e => e.id === playingEvent.value.id)!
-    return playingEvent.value.index === EVENT_ISLANDS - 1 ? tr(ev.finale.hint, `event.${ev.id}.finaleHint`) : t('event.hint')
+    return playingEvent.value.index === EVENT_ISLANDS - 1 ? tr(ev.boss.level.hint, `event.${ev.id}.bossHint`) : t('event.hint')
   }
   return levelHint(current.value)
 })
@@ -846,9 +852,13 @@ function toastReward(id: string) {
   const r = RELICS.find(x => x.id === id)
   if (r) toast(r.icon, t('toast.relic', { name: relicName(r) }), t('toast.relicText'))
 }
-const yardCards = computed(() => yardTab.value === 'ship' ? [] : COSMETICS.filter(c => c.slot === yardTab.value).map(c => ({
-  id: c.id, owned: owns(c.id, ownCtx.value), chosen: meta.value[c.slot] === c.id, lock: sourceText(c.source),
-})))
+const yardCards = computed(() => yardTab.value === 'ship' ? [] : COSMETICS.filter(c => c.slot === yardTab.value).map(c => {
+  const ev = eventOfReward(c.id)
+  return { id: c.id, owned: owns(c.id, ownCtx.value), chosen: meta.value[c.slot] === c.id, lock: sourceText(c.source), rings: ev ? eventRings(modes.value, ev.id) : [] }
+}))
+/** 0.9: the year rings, one per year each event was cleared. */
+const ringView = computed(() => EVENTS.map(e => ({ id: e.id, icon: e.icon, name: t(`event.${e.id}`), years: eventRings(modes.value, e.id) })))
+const ringCount = computed(() => ringView.value.reduce((n, r) => n + r.years.length, 0))
 const albumView = computed(() => RELICS.map(r => ({ ...r, owned: owns(r.id, ownCtx.value), lock: sourceText(r.source) })))
 const albumCount = computed(() => albumView.value.filter(r => r.owned).length)
 /** A longship card: the ship's sheet with the chosen (or tried) sail and shields on top, frame 0. */
@@ -1195,7 +1205,7 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
       </div>
       <div class="isles six">
         <button v-for="(st, i) in eventView.stars" :key="i" :class="{ won: st > 0, on: mode === 'event' && playingEvent.index === i, finale: i === EVENT_ISLANDS - 1 }" @click="openEvent(i)">
-          <span>{{ i === EVENT_ISLANDS - 1 ? t('event.finaleShort') : i + 1 }}</span><small>{{ stars3(st) }}</small>
+          <span>{{ i === EVENT_ISLANDS - 1 ? eventView.ev.boss.icon : i + 1 }}</span><small>{{ stars3(st) }}</small>
         </button>
       </div>
     </div>
@@ -1229,6 +1239,9 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
       >
         <span class="ship-pic" :style="lookPreview(c.id)"></span>
         <strong>{{ cosName(c.id) }}</strong>
+        <span v-if="c.rings.length" class="rings" :aria-label="t('rings.label', { years: c.rings.join(', ') })">
+          <span v-for="y in c.rings" :key="y" class="ring">{{ y }}</span>
+        </span>
         <small v-if="!c.owned">🔒 {{ c.lock }}</small>
         <small v-else-if="c.chosen">{{ t('ship.sailing') }}</small>
         <small v-else>{{ t('ship.choose') }}</small>
@@ -1251,6 +1264,18 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
       <button @click="showAlbum = true">{{ t('map.album') }} <small>{{ albumCount }}/{{ RELICS.length }}</small></button>
       <button @click="showChronicle = true">{{ t('map.chronicle') }}</button>
     </div>
+    <details class="panel">
+      <summary>{{ t('section.rings') }} <span>🎗️ {{ ringCount }}</span></summary>
+      <p class="rings-text"><small>{{ t('rings.text') }}</small></p>
+      <ul class="ring-list">
+        <li v-for="r in ringView" :key="r.id">
+          <span class="badge-icon">{{ r.icon }}</span>
+          <strong>{{ r.name }}</strong>
+          <span v-if="r.years.length" class="rings"><span v-for="y in r.years" :key="y" class="ring">{{ y }}</span></span>
+          <small v-else>{{ t('rings.none') }}</small>
+        </li>
+      </ul>
+    </details>
     <details class="panel">
       <summary>{{ t('section.achievements') }} <span>{{ earnedCount }}/{{ ACHIEVEMENTS.length }}</span></summary>
       <ul class="badges">
