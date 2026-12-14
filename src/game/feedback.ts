@@ -1,7 +1,7 @@
 // Explanations for the player (0.6): why a raid was lost, where it went wrong, why an item
 // cannot be taken and which vikings would find nothing. Pure functions that return text keys
 // and parameters, so they can be tested without Phaser or a language.
-import { selectViking, isAvailable, isAvailableAlone, gateLeft, carriesNothing, type GameState, type LootColor, type Viking } from './engine.ts'
+import { selectViking, isAvailable, isAvailableAlone, gateLeft, carriesNothing, dwarfCanReach, cartLeft, type GameState, type LootColor, type Viking } from './engine.ts'
 import { winnable } from './solver.ts'
 
 export type Text = { key: string; params?: Record<string, string | number>; colors?: LootColor[]; who?: Who }
@@ -38,7 +38,9 @@ export function blockReason(s: GameState, id: string): Text | null {
   const item = s.loot.find(l => l.id === id)
   if (!item || item.collected) return null
   if (item.kind === 'stone') return { key: 'block.stone' }
-  if (item.frozenLeft > 0) return { key: item.snow ? 'block.snow' : 'block.ice', params: { n: item.frozenLeft } }
+  if (item.frozenLeft > 0) return { key: item.rubble ? 'block.rubble' : item.snow ? 'block.snow' : 'block.ice', params: { n: item.frozenLeft } }
+  // 0.9: the mine cart is out; it comes back after the move that makes it roll.
+  if (item.cart && !s.cartIn) return { key: 'block.cart', params: { n: cartLeft(s) } }
   if (item.swap && s.queue.some(v => v.kind === 'danny') && !s.loot.find(l => l.id === item.swap)?.collected) return { key: 'block.swap' }
   if (isAvailable(s, item)) {
     if (item.gold) return { key: 'block.gold' }
@@ -46,9 +48,13 @@ export function blockReason(s: GameState, id: string): Text | null {
     if (item.chain && item.color) return { key: 'block.chain', who: { kind: 'normal', color: item.color } }
     if (item.heavy && item.color) return { key: 'block.heavy', who: { kind: 'normal', color: item.color } }
     if (item.wisp && item.color) return { key: 'block.wisp', who: { kind: 'normal', color: item.color }, colors: [item.wisp] }
+    if (item.cavein.length && item.color) return { key: 'block.cavein', who: { kind: 'normal', color: item.color } }
     return item.color ? { key: 'block.free', who: { kind: 'normal', color: item.color } } : null
   }
   if (item.chain && isAvailableAlone(s, item)) return { key: 'block.chainPartner' }
+  // 0.9: out of reach from the front, but a dwarf could dig it out from below.
+  const dwarves = [...s.queue, ...s.waiting].some(v => v.kind === 'dwarf' && v.color === item.color)
+  if (dwarves && dwarfCanReach(s, item) && item.color) return { key: 'block.dwarf', who: { kind: 'dwarf', color: item.color } }
   if (item.tidePile >= 0) {
     const pile = s.tides[item.tidePile]
     if (pile[pile.length - 1] !== item.id) return { key: 'block.tide' }

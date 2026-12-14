@@ -1,6 +1,6 @@
 // Screen reader (0.9): the game is drawn on a canvas a screen reader cannot see, so every move is
 // also told in words in a live region – who was sent, what was taken, the seats and what can be chosen next.
-import { SELECTABLE, isAvailable, mainSeats, type GameState } from './engine.ts'
+import { SELECTABLE, isAvailable, mainSeats, cartLeft, type GameState } from './engine.ts'
 import { whoOf, lossExplanation } from './feedback.ts'
 import { t, tn, say, whoText } from './i18n.ts'
 import type { LootColor } from './engine.ts'
@@ -26,6 +26,7 @@ export function describeBoard(s: GameState): string {
     `${tn('a11y.left', loot.length)}.`,
     colors.length ? t('a11y.reach', { colors: list(colors) }) : t('a11y.reachNone'),
     t('a11y.seats', { n: mainSeats(s), slots }),
+    ...(s.cart ? [t(s.cartIn ? 'a11y.cartIn' : 'a11y.cartOut', { n: cartLeft(s) })] : []),
   ].join(' ')
 }
 
@@ -55,6 +56,8 @@ export function describeMove(before: GameState, after: GameState, vikingId: stri
   if (after.events.some(e => e.type === 'wait' && e.vikingId === vikingId)) parts.push(t('a11y.sat'))
   else if (!took && v?.kind !== 'scout') parts.push(t('a11y.tookNothing'))
   if (waiters) parts.push(tn('a11y.waitersTook', waiters))
+  const covered = after.events.reduce((n, e) => n + (e.type === 'cavein' ? e.covered.length : 0), 0)
+  if (covered) parts.push(tn('a11y.cavein', covered))
   parts.push(describeNow(after))
   return parts.join(' ')
 }

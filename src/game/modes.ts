@@ -7,12 +7,13 @@ import type { Level } from './levels.ts'
 const WORLD_MECHANICS: Mechanic[][] = [
   [], ['house', 'stone', 'jarl', 'wild', 'hidden'], ['key', 'ice', 'ships', 'scout'], ['keg', 'tide', 'cage', 'raven'],
   ['gold', 'gate', 'valkyrie'], ['wisp', 'chain', 'draug'], ['heavy', 'avalanche', 'giant'],
+  ['dwarf', 'cart', 'cavein'],
 ]
-export type Tier = 0 | 1 | 2 | 3 | 4 | 5 | 6
+export type Tier = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7
 
 /**
  * 0 = only plain loot, 1 = + Fjordarna, 2 = + Isriket, 3 = + Muspelheim, 4 = + Asgård, 5 = + Niflheim,
- * 6 = + Jotunheim. `completed[w]` = world w's last level is won.
+ * 6 = + Jotunheim, 7 = + Svartalfheim. `completed[w]` = world w's last level is won.
  */
 export function tierFor(completed: boolean[]): Tier {
   if (!completed[1]) return 0
@@ -20,7 +21,8 @@ export function tierFor(completed: boolean[]): Tier {
   if (!completed[3]) return 2
   if (!completed[4]) return 3
   if (!completed[5]) return 4
-  return completed[6] ? 6 : 5
+  if (!completed[6]) return 5
+  return completed[7] ? 7 : 6
 }
 export const mechanicsForTier = (tier: Tier): Mechanic[] => WORLD_MECHANICS.slice(0, tier + 1).flat()
 
@@ -47,7 +49,11 @@ export function withMechanic(spec: Spec, m: Mechanic, rand: () => number): Spec 
     case 'draug': return spec.giants ? spec : { ...spec, draugs: 1 }
     case 'heavy': return { ...spec, heavies: 1 + Math.floor(rand() * 2) }
     case 'avalanche': return { ...spec, avalanche: 3 + Math.floor(rand() * 2) }
-    case 'giant': return spec.tides || spec.chains || spec.draugs ? spec : { ...spec, giants: 1 }
+    case 'giant': return spec.tides || spec.chains || spec.draugs || spec.cart ? spec : { ...spec, giants: 1 }
+    // 0.9 (Svartalfheim): the cart stays away from the giant (he would lift loot off it).
+    case 'dwarf': return { ...spec, dwarfs: 1 }
+    case 'cart': return spec.giants ? spec : { ...spec, cart: 2 + Math.floor(rand() * 2) }
+    case 'cavein': return { ...spec, caveins: 1 }
     case 'danny': return spec // Danny Dingus only visits the campaign levels (not the generated raids)
   }
 }

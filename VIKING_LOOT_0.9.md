@@ -1,6 +1,6 @@
 # Viking Loot 0.9 – Svartalfheim, händelsebossar, en levande by och Play Store
 
-> **Status (2026-12-14):** Fas 1 är klar: flytta sparningen som fil eller kod, skärmläsare, tangentbord, större text, kontrast och tryckytor. Nästa: fas 2 (Svartalfheims mekaniker). Användaren startar varje fas själv.
+> **Status (2026-12-14):** Fas 1–2 är klara: flytta sparningen, tillgänglighet, och regelmotorn för Svartalfheims tre mekaniker (dvärgen, gruvvagnen och raset). Nästa: fas 3 (Svartalfheim, bana 85–96, och Brokk). Användaren startar varje fas själv.
 
 ## Syfte
 
@@ -113,6 +113,36 @@ Den här fasen kommer först. Play Store-appen (fas 6) har en egen lagring, så 
 **Tester** i `svartalfheim.test.ts`:
 - brute-force-kontroll av lösarnyckeln
 - regressionstest: banorna 1–84, bossarna och händelserna har samma siffror från lösaren som i 0.8
+
+**Så blev det (fas 2):**
+- **Dvärgen** (`dwarf(R)`, kind `dwarf`):
+  - Tar skatten **längst bak** i en hög, alltså den som inget står bakom, i sin egen färg. Han bär två, som en vanlig viking.
+  - En ensam skatt är både främst och bakerst, och han fortsätter gräva efter varje skatt han tar.
+  - Han gräver underifrån, så en sten framför stoppar honom inte. Dolda, frusna, låsta, kedjade skatter och skatter i tidvattnet lämnar han i fred.
+  - En väntande dvärg tar nästa bakre skatt i sin färg så fort den dyker upp.
+  - Scenen visar en mindre viking med ⛏️ och texten "BAKIFRÅN" på kortet.
+- **Gruvvagnen** (en hög som börjar med `=`, och banan får `cart: N`):
+  - Rullar ut i **slutet** av vart N:e drag och in igen efter N drag till. Den börjar inne.
+  - När den är ute går skatterna i den inte att nå. När den rullar in får de väntande vikingarna en chans direkt.
+  - Valideringen kräver både perioden och skatter i vagnen, ett heltal ≥ 2, inga stenar, kedjor eller tidvatten i vagnen, och ingen jätte på banan.
+  - Ny händelse: `cart`.
+  - Scenen har räls under högen som svänger av mot kanten. Högen bleknar när vagnen är ute, och nedräkningen "🛤️→ N" (ut) eller "🛤️← N" (in) står uppe till höger.
+- **Raset** (`@r`):
+  - Den märkta skatten täcker de **främsta** skatterna i högarna bredvid med sten när den plundras. Det som står bakom täcks inte.
+  - Stenen ligger kvar under nästa drag och är borta när draget efter börjar. Det är samma räknare som isen och snön, med flaggan `rubble`, och ett krutfat blåser bort den.
+  - Ny händelse: `cavein`.
+  - Scenen visar 🧱 på skatten och en stenhög med "🧱N" på det som täcks, med skakning och stenflisor.
+- **Lösaren:** nyckeln tar med rasmassorna (de beror på när skatten togs) och vagnens läge och nedräkning. Ett test jämför med en sökning utan minne.
+- **Regression:** banorna 1–84, de sju bossarna, händelsernas finaler och Dagens räd för nivå 0–6 ger exakt samma siffror som i 0.8.
+- **Övrigt:**
+  - Generatorn har fälten `dwarfs`, `cart` och `caveins`. I ett pussel måste dvärgen göra skillnad jämfört med en vanlig viking.
+  - Nivå 7 i lägena gäller när Svartalfheim är klarat, och vagnen blandas aldrig med jätten.
+  - Introkort och förklaringar ("Står bakom – men en gul dvärg gräver fram den underifrån", "Gruvvagnen är ute …", "Under rasmassor …") finns på svenska och engelska.
+  - Uppläsningen nämner dvärgar, vagnens läge och ras.
+  - Två tillfälliga ljud: vagnen och raset.
+  - Hjältemodets regler gäller per bana, så de kommer med banorna i fas 3.
+- **Tester:** `svartalfheim.test.ts` (15 tester).
+- **Kontroll i Chrome:** en testbana med alla tre mekanikerna spelades till vinst. Dvärgen tog skatten bakifrån, vagnen rullade ut och in, raset täckte två skatter och försvann, och konsolen visade inga fel.
 
 ## 3. Svartalfheim (bana 85–96), bossen Brokk, berättelse och grafik
 

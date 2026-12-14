@@ -469,6 +469,18 @@ export const sfx = {
     noise(0.2, 300, 0.6, 0.45)
     tone(60, 0.35, { type: 'sine', vol: 0.18, slide: 40, at: 0.45 })
   },
+  /** The mine cart rolls on its rails (0.9): a clatter of wheels and a squeal. */
+  cart() {
+    for (let k = 0; k < 4; k++) noise(0.06, 1800, 0.12, k * 0.11)
+    tone(1400, 0.25, { type: 'sawtooth', vol: 0.025, slide: 1100, lowpass: 3000, at: 0.1 })
+    tone(70, 0.5, { type: 'sine', vol: 0.08, slide: 60 })
+  },
+  /** A cave-in (0.9): a crack, then rock tumbling down. */
+  cavein() {
+    noise(0.08, 4000, 0.25)
+    tone(90, 0.6, { type: 'sine', vol: 0.18, slide: 45, at: 0.05 })
+    noise(0.7, 500, 0.45, 0.1)
+  },
   /** The ship sails into a newly opened world on the map: wind and a horn (0.7). */
   sail() {
     noise(0.8, 900, 0.18)

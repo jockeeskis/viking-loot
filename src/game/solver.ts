@@ -33,7 +33,11 @@ function key(s: GameState): string {
   // are keyed; after a giant the piles are no longer the level's, so the blocking is keyed.
   const snow = s.avalanche ? `|${s.moves}:${s.loot.map(l => (l.collected ? '' : l.frozenLeft)).join('')}` : ''
   const piles = s.loot.some(l => l.onto) ? `|${s.loot.map(l => (l.collected ? '' : l.blockedBy.join('.'))).join('/')}` : ''
-  return `${loot}|${queue}|${waiting}${tides}${wisps}${taken}${swaps}${snow}${piles}`
+  // 0.9: rock from a cave-in lies where it fell, so with cave-ins the ice is keyed; the cart's position
+  // and countdown follow from the move count.
+  const rock = !s.avalanche && s.loot.some(l => l.cavein.length) ? `|${s.loot.map(l => (l.collected ? '' : l.frozenLeft)).join('')}` : ''
+  const cart = s.cart ? `|${s.cartIn ? 'i' : 'o'}${s.moves % s.cart}` : ''
+  return `${loot}|${queue}|${waiting}${tides}${wisps}${taken}${swaps}${snow}${piles}${rock}${cart}`
 }
 
 function searcher() {

@@ -56,7 +56,7 @@ const DEFAULT_TRIES = 20000
 const KEEP = 6 // candidates collected per spec
 const fmtQueue = (q: QueueEntry[]) => q.map(e =>
   typeof e === 'string' ? e[0].toUpperCase()
-    : e.kind === 'jarl' ? `jarl(${e.color[0].toUpperCase()})` : e.kind === 'wild' ? 'WILD' : e.kind === 'valkyrie' ? 'VALK' : e.kind === 'draug' ? 'DRAUG' : e.kind === 'giant' ? 'GIANT' : e.kind === 'danny' ? 'DANNY' : 'SCOUT').join(', ')
+    : e.kind === 'jarl' ? `jarl(${e.color[0].toUpperCase()})` : e.kind === 'wild' ? 'WILD' : e.kind === 'valkyrie' ? 'VALK' : e.kind === 'draug' ? 'DRAUG' : e.kind === 'giant' ? 'GIANT' : e.kind === 'danny' ? 'DANNY' : e.kind === 'dwarf' ? `dwarf(${e.color[0].toUpperCase()})` : 'SCOUT').join(', ')
 
 const args = process.argv.slice(2)
 const bosses = args.includes('--bosses')
@@ -80,7 +80,7 @@ for (const spec of (bosses ? BOSS_SPECS : events ? EVENT_SPECS : SPECS).filter(s
   // Intro levels prefer few lines (simple); puzzles prefer many (more to think about).
   const sorted = found.sort((a, b) => (spec.min === 1 ? a.lines - b.lines : b.lines - a.lines)).slice(0, 3)
   for (const f of sorted) {
-    const ships = (f.ships ? `, ships ${JSON.stringify(f.ships).replaceAll('"', '')}` : '') + (f.raven ? `, raven ${f.raven}` : '') + (f.avalanche ? `, avalanche ${f.avalanche}` : '')
+    const ships = (f.ships ? `, ships ${JSON.stringify(f.ships).replaceAll('"', '')}` : '') + (f.raven ? `, raven ${f.raven}` : '') + (f.avalanche ? `, avalanche ${f.avalanche}` : '') + (f.cart ? `, cart ${f.cart}` : '')
     console.log(`  stacks(${JSON.stringify(f.columns).replaceAll('"', "'").replaceAll(',', ', ')}), queue [${fmtQueue(f.queue)}]${ships}  ` +
       `win ${(f.rate * 100).toFixed(1)} % of ${f.lines} lines, par ${f.par}`)
   }

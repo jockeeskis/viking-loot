@@ -15,13 +15,16 @@ export type Level = {
   raven?: number
   /** Optional since 0.8: snow covers the front item of every pile at the end of every N-th move. */
   avalanche?: number
+  /** Optional since 0.9: the mine cart rolls out or back in at the end of every N-th move. */
+  cart?: number
 }
 
-/** The level-wide options of a level (the raven, the avalanche), for createGame and validateLevelGraph. */
-export const optionsOf = (l: Pick<Level, 'raven' | 'avalanche'>): GameOptions =>
-  (l.avalanche ? { raven: l.raven, avalanche: l.avalanche } : { raven: l.raven })
+/** The level-wide options of a level (the raven, the avalanche, the cart), for createGame and validateLevelGraph. */
+export const optionsOf = (l: Pick<Level, 'raven' | 'avalanche' | 'cart'>): GameOptions => ({
+  raven: l.raven, ...(l.avalanche ? { avalanche: l.avalanche } : {}), ...(l.cart ? { cart: l.cart } : {}),
+})
 /** Start a game of a level, with every level-wide option (ships, raven, avalanche). */
-export const startGame = (l: Pick<Level, 'loot' | 'queue' | 'ships' | 'raven' | 'avalanche'>) =>
+export const startGame = (l: Pick<Level, 'loot' | 'queue' | 'ships' | 'raven' | 'avalanche' | 'cart'>) =>
   createGame(l.loot, l.queue, l.ships, optionsOf(l))
 
 const R: LootColor = 'red', B: LootColor = 'blue', Y: LootColor = 'yellow'
@@ -46,6 +49,8 @@ export const DRAUG: QueueEntry = { kind: 'draug' }
 export const DANNY: QueueEntry = { kind: 'danny' }
 /** 0.8: the giant moves the front item of the tallest pile to the front of the shortest. */
 export const GIANT: QueueEntry = { kind: 'giant' }
+/** 0.9: a dwarf digs in from below and takes the back item of a pile, in his colour. */
+export const dwarf = (color: LootColor): QueueEntry => ({ kind: 'dwarf', color })
 /** A level as it was before Danny Dingus joined it (the regression tests compare these with older numbers). */
 export function withoutDanny<L extends { loot: LevelLoot[]; queue: QueueEntry[] }>(l: L): L {
   return {
@@ -59,19 +64,19 @@ const code: Record<string, LootColor> = { r: R, b: B, y: Y }
 
 type Token = {
   ch: string; hidden: boolean; frozen: number; key: boolean; chest: boolean; keg: boolean; cage: LootColor | null; gate: number
-  chain: boolean; wisp: LootColor | null; swap: boolean; heavy: boolean
+  chain: boolean; wisp: LootColor | null; swap: boolean; heavy: boolean; cavein: boolean
 }
-const fresh = (): Omit<Token, 'ch'> => ({ hidden: false, frozen: 0, key: false, chest: false, keg: false, cage: null, gate: 0, chain: false, wisp: null, swap: false, heavy: false })
+const fresh = (): Omit<Token, 'ch'> => ({ hidden: false, frozen: 0, key: false, chest: false, keg: false, cage: null, gate: 0, chain: false, wisp: null, swap: false, heavy: false, cavein: false })
 /**
  * Split a pile string into tokens. Prefixes (any order) apply to the next letter: `?` hidden, `~N` ice,
  * `!` key, `#` locked chest, `*` powder keg, `%N` gate, `-` chain. `&rb` is a red cage holding a blue prisoner,
- * `r/b` a will-o'-wisp switching between red and blue, `^` an item Danny Dingus swaps, `+` heavy loot.
- * A leading `≈` marks a tide pile (handled by `stacks`).
+ * `r/b` a will-o'-wisp switching between red and blue, `^` an item Danny Dingus swaps, `+` heavy loot,
+ * `@` an item that causes a cave-in. A leading `≈` marks a tide pile, a leading `=` the mine cart (handled by `stacks`).
  */
 function tokens(col: string): Token[] {
   const out: Token[] = []
   let t = fresh()
-  for (let i = col.startsWith('≈') ? 1 : 0; i < col.length; i++) {
+  for (let i = col.startsWith('≈') || col.startsWith('=') ? 1 : 0; i < col.length; i++) {
     const c = col[i]
     if (c === '?') t.hidden = true
     else if (c === '!') t.key = true
@@ -80,6 +85,7 @@ function tokens(col: string): Token[] {
     else if (c === '-') t.chain = true
     else if (c === '^') t.swap = true
     else if (c === '+') t.heavy = true
+    else if (c === '@') t.cavein = true
     else if (c === '&') {
       const [loot, prisoner] = [col[i + 1], col[i + 2]]
       if (!loot || !prisoner || !/[rby]/.test(loot) || !/[rby]/.test(prisoner)) throw new Error(`"&" needs a cage colour and a prisoner colour in "${col}"`)
@@ -95,6 +101,7 @@ function tokens(col: string): Token[] {
       if (!/[rbyRBYs$]/.test(c)) throw new Error(`Unknown pile letter "${c}" in "${col}"`)
       if (c === '$' && (t.key || t.chest || t.keg || t.gate)) throw new Error(`Gold is plain loot ("${col}")`)
       if (c === 's' && t.gate) throw new Error(`A stone cannot have a gate ("${col}")`)
+      if (c === 's' && t.cavein) throw new Error(`A stone cannot cause a cave-in ("${col}")`)
       if ((t.key || t.chest || t.keg) && c !== c.toLowerCase()) throw new Error(`Keys, chests and kegs are ordinary loot, not houses ("${col}")`)
       if (t.chain && !/[rby]/.test(c)) throw new Error(`Only plain loot can be chained ("${col}")`)
       if (t.heavy && (!/[rby]/.test(c) || t.chain || t.key || t.chest || t.keg || t.gate || t.swap || col[i + 1] === '/')) throw new Error(`Heavy loot is plain loot ("${col}")`)
@@ -130,6 +137,9 @@ function tokens(col: string): Token[] {
  * fourth, piles left to right and back→front) and are only taken together · `^r` an item Danny Dingus
  * swaps when he reaches the front three; pairs form in reading order like chains (at most two pairs).
  * 0.8: `+r` heavy red loot – it fills both carry slots of a normal viking.
+ * 0.9: a pile starting with `=` rides the mine cart (only reachable while the cart is in; set the level's
+ * `cart`) · `@r` a red item that causes a cave-in: taking it covers the front items of the neighbouring
+ * piles with rock for the next move.
  * A stone crumbles when an item next to it (in a neighbouring pile, at about the same
  * depth) is plundered. What stands behind a stone also stays behind the item in front of
  * the stone, so a pile is always emptied front to back.
@@ -143,6 +153,9 @@ export function stacks(columns: string[]): LevelLootPlaced[] {
   const idOf = (c: number, row: number) => `c${c + 1}-${row + 1}`
   const keysOf = (color: LootColor) => piles.flatMap((p, c) => p.flatMap((t, row) => (t.key && code[t.ch] === color ? [idOf(c, row)] : [])))
   const tidal = columns.map(col => col.startsWith('≈'))
+  const onCart = columns.map(col => col.startsWith('='))
+  /** 0.9: a cave-in covers the fronts of the neighbouring piles, so it lists every loot item there. */
+  const caveinOf = (c: number) => [c - 1, c + 1].filter(nc => nc >= 0 && nc < n).flatMap(nc => piles[nc].flatMap((t, r) => (t.ch === 's' ? [] : [idOf(nc, r)])))
   const tideIndex = (c: number) => tidal.slice(0, c).filter(Boolean).length
   /** Stones, ice and tarps a keg at (c, row) reaches: its own and the neighbouring piles, within one row. */
   const blastOf = (c: number, row: number) => {
@@ -164,7 +177,7 @@ export function stacks(columns: string[]): LevelLootPlaced[] {
   const swapped = piles.flatMap((p, c) => p.flatMap((t, row) => (t.swap ? [idOf(c, row)] : [])))
   if (swapped.length % 2) throw new Error(`Danny's swaps come in pairs (${swapped.length} found)`)
   const swapOf = (id: string) => { const k = swapped.indexOf(id); return k < 0 ? undefined : swapped[k ^ 1] }
-  return piles.flatMap((pile, c) => pile.map(({ ch, hidden, frozen, key, chest, keg, cage, gate, wisp, heavy }, row) => {
+  return piles.flatMap((pile, c) => pile.map(({ ch, hidden, frozen, key, chest, keg, cage, gate, wisp, heavy, cavein }, row) => {
     const id = idOf(c, row)
     const at: [number, number] = [xOf(c), yOf(c, row)]
     // Blocked by everything in front up to and including the first non-stone item (not in a tide pile).
@@ -174,6 +187,7 @@ export function stacks(columns: string[]): LevelLootPlaced[] {
       if (pile[k].ch !== 's') break
     }
     if (tidal[c] && (ch === 's' || chest)) throw new Error(`No stones or locked chests in a tide pile ("${columns[c]}")`)
+    if (onCart[c] && ch === 's') throw new Error(`No stones in the mine cart ("${columns[c]}")`)
     if (ch === 's') {
       // Cleared by the closest non-stone item(s) in each neighbouring pile.
       const clearedBy: string[] = []
@@ -190,6 +204,8 @@ export function stacks(columns: string[]): LevelLootPlaced[] {
       if (hidden) g = { ...g, hidden: true }
       if (frozen) g = { ...g, frozen }
       if (tidal[c]) g = { ...g, tidePile: tideIndex(c) }
+      if (onCart[c]) g = { ...g, cart: true }
+      if (cavein) g = { ...g, cavein: caveinOf(c) }
       return g
     }
     const color = code[ch.toLowerCase()]
@@ -207,6 +223,8 @@ export function stacks(columns: string[]): LevelLootPlaced[] {
     const swapWith = swapOf(id)
     if (swapWith) l = { ...l, swap: swapWith }
     if (tidal[c]) l = { ...l, tidePile: tideIndex(c) }
+    if (onCart[c]) l = { ...l, cart: true }
+    if (cavein) l = { ...l, cavein: caveinOf(c) }
     if (chest) {
       const lockedBy = keysOf(color)
       if (!lockedBy.length) throw new Error(`Chest ${id} has no ${color} key in the level`)

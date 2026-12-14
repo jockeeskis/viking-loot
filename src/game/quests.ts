@@ -126,7 +126,7 @@ export function parseQuests(raw: string | null): QuestProgress {
     const d = raw ? JSON.parse(raw) : null
     if (!d || typeof d !== 'object') return q
     if (isDay(d.day)) q.day = d.day
-    if ([0, 1, 2, 3, 4, 5, 6].includes(d.tier)) q.tier = d.tier
+    if ([0, 1, 2, 3, 4, 5, 6, 7].includes(d.tier)) q.tier = d.tier
     q.hero = d.hero === true
     if (Array.isArray(d.counts)) q.counts = [0, 1, 2].map(i => nonNeg(d.counts[i]))
     if (Array.isArray(d.done)) q.done = [0, 1, 2].map(i => d.done[i] === true)

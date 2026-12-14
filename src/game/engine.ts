@@ -50,7 +50,7 @@
 
 export type LootColor = 'red' | 'blue' | 'yellow'
 export type ItemKind = 'loot' | 'stone'
-export type VikingKind = 'normal' | 'jarl' | 'wild' | 'scout' | 'valkyrie' | 'draug' | 'danny' | 'giant'
+export type VikingKind = 'normal' | 'jarl' | 'wild' | 'scout' | 'valkyrie' | 'draug' | 'danny' | 'giant' | 'dwarf'
 
 export type LootItem = {
   id: string
@@ -76,6 +76,9 @@ export type LootItem = {
   heavy: boolean // 0.8: fills two carry slots
   snow: boolean // 0.8: the frozenLeft comes from an avalanche (looks like snow, not ice)
   onto: string | null // 0.8: the item the giant put this one in front of (null = where the level put it)
+  cart: boolean // 0.9: rides the mine cart – only reachable while the cart is in
+  cavein: string[] // 0.9: taking it brings rock down on the fronts among these items (the neighbouring piles)
+  rubble: boolean // 0.9: the frozenLeft comes from a cave-in (looks like rock, not ice)
 }
 
 export type Viking = {
@@ -117,6 +120,8 @@ export type GameEvent =
   | { type: 'danny'; vikingId: string; pairs: [string, string][] } // Danny Dingus swapped these pairs and left
   | { type: 'avalanche'; lootIds: string[] } // 0.8: snow covered the front item of every pile
   | { type: 'giant'; vikingId: string; lootId: string | null; onto: string | null } // 0.8: the giant moved an item (null: nothing to move)
+  | { type: 'cart'; in: boolean } // 0.9: the mine cart rolled in (its loot can be reached) or out
+  | { type: 'cavein'; lootId: string; covered: string[] } // 0.9: taking lootId brought rock down on these fronts
 
 export type GameState = {
   loot: LootItem[]
@@ -132,6 +137,8 @@ export type GameState = {
   raven: number // the raven comes every N-th move (0 = no raven)
   taken: string[] // ids of taken items in the order they were taken (the draug puts back the last)
   avalanche: number // 0.8: snow falls at the end of every N-th move (0 = no avalanche)
+  cart: number // 0.9: the mine cart rolls in or out at the end of every N-th move (0 = no cart)
+  cartIn: boolean // 0.9: the cart is in, so its loot can be reached (it starts in)
 }
 
 export const SELECTABLE = 3
@@ -163,10 +170,13 @@ export type LevelLoot = {
   chain?: string
   swap?: string
   heavy?: boolean
+  cart?: boolean // 0.9
+  cavein?: string[] // 0.9
 }
-/** Level-wide options (0.5; 0.8 the avalanche). */
-export type GameOptions = { raven?: number; avalanche?: number }
+/** Level-wide options (0.5; 0.8 the avalanche; 0.9 the mine cart). */
+export type GameOptions = { raven?: number; avalanche?: number; cart?: number }
 export type QueueEntry = LootColor | { kind: 'jarl'; color: LootColor } | { kind: 'wild' } | { kind: 'scout' } | { kind: 'valkyrie' } | { kind: 'draug' } | { kind: 'danny' } | { kind: 'giant' }
+  | { kind: 'dwarf'; color: LootColor }
 export type ShipSpec = { slots: number; color?: LootColor }
 /** One ship with WAITING_SLOTS seats, as in every level before 0.4. */
 export const DEFAULT_SHIPS: ShipSpec[] = [{ slots: WAITING_SLOTS }]
@@ -180,6 +190,7 @@ export function makeViking(entry: QueueEntry, index: number): Viking {
   if (entry.kind === 'draug') return { ...base, kind: 'draug', color: null, capacity: 0 }
   if (entry.kind === 'danny') return { ...base, kind: 'danny', color: null, capacity: 0 }
   if (entry.kind === 'giant') return { ...base, kind: 'giant', color: null, capacity: 0 }
+  if (entry.kind === 'dwarf') return { ...base, kind: 'dwarf', color: entry.color, capacity: CAPACITY }
   return { ...base, kind: 'wild', color: null, capacity: CAPACITY }
 }
 
@@ -213,6 +224,9 @@ export function createGame(loot: LevelLoot[], queue: QueueEntry[], ships: ShipSp
     heavy: !!l.heavy,
     snow: false,
     onto: null,
+    cart: !!l.cart,
+    cavein: [...(l.cavein ?? [])],
+    rubble: false,
   }))
   // Tide piles keep the level order of their items (back→front).
   const tides: string[][] = []
@@ -231,6 +245,8 @@ export function createGame(loot: LevelLoot[], queue: QueueEntry[], ships: ShipSp
     raven: options.raven ?? 0,
     taken: [],
     avalanche: options.avalanche ?? 0,
+    cart: options.cart ?? 0,
+    cartIn: true,
   }
   // Anything reachable from the start is visible from the start.
   const start = state
@@ -249,6 +265,7 @@ export function isAvailable(state: GameState, item: LootItem): boolean {
 /** Whether an item could be reached if it were not chained to anything (0.7). */
 export function isAvailableAlone(state: GameState, item: LootItem): boolean {
   if (item.collected || item.frozenLeft > 0) return false
+  if (item.cart && !state.cartIn) return false // 0.9: the mine cart is out
   // In a tide pile only the current front item can be reached.
   if (item.tidePile >= 0) {
     const pile = state.tides[item.tidePile]
@@ -268,6 +285,24 @@ export function gateLeft(state: GameState, item: LootItem): number {
 /** Vikings that carry nothing: Sigrid the scout, the valkyrie, the draug, Danny Dingus and the giant. */
 export const carriesNothing = (v: Pick<Viking, 'kind'>) =>
   v.kind === 'scout' || v.kind === 'valkyrie' || v.kind === 'draug' || v.kind === 'danny' || v.kind === 'giant'
+
+/**
+ * The back of a pile (0.9): nothing still on the island stands behind it. A dwarf digs his way in
+ * from below and takes the back item instead of the front one – but only loot whose colour shows,
+ * outside the tide and not chained (a chained pair is always taken from the front).
+ */
+export function isBack(state: GameState, item: LootItem): boolean {
+  return !state.loot.some(l => !l.collected && l.blockedBy.includes(item.id))
+}
+export function dwarfCanReach(state: GameState, item: LootItem): boolean {
+  if (item.kind !== 'loot' || item.collected || item.hidden || item.frozenLeft > 0 || item.tidePile >= 0 || item.chain) return false
+  if (item.cart && !state.cartIn) return false
+  const gone = (id: string) => state.loot.find(l => l.id === id)?.collected ?? true
+  return item.lockedBy.every(gone) && gateLeft(state, item) === 0 && isBack(state, item)
+}
+/** Whether this viking can get at the item: a dwarf from the back of a pile, everyone else from the front. */
+export const canReach = (state: GameState, v: Pick<Viking, 'kind'>, item: LootItem) =>
+  (v.kind === 'dwarf' ? dwarfCanReach(state, item) : isAvailable(state, item))
 
 /** Loot (not stones) that a viking could take right now. */
 export function getAvailableLoot(state: GameState): LootItem[] {
@@ -323,6 +358,7 @@ function settleBoard(state: GameState, takenId: string, events: GameEvent[]): Ga
       }
     }
   }
+  if (taken.cavein.length) s = caveIn(s, taken, events)
   for (const st of s.loot) {
     if (st.kind === 'stone' && !st.collected && st.clearedBy.includes(takenId)) {
       s = { ...s, loot: s.loot.map(l => (l.id === st.id ? { ...l, collected: true } : l)) }
@@ -332,6 +368,17 @@ function settleBoard(state: GameState, takenId: string, events: GameEvent[]): Ga
   return revealReachable(s, events)
 }
 
+/**
+ * A cave-in (0.9): taking a marked item brings rock down on the front items of the neighbouring piles.
+ * Like the avalanche's snow it reuses the ice: covered for the next move, clear the move after.
+ */
+function caveIn(state: GameState, taken: LootItem, events: GameEvent[]): GameState {
+  const covered = state.loot.filter(l => taken.cavein.includes(l.id) && l.kind === 'loot' && isFront(state, l) && l.frozenLeft < 2).map(l => l.id)
+  events.push({ type: 'cavein', lootId: taken.id, covered })
+  if (!covered.length) return state
+  return { ...state, loot: state.loot.map(l => (covered.includes(l.id) ? { ...l, frozenLeft: 2, rubble: l.rubble || l.frozenLeft === 0 } : l)) }
+}
+
 /** A powder keg goes off: stones in reach crumble, ice melts and tarps blow away. Loot is never destroyed. */
 function explode(state: GameState, keg: LootItem, events: GameEvent[]): GameState {
   events.push({ type: 'explode', lootId: keg.id })
@@ -339,7 +386,7 @@ function explode(state: GameState, keg: LootItem, events: GameEvent[]): GameStat
     if (!keg.blasts.includes(l.id) || l.collected) return l
     if (l.kind === 'stone') { events.push({ type: 'crumble', lootId: l.id }); return { ...l, collected: true } }
     let n = l
-    if (n.frozenLeft > 0) { events.push({ type: 'thaw', lootId: n.id }); n = { ...n, frozenLeft: 0, snow: false } }
+    if (n.frozenLeft > 0) { events.push({ type: 'thaw', lootId: n.id }); n = { ...n, frozenLeft: 0, snow: false, rubble: false } }
     if (n.hidden) { events.push({ type: 'reveal', lootId: n.id }); n = { ...n, hidden: false } }
     return n
   })
@@ -370,7 +417,7 @@ function meltIce(state: GameState, events: GameEvent[]): GameState {
   if (!state.loot.some(l => l.frozenLeft > 0)) return state
   const loot = state.loot.map(l => {
     if (l.frozenLeft <= 0) return l
-    if (l.frozenLeft === 1) { events.push({ type: 'thaw', lootId: l.id }); return { ...l, frozenLeft: 0, snow: false } }
+    if (l.frozenLeft === 1) { events.push({ type: 'thaw', lootId: l.id }); return { ...l, frozenLeft: 0, snow: false, rubble: false } }
     return { ...l, frozenLeft: l.frozenLeft - 1 }
   })
   return revealReachable({ ...state, loot }, events)
@@ -397,7 +444,7 @@ function collectInto(state: GameState, viking: Viking, fromWaiting: boolean, eve
   let s = state
   let v = viking
   while (!isFull(v)) {
-    const item = s.loot.find(l => l.kind === 'loot' && isAvailable(s, l) && canTake(v, l))
+    const item = s.loot.find(l => l.kind === 'loot' && canReach(s, v, l) && canTake(v, l))
     if (!item) break
     if (v.color === null && !item.gold) {
       v = { ...v, color: item.color }
@@ -463,8 +510,24 @@ function endMove(state: GameState, events: GameEvent[]): GameState {
     s = resolveWaiting({ ...s, loot }, events)
   }
   if (isWon(s)) return s
+  s = cartRolls(s, events)
+  if (isWon(s)) return s
   return dannyVisit(avalancheFalls(s, events), events)
 }
+
+/**
+ * The mine cart (0.9) rolls out or back in at the end of every N-th move. While it is out its loot
+ * cannot be reached; when it rolls in, the waiting vikings get a chance at once.
+ */
+function cartRolls(state: GameState, events: GameEvent[]): GameState {
+  if (!state.cart || state.moves === 0 || state.moves % state.cart !== 0) return state
+  const cartIn = !state.cartIn
+  events.push({ type: 'cart', in: cartIn })
+  const s = { ...state, cartIn }
+  return cartIn ? resolveWaiting(revealReachable(s, events), events) : s
+}
+/** Moves left until the cart rolls (in or out) next, counting the move that makes it roll. */
+export const cartLeft = (state: GameState) => (state.cart ? state.cart - (state.moves % state.cart) : 0)
 
 /**
  * The front item of a pile: not taken, and nothing left in front of it. Stones count as fronts too
@@ -681,8 +744,7 @@ export function evaluateGameStatus(state: GameState): GameStatus {
   if (state.status === 'lost') return 'lost'
   if (mainFull(state)) return 'lost'
   if (state.queue.length > 0) return 'playing'
-  const available = getAvailableLoot(state)
-  const waiterCanMove = state.waiting.some(w => available.some(l => canTake(w, l)))
+  const waiterCanMove = state.waiting.some(w => state.loot.some(l => l.kind === 'loot' && canReach(state, w, l) && canTake(w, l)))
   return waiterCanMove ? 'playing' : 'lost'
 }
 
@@ -758,6 +820,20 @@ export function validateLevelGraph(loot: LevelLoot[], ships: ShipSpec[] = DEFAUL
       if (l.chain || loot.some(o => o.chain === l.id)) throw new Error(`Heavy ${l.id} cannot be chained`)
       if (l.key || l.keg || l.cage || l.gate || l.wisp || l.swap || l.lockedBy?.length || (l.hits ?? 1) > 1) throw new Error(`Heavy ${l.id} must be plain loot`)
     }
+    // 0.9: the mine cart carries loot (no stones), never tide items or chains.
+    if (l.cart) {
+      if (l.stone) throw new Error(`No stones in the mine cart (${l.id})`)
+      if (l.tidePile !== undefined || l.chain || loot.some(o => o.chain === l.id)) throw new Error(`The mine cart holds no tide items or chains (${l.id})`)
+    }
+    // 0.9: a cave-in item is loot that brings rock down on other loot.
+    if (l.cavein !== undefined) {
+      if (l.stone) throw new Error(`A stone cannot cause a cave-in (${l.id})`)
+      if (!l.cavein.length) throw new Error(`Cave-in ${l.id} reaches nothing`)
+      for (const c of l.cavein) {
+        if (!ids.has(c)) throw new Error(`${l.id} caves in on unknown ${c}`)
+        if (c === l.id) throw new Error(`Cave-in ${l.id} cannot cover itself`)
+      }
+    }
     if (l.tidePile !== undefined) {
       if (!(Number.isInteger(l.tidePile) && l.tidePile >= 0)) throw new Error(`${l.id} has a bad tide pile`)
       if (l.stone || l.lockedBy?.length) throw new Error(`No stones or locked chests in a tide pile (${l.id})`)
@@ -770,12 +846,19 @@ export function validateLevelGraph(loot: LevelLoot[], ships: ShipSpec[] = DEFAUL
   if (options.avalanche !== undefined && options.avalanche !== 0 && !(Number.isInteger(options.avalanche) && options.avalanche >= 2)) {
     throw new Error('The avalanche needs a whole number of moves ≥ 2')
   }
+  // 0.9: the mine cart needs both a period and loot to carry.
+  const carts = loot.some(l => l.cart)
+  if (options.cart !== undefined && options.cart !== 0 && !(Number.isInteger(options.cart) && options.cart >= 2)) {
+    throw new Error('The mine cart needs a whole number of moves ≥ 2')
+  }
+  if (carts !== !!options.cart) throw new Error(carts ? 'Loot in the mine cart needs a cart period' : 'A cart period needs loot in the mine cart')
   // 0.8: the giant rearranges piles, so he stays away from the tide, chains, Danny's swaps and the draug
   // (who would put an item back where the giant had taken it from).
   if (queue?.some(q => typeof q !== 'string' && q.kind === 'giant')) {
     if (loot.some(l => l.tidePile !== undefined)) throw new Error('The giant cannot be used with the tide')
     if (loot.some(l => l.chain || l.swap)) throw new Error('The giant cannot be used with chains or swaps')
     if (queue.some(q => typeof q !== 'string' && q.kind === 'draug')) throw new Error('The giant cannot be used with the draug')
+    if (carts) throw new Error('The giant cannot be used with the mine cart') // 0.9: he would lift loot off a moving cart
   }
   // Blocking and locking together must not form a cycle (a key behind its own chest, …).
   // A chained pair is taken at once, so it needs everything in front of either item (0.7).
@@ -843,7 +926,7 @@ export function validateLevelGraph(loot: LevelLoot[], ships: ShipSpec[] = DEFAUL
     if (!(Number.isInteger(sh.slots) && sh.slots > 0)) throw new Error(`Ship ${i} needs at least one seat`)
     if (i > 0 && !sh.color) throw new Error(`Ship ${i} needs a colour (only the main ship has none)`)
     if (i > 0 && queue && !queue.some(q => typeof q !== 'string' && q.kind === 'wild') &&
-      !queue.some(q => (typeof q === 'string' ? q : q.kind === 'jarl' ? q.color : null) === sh.color)) {
+      !queue.some(q => (typeof q === 'string' ? q : q.kind === 'jarl' || q.kind === 'dwarf' ? q.color : null) === sh.color)) {
       throw new Error(`No viking in the queue can use the ${sh.color} ship`)
     }
   }

@@ -170,6 +170,8 @@ export class RaidScene extends Phaser.Scene {
   private tideText?: Phaser.GameObjects.Text // moves until the tide turns
   private ravenText?: Phaser.GameObjects.Text // moves until the raven comes
   private snowText?: Phaser.GameObjects.Text // 0.8: moves until the next avalanche
+  private cartText?: Phaser.GameObjects.Text // 0.9: moves until the mine cart rolls
+  private rails?: Phaser.GameObjects.Graphics // 0.9: the mine cart's rails under its pile
 
   constructor() { super('Raid') }
 
@@ -639,6 +641,7 @@ export class RaidScene extends Phaser.Scene {
     this.tideText = this.add.text(38, 26, '', { ...badge, backgroundColor: '#1f6fb0ee' }).setOrigin(0.5).setDepth(41).setVisible(false)
     this.ravenText = this.add.text(322, 26, '', { ...badge, backgroundColor: '#2b2f38ee' }).setOrigin(0.5).setDepth(41).setVisible(false)
     this.snowText = this.add.text(38, 26, '', { ...badge, backgroundColor: '#5f7f9cee' }).setOrigin(0.5).setDepth(41).setVisible(false)
+    this.cartText = this.add.text(322, 26, '', { ...badge, backgroundColor: '#6b4a2aee' }).setOrigin(0.5).setDepth(41).setVisible(false)
   }
 
   private drawSlots(waiting: Viking[] = this.state.waiting) {
@@ -960,7 +963,26 @@ export class RaidScene extends Phaser.Scene {
       if (!item.collected) this.placeLoot(p, item, this.state) // not already plundered (after undo)
     })
     this.state.tides.forEach((_, i) => { this.drawTideWater(i, scale); this.placeTidePile(this.state, i, false) })
+    this.drawRails()
     this.refreshLocks(this.state, false)
+  }
+
+  /** 0.9: rails under the mine cart's pile, running off the island's side so it is clear where the cart goes. */
+  private drawRails() {
+    const onCart = this.levelData.loot.filter(l => l.cart)
+    if (!onCart.length) return
+    const pos = onCart.map(l => this.itemPos(l.id, this.state))
+    const x = pos.reduce((a, p) => a + p.x, 0) / pos.length
+    const top = Math.min(...pos.map(p => p.y)) - 34, bottom = Math.max(...pos.map(p => p.y)) + 20
+    const g = this.add.graphics().setDepth(1.9)
+    g.fillStyle(0x5b3a20, 0.9)
+    for (let y = top; y <= bottom; y += 16) g.fillRect(x - 26, y, 52, 6) // sleepers
+    g.lineStyle(4, 0x8a8f99, 1)
+    for (const dx of [-17, 17]) { g.lineBetween(x + dx, top - 6, x + dx, bottom + 10) }
+    // The track bends off towards the edge of the island, where the cart goes when it is out.
+    const side = x < 180 ? -1 : 1
+    for (const dx of [-17, 17]) g.lineBetween(x + dx, top - 6, x + dx + side * 40, top - 26)
+    this.decor.push(g)
   }
 
   /** Draw one item of the level as it is in `state` (0.7: also when the draug puts one back). */
@@ -989,7 +1011,7 @@ export class RaidScene extends Phaser.Scene {
       // A chest whose keys are not all taken carries a big padlock.
       if (item.lockedBy.some(k => !state.loot.find(l => l.id === k)?.collected)) overlays.push(this.makePadlock(this.keyColor(item.lockedBy)))
       // Frozen loot sits in a block of ice with the number of moves until it thaws.
-      if (item.frozenLeft > 0) overlays.push(this.makeIce(item.snow), this.makeIceCounter(item.frozenLeft))
+      if (item.frozenLeft > 0) overlays.push(this.makeIce(item.rubble ? 'rubble' : item.snow ? 'snow' : 'ice'), this.makeIceCounter(item.frozenLeft, item.rubble))
       // A shut gate stands over its loot and counts the items of its colour taken so far.
       if (item.gate && item.color && gateLeft(state, item) > 0) overlays.push(this.makeGate(item.color, item.gate - gateLeft(state, item), item.gate))
       // 0.7: a will-o'-wisp shows the colour it turns into after the next move; a chained item wears a shackle.
@@ -997,6 +1019,8 @@ export class RaidScene extends Phaser.Scene {
       if (item.chain) overlays.push(this.makeShackle())
       // 0.8: heavy loot carries a small "2" for its two carry slots.
       if (item.heavy) overlays.push(this.makeHeavyBadge())
+      // 0.9: an item that holds up the roof.
+      if (item.cavein.length) overlays.push(this.add.text(-22, 14, '🧱', { fontSize: '20px', resolution: 2, backgroundColor: '#3b2414cc', padding: { x: 2, y: 1 } }).setOrigin(0.5).setName('cavein'))
       // Danny Dingus has not swapped yet: a 🔀 badge in the pair's colour.
       if (item.swap && state.queue.some(v => v.kind === 'danny')) overlays.push(this.makeSwapBadge(this.swapPairNo(p.id)))
       const c = this.add.container(x, y, [art, shadeG, lock, ...overlays]).setScale(scale).setDepth(2 + depth * 0.01)
@@ -1100,14 +1124,22 @@ export class RaidScene extends Phaser.Scene {
   }
 
   /** An ice block drawn on top of a loot object (same frame layout, so they line up). */
-  /** A block of ice, or (0.8) a heap of avalanche snow, over an item. */
-  private makeIce(snow = false): Phaser.GameObjects.GameObject {
-    const frame = namedLootFrame(snow ? 'snow' : 'ice') ?? namedLootFrame('ice')
+  /** A block of ice, (0.8) a heap of avalanche snow or (0.9) rubble from a cave-in, over an item. */
+  private makeIce(look: 'ice' | 'snow' | 'rubble' = 'ice'): Phaser.GameObjects.GameObject {
+    // Rubble gets its own frame with Svartalfheim's art (phase 3); until then it is drawn.
+    const frame = look === 'rubble' ? undefined : namedLootFrame(look) ?? namedLootFrame('ice')
     if (hasLoot(this) && frame !== undefined) {
       const a = lootAsset()!
       return this.add.image(0, 22, LOOT_KEY, frame).setOrigin(a.originX, a.originY).setScale(LOOT_W / a.frameWidth).setName('ice')
     }
     const g = this.add.graphics().setName('ice')
+    if (look === 'rubble') {
+      // Until its own art comes (phase 3): a heap of grey-brown rocks.
+      for (const [x, y, r, col] of [[-16, 8, 13, 0x7a6a5a], [12, 10, 15, 0x6b5d4f], [-2, -8, 14, 0x8a7a68], [18, -12, 10, 0x7a6a5a], [-20, -14, 9, 0x6b5d4f]] as const) {
+        g.fillStyle(col, 0.95); g.fillCircle(x, y, r); g.lineStyle(2, 0x3b2414, 0.8); g.strokeCircle(x, y, r)
+      }
+      return g
+    }
     g.fillStyle(0xbfe8f7, 0.55); g.fillRoundedRect(-30, -34, 60, 58, 10); g.lineStyle(2, 0xffffff, 0.8); g.strokeRoundedRect(-30, -34, 60, 58, 10)
     return g
   }
@@ -1117,8 +1149,8 @@ export class RaidScene extends Phaser.Scene {
       .setOrigin(0.5).setName('heavy')
   }
 
-  private makeIceCounter(n: number) {
-    return this.add.text(0, -40, `❄${n}`, { ...cartoonText(13, '#ffffff'), backgroundColor: '#3b86b4dd', padding: { x: 5, y: 1 } })
+  private makeIceCounter(n: number, rubble = false) {
+    return this.add.text(0, -40, `${rubble ? '🧱' : '❄'}${n}`, { ...cartoonText(13, '#ffffff'), backgroundColor: rubble ? '#6b5d4fdd' : '#3b86b4dd', padding: { x: 5, y: 1 } })
       .setOrigin(0.5).setName('iceText')
   }
 
@@ -1129,7 +1161,12 @@ export class RaidScene extends Phaser.Scene {
       if (!c || item.collected) continue
       // Stones are never plundered, so they never look locked; they simply crumble. Ice and padlocks
       // show for themselves, so only blockers in front grey an item out.
-      const open = item.kind === 'stone' || isAvailable(state, { ...item, frozenLeft: 0, lockedBy: [], gate: 0 })
+      // 0.9: while the mine cart is out its loot is pale (it is out of reach, not blocked).
+      if (item.cart) {
+        const a = state.cartIn ? 1 : 0.35
+        if (c.alpha !== a) { if (animate) this.tweens.add({ targets: c, alpha: a, duration: 320 }); else c.setAlpha(a) }
+      }
+      const open = item.kind === 'stone' || isAvailable(state, { ...item, frozenLeft: 0, lockedBy: [], gate: 0, cart: false })
       const img = (c.getByName('art') as Sprite | null)?.getByName('img') as Phaser.GameObjects.Image | null
       if (img) { if (open) img.clearTint(); else img.setTint(0xaeb4c4) }
       const parts = [c.getByName('shade'), c.getByName('lock')] as unknown as Phaser.GameObjects.Components.Alpha[]
@@ -1162,11 +1199,12 @@ export class RaidScene extends Phaser.Scene {
     if (v.kind === 'wild') parts.unshift(v.color ? this.colorRing(v.color) : this.rainbowRing())
     const rig = this.add.container(0, 0, parts).setName('rig')
     rig.setData('asset', hasSheet(this, asset) ? asset : null)
-    rig.setData('size', v.kind === 'jarl' ? 1.12 : 1) // the jarl stands a bit taller
+    rig.setData('size', v.kind === 'jarl' ? 1.12 : v.kind === 'dwarf' ? 0.82 : 1) // the jarl stands a bit taller, a dwarf shorter
     rig.setScale(rig.getData('size'))
     const carry = this.add.container(0, -36).setName('carry')
     const badge = this.add.text(0, 34, '', { ...cartoonText(14), padding: { x: 4, y: 0 } }).setOrigin(0.5).setName('badge').setVisible(false)
-    const marks = carriesNothing(v) ? [] : this.mark(v.color, -20, 24, 7)
+    const marks: Phaser.GameObjects.GameObject[] = carriesNothing(v) ? [] : this.mark(v.color, -20, 24, 7)
+    if (v.kind === 'dwarf') marks.push(this.add.text(18, -6, '⛏️', { fontSize: '14px', resolution: 2 }).setOrigin(0.5))
     return this.add.container(0, 0, [rig, carry, badge, ...marks]).setDepth(30)
   }
 
@@ -1264,6 +1302,10 @@ export class RaidScene extends Phaser.Scene {
     if (v.kind === 'giant') {
       extras.push(this.add.text(w / 2 - 14, -h / 2 + 14, '🧌', { fontSize: '16px', resolution: 2 }).setOrigin(0.5))
       extras.push(this.add.text(0, h / 2 - 12, t('scene.giant'), cartoonText(10)).setOrigin(0.5))
+    }
+    if (v.kind === 'dwarf') {
+      extras.push(this.add.text(w / 2 - 14, -h / 2 + 14, '⛏️', { fontSize: '16px', resolution: 2 }).setOrigin(0.5))
+      extras.push(this.add.text(0, h / 2 - 12, t('scene.dwarf'), cartoonText(10)).setOrigin(0.5))
     }
     if (v.kind === 'danny') {
       extras.push(this.add.text(w / 2 - 14, -h / 2 + 14, '🔀', { fontSize: '16px', resolution: 2 }).setOrigin(0.5))
@@ -1372,6 +1414,9 @@ export class RaidScene extends Phaser.Scene {
     // The avalanche falls at the end of the N-th move, so the count is the moves left including that one.
     this.snowText?.setVisible(state.avalanche > 0).setText(`🏔️ ${state.avalanche ? left(state.avalanche) : ''}`)
       .setPosition(38, state.tides.length ? 54 : 26)
+    // 0.9: the cart rolls at the end of the N-th move too; an arrow says which way it goes next.
+    this.cartText?.setVisible(state.cart > 0).setText(`🛤️${state.cartIn ? '→' : '←'} ${state.cart ? left(state.cart) : ''}`)
+      .setBackgroundColor(state.cartIn ? '#6b4a2aee' : '#3b3f48ee').setPosition(322, state.raven ? 54 : 26)
   }
 
   // ---------- Moves ----------
@@ -1730,8 +1775,39 @@ export class RaidScene extends Phaser.Scene {
           const target = this.lootSprites.get(id)
           if (!target) continue
           target.getByName('ice')?.destroy(); target.getByName('iceText')?.destroy()
-          target.add([this.makeIce(true), this.makeIceCounter(2)])
+          target.add([this.makeIce('snow'), this.makeIceCounter(2)])
           iceShards(this, target.x, target.y - 20)
+          if (!this.reduced) this.tweens.add({ targets: target, y: { from: target.y - 6, to: target.y }, duration: 220, ease: 'Bounce.easeOut' })
+        }
+        this.refreshLocks(view, true)
+        await this.delay(260)
+        continue
+      }
+
+      // 0.9: the mine cart rolls out or back in (its own art comes in phase 3).
+      if (e.type === 'cart') {
+        view = { ...view, cartIn: e.in }
+        sfx.cart()
+        const cartItems = view.loot.filter(l => l.cart && !l.collected).map(l => this.lootSprites.get(l.id)).filter((c): c is Sprite => !!c)
+        if (!this.reduced) {
+          await Promise.all(cartItems.map(c => this.tween({ targets: c, x: c.x + (e.in ? 0 : 14), duration: 160, yoyo: !e.in ? true : false, ease: 'Sine.easeInOut' })))
+        }
+        this.refreshLocks(view, true)
+        this.updateCountdowns(view)
+        await this.delay(200)
+        continue
+      }
+      // 0.9: a cave-in brings rock down on the fronts of the neighbouring piles.
+      if (e.type === 'cavein') {
+        sfx.cavein()
+        if (!this.reduced) this.cameras.main.shake(160, 0.005)
+        for (const id of e.covered) {
+          setLoot(id, { frozenLeft: 2, rubble: true })
+          const target = this.lootSprites.get(id)
+          if (!target) continue
+          target.getByName('ice')?.destroy(); target.getByName('iceText')?.destroy()
+          target.add([this.makeIce('rubble'), this.makeIceCounter(2, true)])
+          rockBits(this, target.x, target.y - 20)
           if (!this.reduced) this.tweens.add({ targets: target, y: { from: target.y - 6, to: target.y }, duration: 220, ease: 'Bounce.easeOut' })
         }
         this.refreshLocks(view, true)
@@ -1837,7 +1913,7 @@ export class RaidScene extends Phaser.Scene {
         view = { ...view, loot: view.loot.map(l => {
           if (l.frozenLeft <= 1) return l
           const t = this.lootSprites.get(l.id)?.getByName('iceText') as Phaser.GameObjects.Text | null
-          if (t) { t.setText(`❄${l.frozenLeft - 1}`); this.tweens.add({ targets: t, scale: { from: 1.4, to: 1 }, duration: 220 }); dripped = true }
+          if (t) { t.setText(`${l.rubble ? '🧱' : '❄'}${l.frozenLeft - 1}`); this.tweens.add({ targets: t, scale: { from: 1.4, to: 1 }, duration: 220 }); dripped = true }
           return { ...l, frozenLeft: l.frozenLeft - 1 }
         }) }
         if (dripped) sfx.drip()

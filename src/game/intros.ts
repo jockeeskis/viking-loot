@@ -1,7 +1,7 @@
 // Short introductions shown the first time a level uses a new mechanic.
 import type { Level } from './levels.ts'
 
-export type Mechanic = 'house' | 'stone' | 'jarl' | 'wild' | 'hidden' | 'key' | 'ice' | 'ships' | 'scout' | 'keg' | 'tide' | 'cage' | 'raven' | 'gold' | 'gate' | 'valkyrie' | 'wisp' | 'chain' | 'draug' | 'danny' | 'heavy' | 'avalanche' | 'giant'
+export type Mechanic = 'house' | 'stone' | 'jarl' | 'wild' | 'hidden' | 'key' | 'ice' | 'ships' | 'scout' | 'keg' | 'tide' | 'cage' | 'raven' | 'gold' | 'gate' | 'valkyrie' | 'wisp' | 'chain' | 'draug' | 'danny' | 'heavy' | 'avalanche' | 'giant' | 'dwarf' | 'cart' | 'cavein'
 
 export const INTROS: Record<Mechanic, { icon: string; title: string; text: string }> = {
   house: { icon: '🏠', title: 'Nytt: Hus', text: 'Ett hus tål två hugg. Varje hugg kostar vikingen en bärplats – två vikingar i samma färg kan dela på det.' },
@@ -26,6 +26,9 @@ export const INTROS: Record<Mechanic, { icon: string; title: string; text: strin
   heavy: { icon: '🪨', title: 'Nytt: Tung skatt', text: 'En tung skatt fyller båda bärplatserna. Bara en viking med två lediga platser kan bära den – har vikingen redan tagit något får den lämna den kvar. En jarl orkar en tung och en vanlig.' },
   avalanche: { icon: '🏔️', title: 'Nytt: Snöskred', text: 'Efter vart N:e drag rasar snön ner och täcker den främsta skatten i varje hög. Under nästa drag går de inte att ta – sedan har snön smält. Räkna dragen och spara en viking som inte behöver något.' },
   giant: { icon: '🧌', title: 'Nytt: Jätten', text: 'Jätten bär ingenting. När du skickar honom lyfter han den främsta skatten i den högsta högen och ställer den framför den lägsta högen. Det kan öppna en väg – eller stänga en.' },
+  dwarf: { icon: '⛏️', title: 'Nytt: Dvärgen', text: 'Dvärgen gräver sig in underifrån. Han tar skatten längst bak i en hög – den som inget står bakom – i sin egen färg. Han bär två, som en vanlig viking.' },
+  cart: { icon: '🛤️', title: 'Nytt: Gruvvagnen', text: 'Gruvvagnen rullar ut och in på rälsen. Bara när den är inne går skatterna i den att nå. Siffran visar hur många drag det är tills den rullar nästa gång.' },
+  cavein: { icon: '🧱', title: 'Nytt: Raset', text: 'Skatten märkt 🧱 håller upp taket. Plundras den rasar sten ner över den främsta skatten i högarna bredvid – under nästa drag går de inte att ta.' },
   draug: { icon: '💀', title: 'Nytt: Draugen', text: 'Draugen är en odöd viking som inte bär något. När du skickar honom lägger han tillbaka den senast plundrade skatten på sin plats. Välj när han gör minst skada.' },
 }
 
@@ -55,5 +58,8 @@ export function mechanicsOf(level: Level): Mechanic[] {
   if (level.loot.some(l => l.heavy)) found.push('heavy')
   if (level.avalanche) found.push('avalanche')
   if (level.queue.some(q => typeof q !== 'string' && q.kind === 'giant')) found.push('giant')
+  if (level.queue.some(q => typeof q !== 'string' && q.kind === 'dwarf')) found.push('dwarf')
+  if (level.cart) found.push('cart')
+  if (level.loot.some(l => l.cavein?.length)) found.push('cavein')
   return found
 }
