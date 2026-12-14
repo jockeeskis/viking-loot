@@ -28,8 +28,11 @@ test('nine buildings with 1–3 levels, unique ids and English texts', () => {
     assert.ok(b.name && b.text && b.icon)
     for (const f of ['name', 'text']) assert.ok(DATA_EN[`bld.${b.id}.${f}`], `bld.${b.id}.${f}`)
   }
-  const ships = BUILDINGS.find(b => b.id === 'shipwright')!.goals.at(-1)!
-  assert.deepEqual(ships, { kind: 'ships', n: SHIPS.length }, 'the last shipwright level needs every ship')
+  // 0.9: the goals keep 0.8's numbers, so new ships, bosses and levels never take a built level away.
+  assert.deepEqual(BUILDINGS.find(b => b.id === 'shipwright')!.goals.at(-1), { kind: 'ships', n: 8 })
+  assert.ok(SHIPS.length >= 8)
+  assert.deepEqual(BUILDINGS.find(b => b.id === 'temple')!.goals.at(-1), { kind: 'bosses', n: 7 })
+  assert.deepEqual(BUILDINGS.find(b => b.id === 'jarl')!.goals.at(-1), { kind: 'gold', n: 84 })
 })
 
 test('a fresh start has an empty village with Ragnar alone', () => {

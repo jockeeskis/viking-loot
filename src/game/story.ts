@@ -8,8 +8,10 @@ export type StoryId =
   | 'world-4' | 'boss-4-before' | 'boss-4-after' | 'finale-2'
   // 0.7: Niflheim and Hel; 'finale-3' ends the game.
   | 'world-5' | 'boss-5-before' | 'boss-5-after' | 'finale-3'
-  // 0.8: Jotunheim and Trym; 'finale-4' ends the game.
+  // 0.8: Jotunheim and Trym; 'finale-4' is now the end of seven worlds.
   | 'world-6' | 'boss-6-before' | 'boss-6-after' | 'finale-4'
+  // 0.9: Svartalfheim and Brokk; 'finale-5' ends the game.
+  | 'world-7' | 'boss-7-before' | 'boss-7-after' | 'finale-5'
   // 0.6 fas 5: the events
   | 'event-midvinterblot' | 'event-varblot' | 'event-midsommar' | 'event-alvablot'
 
@@ -334,6 +336,63 @@ export const STORY: StoryCard[] = [
         sv: 'Hemma i byn väntar mjöd, en eld och alla som vill höra hur det gick till. Björn kommer att berätta att han bar Trym på ryggen. Låt honom.',
         en: 'At home in the village there is mead, a fire and everyone who wants to hear how it all happened. Björn will tell them he carried Thrym on his back. Let him.',
       },
+      {
+        sv: 'Fast … när det blir tyst hörs något under fötterna. Ett dunkande, långt nere i berget. Som hammare mot städ. Freja lägger örat mot marken och ler.',
+        en: 'Although … when it goes quiet, there is something beneath our feet. A pounding, deep down in the mountain. Like hammers on anvils. Freja puts her ear to the ground and smiles.',
+      },
+    ],
+  },
+  // 0.9: Svartalfheim and Brokk
+  {
+    id: 'world-7', icon: '⚒️', title: { sv: 'Till Svartalfheim', en: 'To Svartalfheim' },
+    pages: [
+      {
+        sv: 'Under bergen ligger Svartalfheim, dvärgarnas rike. Här lyser inga stjärnor – bara ässjornas glöd och lyktorna längs gruvgångarna.',
+        en: 'Beneath the mountains lies Svartalfheim, the realm of the dwarves. No stars shine here – only the glow of the forges and the lanterns along the mine shafts.',
+      },
+      {
+        sv: 'Dvärgarna gräver sig in underifrån. De tar skatten längst bak i en hög, den som ingen annan når. Björn tycker att det är fusk. Dvärgarna tycker att Björn är lång.',
+        en: 'The dwarves dig their way in from below. They take the treasure at the very back of a pile, the one nobody else can reach. Björn thinks it is cheating. The dwarves think Björn is tall.',
+      },
+      {
+        sv: 'Gruvvagnar rullar in och ut på rälsen – bara när vagnen är inne går det att plundra den. Och rör du fel skatt rasar taket över högarna bredvid. Gå försiktigt.',
+        en: 'Mine carts roll in and out on their rails – only while a cart is in can you plunder it. And if you touch the wrong treasure, the roof comes down on the piles next to it. Tread carefully.',
+      },
+    ],
+  },
+  {
+    id: 'boss-7-before', icon: '⚒️', title: { sv: 'Brokk, dvärgsmeden', en: 'Brokk the dwarf smith' },
+    pages: [
+      {
+        sv: 'I den djupaste smedjan står Brokk, mästersmeden som smidde Tors hammare. Han har sot i skägget och en blick som kan böja järn.',
+        en: 'In the deepest forge stands Brokk, the master smith who forged Thor’s hammer. He has soot in his beard and a look that could bend iron.',
+      },
+      {
+        sv: 'Han säger att ingen tar något ur hans smedja utan att förtjäna det. Två av hans dvärgar ställer sig i vår kö, vagnen rullar och taket knakar. Nu kör vi.',
+        en: 'He says nobody takes anything from his forge without earning it. Two of his dwarves join our queue, the cart rolls and the roof creaks. Here we go.',
+      },
+    ],
+  },
+  {
+    id: 'boss-7-after', icon: '⚒️', title: { sv: 'Brokk bugar', en: 'Brokk bows' },
+    pages: [
+      {
+        sv: 'Brokk torkade sotet ur ögonen och bugade, något som dvärgar nästan aldrig gör. Sedan gav han oss en guldring. Var nionde natt droppar den åtta nya, sa han. Björn sitter uppe och räknar.',
+        en: 'Brokk wiped the soot from his eyes and bowed, which dwarves almost never do. Then he gave us a gold ring. Every ninth night it drips eight new ones, he said. Björn stays up counting.',
+      },
+    ],
+  },
+  {
+    id: 'finale-5', icon: '🏆', title: { sv: 'Åtta världar', en: 'Eight worlds' },
+    pages: [
+      {
+        sv: 'Åtta världar, åtta bossar – från Havsormen vid kusten till Brokk i bergets djup. Ingen skald kommer att tro på hälften. Vi berättar ändå.',
+        en: 'Eight worlds, eight bosses – from the Sea Serpent by the coast to Brokk deep in the mountain. No skald will believe half of it. We will tell it anyway.',
+      },
+      {
+        sv: 'Ormen ligger tryggt i hamnen. Freja har lärt sig smida. Björn har fortfarande inte räknat klart. Och jag? Jag är glad att du följde med hela vägen.',
+        en: 'The Serpent lies safe in the harbour. Freja has learned to forge. Björn still has not finished counting. And me? I am glad you came with us all the way.',
+      },
     ],
   },
   // 0.6 fas 5: the events, told the first time each one is opened
@@ -393,5 +452,5 @@ export const STORY: StoryCard[] = [
 
 export const storyCard = (id: string) => STORY.find(c => c.id === id)
 /** The arrival card of a world (none for Kusten – the start card covers it). */
-export const worldStory = (world: number): StoryId | null => (world >= 1 && world <= 6 ? (`world-${world}` as StoryId) : null)
+export const worldStory = (world: number): StoryId | null => (world >= 1 && world <= 7 ? (`world-${world}` as StoryId) : null)
 export const bossStory = (world: number, when: 'before' | 'after') => `boss-${world}-${when}` as StoryId

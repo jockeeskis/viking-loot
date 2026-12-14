@@ -81,8 +81,8 @@ test('mechanicsOf finds the new mechanics in a level', () => {
   assert.deepEqual(mechanicsOf(l), ['house', 'stone', 'jarl', 'wild', 'hidden'])
 })
 
-test('Fjordarna, Isriket, Muspelheim, Asgård, Niflheim and Jotunheim introduce each mechanic on a level that cannot be lost, then use it in a puzzle', () => {
-  assert.equal(levels.length, 84)
+test('Fjordarna, Isriket, Muspelheim, Asgård, Niflheim, Jotunheim and Svartalfheim introduce each mechanic on a level that cannot be lost, then use it in a puzzle', () => {
+  assert.equal(levels.length, 96)
   const intros: [number, string][] = [
     [12, 'house'], [14, 'stone'], [16, 'jarl'], [18, 'wild'], [20, 'hidden'], // Fjordarna
     [24, 'key'], [26, 'ice'], [28, 'ships'], [30, 'scout'], // Isriket
@@ -90,6 +90,7 @@ test('Fjordarna, Isriket, Muspelheim, Asgård, Niflheim and Jotunheim introduce 
     [48, 'gold'], [50, 'gate'], [52, 'valkyrie'], // Asgård
     [60, 'wisp'], [62, 'chain'], [64, 'draug'], // Niflheim
     [72, 'heavy'], [74, 'avalanche'], [76, 'giant'], // Jotunheim
+    [84, 'dwarf'], [86, 'cart'], [88, 'cavein'], // Svartalfheim
   ]
   const seen = new Set<string>()
   levels.slice(0, 12).forEach(l => mechanicsOf(l).filter(m => m !== 'danny').forEach(m => seen.add(m)))
@@ -104,6 +105,6 @@ test('Fjordarna, Isriket, Muspelheim, Asgård, Niflheim and Jotunheim introduce 
     assert.ok(mechanicsOf(puzzle).includes(m as never), `${puzzle.name} uses ${m}`)
     assert.ok(solve(startGame(puzzle)).lossPath, `${puzzle.name} can be lost`)
   }
-  for (const l of [...levels.slice(22, 24), ...levels.slice(33, 36), ...levels.slice(44, 48), ...levels.slice(54, 60), ...levels.slice(66, 72), ...levels.slice(78)]) assert.ok(mechanicsOf(l).length >= 3, `${l.name} mixes mechanics`)
+  for (const l of [...levels.slice(22, 24), ...levels.slice(33, 36), ...levels.slice(44, 48), ...levels.slice(54, 60), ...levels.slice(66, 72), ...levels.slice(78, 84), ...levels.slice(90)]) assert.ok(mechanicsOf(l).length >= 3, `${l.name} mixes mechanics`)
   assert.ok(mechanicsOf(levels[32]).length >= 2, `${levels[32].name} mixes mechanics`)
 })

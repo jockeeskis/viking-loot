@@ -93,12 +93,14 @@ function islandStyleOf(data: Level): IslandStyle {
   // A hero level (0.8) is a copy of its level with fewer seats; it shares the loot, so it gets the same island.
   const index = levels.findIndex(l => l === data || l.loot === data.loot)
   if (index >= 0) {
+    if (index >= (worlds[7]?.first ?? Infinity)) return 'mine'
     if (index >= (worlds[6]?.first ?? Infinity)) return 'mountain'
     if (index >= (worlds[5]?.first ?? Infinity)) return 'mist'
     if (index >= (worlds[4]?.first ?? Infinity)) return 'gold'
     return index >= (worlds[3]?.first ?? Infinity) ? 'lava' : index >= (worlds[2]?.first ?? Infinity) ? 'snow' : 'grass'
   }
   const m = mechanicsOf(data)
+  if (m.some(x => x === 'dwarf' || x === 'cart' || x === 'cavein')) return 'mine'
   if (m.some(x => x === 'heavy' || x === 'avalanche' || x === 'giant')) return 'mountain'
   if (m.some(x => x === 'wisp' || x === 'chain' || x === 'draug')) return 'mist'
   if (m.some(x => x === 'gold' || x === 'gate' || x === 'valkyrie')) return 'gold'
@@ -1020,7 +1022,9 @@ export class RaidScene extends Phaser.Scene {
       // 0.8: heavy loot carries a small "2" for its two carry slots.
       if (item.heavy) overlays.push(this.makeHeavyBadge())
       // 0.9: an item that holds up the roof.
-      if (item.cavein.length) overlays.push(this.add.text(-22, 14, '🧱', { fontSize: '20px', resolution: 2, backgroundColor: '#3b2414cc', padding: { x: 2, y: 1 } }).setOrigin(0.5).setName('cavein'))
+      if (item.cavein.length) overlays.push(this.makeNamedOverlay('props', 'cavein') ?? this.add.text(-22, 14, '🧱', { fontSize: '20px', resolution: 2, backgroundColor: '#3b2414cc', padding: { x: 2, y: 1 } }).setOrigin(0.5).setName('cavein'))
+      // 0.9: loot on the mine cart sits in it (the cart's front is drawn over the item).
+      if (item.cart) { const cart = this.makeNamedOverlay('cart', 'cart'); if (cart) overlays.push(cart) }
       // Danny Dingus has not swapped yet: a 🔀 badge in the pair's colour.
       if (item.swap && state.queue.some(v => v.kind === 'danny')) overlays.push(this.makeSwapBadge(this.swapPairNo(p.id)))
       const c = this.add.container(x, y, [art, shadeG, lock, ...overlays]).setScale(scale).setDepth(2 + depth * 0.01)
@@ -1126,8 +1130,7 @@ export class RaidScene extends Phaser.Scene {
   /** An ice block drawn on top of a loot object (same frame layout, so they line up). */
   /** A block of ice, (0.8) a heap of avalanche snow or (0.9) rubble from a cave-in, over an item. */
   private makeIce(look: 'ice' | 'snow' | 'rubble' = 'ice'): Phaser.GameObjects.GameObject {
-    // Rubble gets its own frame with Svartalfheim's art (phase 3); until then it is drawn.
-    const frame = look === 'rubble' ? undefined : namedLootFrame(look) ?? namedLootFrame('ice')
+    const frame = look === 'rubble' ? namedLootFrame('rubble') : namedLootFrame(look) ?? namedLootFrame('ice')
     if (hasLoot(this) && frame !== undefined) {
       const a = lootAsset()!
       return this.add.image(0, 22, LOOT_KEY, frame).setOrigin(a.originX, a.originY).setScale(LOOT_W / a.frameWidth).setName('ice')
@@ -1142,6 +1145,14 @@ export class RaidScene extends Phaser.Scene {
     }
     g.fillStyle(0xbfe8f7, 0.55); g.fillRoundedRect(-30, -34, 60, 58, 10); g.lineStyle(2, 0xffffff, 0.8); g.strokeRoundedRect(-30, -34, 60, 58, 10)
     return g
+  }
+
+  /** 0.9: a colourless overlay frame from the loot sheet (the cart, the timber props), or null without art. */
+  private makeNamedOverlay(frameName: 'cart' | 'props', name: string): Phaser.GameObjects.Image | null {
+    const frame = namedLootFrame(frameName)
+    if (!hasLoot(this) || frame === undefined) return null
+    const a = lootAsset()!
+    return this.add.image(0, 22, LOOT_KEY, frame).setOrigin(a.originX, a.originY).setScale(LOOT_W / a.frameWidth).setName(name)
   }
 
   private makeHeavyBadge() {
@@ -1416,7 +1427,10 @@ export class RaidScene extends Phaser.Scene {
       .setPosition(38, state.tides.length ? 54 : 26)
     // 0.9: the cart rolls at the end of the N-th move too; an arrow says which way it goes next.
     this.cartText?.setVisible(state.cart > 0).setText(`🛤️${state.cartIn ? '→' : '←'} ${state.cart ? left(state.cart) : ''}`)
-      .setBackgroundColor(state.cartIn ? '#6b4a2aee' : '#3b3f48ee').setPosition(322, state.raven ? 54 : 26)
+      .setBackgroundColor(state.cartIn ? '#6b4a2aee' : '#3b3f48ee')
+    // The boss sits in the top right corner, so on a boss raid the counter joins the ones on the left.
+    const onLeft = [state.tides.length > 0, state.avalanche > 0, !!this.bossId && state.raven > 0].filter(Boolean).length
+    this.cartText?.setPosition(this.bossId ? 38 : 322, this.bossId ? 26 + 28 * onLeft : state.raven ? 54 : 26)
   }
 
   // ---------- Moves ----------

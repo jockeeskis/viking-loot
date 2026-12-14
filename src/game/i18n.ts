@@ -407,6 +407,7 @@ export const SV: Dict = {
   'world.4': 'Asgård',
   'world.5': 'Niflheim',
   'world.6': 'Jotunheim',
+  'world.7': 'Svartalfheim',
 }
 
 export const EN: Dict = {
@@ -790,6 +791,7 @@ export const EN: Dict = {
   'world.4': 'Asgard',
   'world.5': 'Niflheim',
   'world.6': 'Jotunheim',
+  'world.7': 'Svartalfheim',
 }
 
 /** English for game data defined in Swedish elsewhere (intros, achievements, ships), by id. */
@@ -862,9 +864,9 @@ export const DATA_EN: Dict = {
   'ach.kegs-25.title': 'Powder monkey',
   'ach.kegs-25.text': 'Blow up 25 powder kegs.',
   'ach.boss-hunter.title': 'Boss hunter',
-  'ach.boss-hunter.text': 'Defeat all seven bosses.',
+  'ach.boss-hunter.text': 'Defeat all eight bosses.',
   'ach.ragnarok.title': 'Ragnarök',
-  'ach.ragnarok.text': 'Three stars on all seven bosses.',
+  'ach.ragnarok.text': 'Three stars on all eight bosses.',
   'ach.gold-coast.title': 'Golden Coast',
   'ach.gold-coast.text': 'Three stars on every level on the Coast.',
   'ach.all-gold.title': 'The whole North in gold',
@@ -938,6 +940,14 @@ export const DATA_EN: Dict = {
   'ach.mountain-gold.text': 'Three stars on every level in Jotunheim.',
   'ship.jotun.name': 'Jotun Bear',
   'ship.jotun.text': 'The ship from Jotunheim: a granite and snow sail with three mountain peaks, and a dragon grey as the fells.',
+  'ach.svartalfheim.title': 'Lord of the deep',
+  'ach.svartalfheim.text': 'Win every level in Svartalfheim.',
+  'ach.brokk.title': 'The master smith bows',
+  'ach.brokk.text': 'Defeat Brokk the dwarf smith.',
+  'ach.deep-gold.title': 'Noble ore',
+  'ach.deep-gold.text': 'Three stars on every level in Svartalfheim.',
+  'ship.skidbladner.name': 'Skidbladnir',
+  'ship.skidbladner.text': 'The ship the dwarves forged: a sail of soot and embers with an anvil, and a dragon of dark iron.',
   // 0.8 – Hjältemod
   'ach.hero-1.title': 'Hero at heart',
   'ach.hero-1.text': 'Win your first hero crown.',
@@ -980,6 +990,8 @@ export const DATA_EN: Dict = {
   'cos.sail-hjalte-5.text': 'A golden crown on mist grey.',
   'cos.sail-hjalte-6.name': 'Mountain hero’s sail',
   'cos.sail-hjalte-6.text': 'A golden crown on granite.',
+  'cos.sail-hjalte-7.name': 'Deep hero’s sail',
+  'cos.sail-hjalte-7.text': 'A golden crown on soot black.',
   // 0.6 – sails, shields and relics
   'cos.sail-midvinter.name': 'Snowflake sail',
   'cos.sail-midvinter.text': 'A white snowflake on night blue, from the Midwinter Blot.',
@@ -1055,6 +1067,8 @@ export const DATA_EN: Dict = {
   'relic.relic-halvmane.text': 'A jewel, half silver and half black iron. It is cold to hold.',
   'relic.relic-brudkrona.name': 'Thrym’s bridal crown',
   'relic.relic-brudkrona.text': 'Thrym bought it for Freja. She said no. Björn wears it when nobody is looking.',
+  'relic.relic-draupnir.name': 'Draupnir',
+  'relic.relic-draupnir.text': 'Brokk’s gold ring. Every ninth night it drips eight new ones. Björn has not slept since.',
   'relic.relic-julbock.name': 'The Yule goat',
   'relic.relic-julbock.text': 'Woven from straw for the Midwinter Blot.',
   'relic.relic-varkvist.name': 'The spring twig',

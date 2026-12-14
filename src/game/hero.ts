@@ -12,7 +12,7 @@ export const HERO_SLOTS = 2
  * for a win at par without undo or hints. (Asking for no wait at all is impossible here: every one of
  * them needs at least one.)
  */
-export const HERO_KEEPS_THREE = [9, 11, 21, 25, 29, 34, 35, 51, 63, 70, 78, 79, 82]
+export const HERO_KEEPS_THREE = [9, 11, 21, 25, 29, 34, 35, 51, 63, 70, 78, 79, 82, 95]
 /** Levels that can be won with two seats, but only with one wait more than the level's par. */
 export const HERO_EXTRA_WAIT = [8, 41, 73, 77]
 

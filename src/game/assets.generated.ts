@@ -172,7 +172,10 @@ export const MANIFEST: AssetManifest = {
       "heavy-red": 35,
       "heavy-blue": 36,
       "heavy-yellow": 37,
-      "snow": 38
+      "snow": 38,
+      "cart": 39,
+      "rubble": 40,
+      "props": 41
     },
     "gatePlaque": [
       0.3876,
@@ -543,6 +546,20 @@ export const MANIFEST: AssetManifest = {
           "fps": 8
         }
       }
+    },
+    "skidbladner": {
+      "sheet": "assets/ships/longship-skidbladner.webp",
+      "frameWidth": 424,
+      "frameHeight": 272,
+      "originX": 0.4722,
+      "originY": 0.6977,
+      "anims": {
+        "bob": {
+          "start": 0,
+          "end": 11,
+          "fps": 8
+        }
+      }
     }
   },
   "islandLava": {
@@ -657,6 +674,19 @@ export const MANIFEST: AssetManifest = {
           "fps": 4
         }
       }
+    },
+    "brokk": {
+      "sheet": "assets/bosses/brokk.webp",
+      "portrait": "assets/bosses/brokk-portrait.webp",
+      "frameWidth": 240,
+      "frameHeight": 240,
+      "anims": {
+        "idle": {
+          "start": 0,
+          "end": 3,
+          "fps": 4
+        }
+      }
     }
   },
   "valkyrie": {
@@ -735,7 +765,8 @@ export const MANIFEST: AssetManifest = {
       "hjalte-3": "assets/ships/sail-hjalte-3.webp",
       "hjalte-4": "assets/ships/sail-hjalte-4.webp",
       "hjalte-5": "assets/ships/sail-hjalte-5.webp",
-      "hjalte-6": "assets/ships/sail-hjalte-6.webp"
+      "hjalte-6": "assets/ships/sail-hjalte-6.webp",
+      "hjalte-7": "assets/ships/sail-hjalte-7.webp"
     },
     "shields": {
       "delad": "assets/ships/shields-delad.webp",
@@ -1241,5 +1272,137 @@ export const MANIFEST: AssetManifest = {
       ]
     ],
     "villager": 0.1214
+  },
+  "dwarves": {
+    "red": {
+      "name": "dwarf-red",
+      "sheet": "assets/characters/dwarf-red/dwarf-red.webp",
+      "portrait": "assets/characters/dwarf-red/portrait.webp",
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "originX": 0.5,
+      "originY": 0.8382,
+      "anims": {
+        "idle": {
+          "start": 0,
+          "end": 11,
+          "fps": 8
+        },
+        "run": {
+          "start": 12,
+          "end": 21,
+          "fps": 16
+        },
+        "attack": {
+          "start": 22,
+          "end": 31,
+          "fps": 18
+        },
+        "carry": {
+          "start": 32,
+          "end": 41,
+          "fps": 14
+        },
+        "victory": {
+          "start": 42,
+          "end": 51,
+          "fps": 12
+        },
+        "fail": {
+          "start": 52,
+          "end": 61,
+          "fps": 9
+        }
+      }
+    },
+    "blue": {
+      "name": "dwarf-blue",
+      "sheet": "assets/characters/dwarf-blue/dwarf-blue.webp",
+      "portrait": "assets/characters/dwarf-blue/portrait.webp",
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "originX": 0.5,
+      "originY": 0.8382,
+      "anims": {
+        "idle": {
+          "start": 0,
+          "end": 11,
+          "fps": 8
+        },
+        "run": {
+          "start": 12,
+          "end": 21,
+          "fps": 16
+        },
+        "attack": {
+          "start": 22,
+          "end": 31,
+          "fps": 18
+        },
+        "carry": {
+          "start": 32,
+          "end": 41,
+          "fps": 14
+        },
+        "victory": {
+          "start": 42,
+          "end": 51,
+          "fps": 12
+        },
+        "fail": {
+          "start": 52,
+          "end": 61,
+          "fps": 9
+        }
+      }
+    },
+    "yellow": {
+      "name": "dwarf-yellow",
+      "sheet": "assets/characters/dwarf-yellow/dwarf-yellow.webp",
+      "portrait": "assets/characters/dwarf-yellow/portrait.webp",
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "originX": 0.5,
+      "originY": 0.8382,
+      "anims": {
+        "idle": {
+          "start": 0,
+          "end": 11,
+          "fps": 8
+        },
+        "run": {
+          "start": 12,
+          "end": 21,
+          "fps": 16
+        },
+        "attack": {
+          "start": 22,
+          "end": 31,
+          "fps": 18
+        },
+        "carry": {
+          "start": 32,
+          "end": 41,
+          "fps": 14
+        },
+        "victory": {
+          "start": 42,
+          "end": 51,
+          "fps": 12
+        },
+        "fail": {
+          "start": 52,
+          "end": 61,
+          "fps": 9
+        }
+      }
+    }
+  },
+  "islandMine": {
+    "image": "assets/island/island-mine.webp",
+    "x": 0,
+    "y": 36,
+    "width": 360,
+    "height": 372
   }
 }

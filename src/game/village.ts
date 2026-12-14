@@ -3,7 +3,6 @@
 // already stores (statistics, stars, bosses, crowns and runes); the only thing saved is which
 // building levels the player has already been shown.
 import { levels, worlds } from './levels.ts'
-import { bosses } from './bosses.ts'
 import type { Progress } from './progress.ts'
 import type { Stats } from './achievements.ts'
 // achievements.ts imports this module too, so only functions are used from it (at call time).
@@ -44,15 +43,15 @@ export const BUILDINGS: Building[] = [
   },
   {
     id: 'temple', icon: '🔥', name: 'Templet', text: 'Ett hov åt gudarna, som växer för varje rike ni klarar.',
-    goals: [{ kind: 'world', world: 4 }, { kind: 'world', world: 5 }, { kind: 'bosses', n: bosses.length }],
+    goals: [{ kind: 'world', world: 4 }, { kind: 'world', world: 5 }, { kind: 'bosses', n: 7 } /* the seven bosses of 0.8 – a later boss never takes a level away */],
   },
   {
     id: 'shipwright', icon: '🪚', name: 'Skeppsbyggaren', text: 'Varvet där nya långskepp tar form.',
-    goals: [{ kind: 'ships', n: 5 }, { kind: 'ships', n: 7 }, { kind: 'ships', n: 8 } /* every ship (tested against SHIPS) */],
+    goals: [{ kind: 'ships', n: 5 }, { kind: 'ships', n: 7 }, { kind: 'ships', n: 8 } /* the eight ships of 0.8 */],
   },
   {
     id: 'jarl', icon: '🛡️', name: 'Jarlens gård', text: 'Gården där jarlen bor – byns stolthet.',
-    goals: [{ kind: 'world', world: 6 }, { kind: 'boss', world: 6 }, { kind: 'gold', n: levels.length }],
+    goals: [{ kind: 'world', world: 6 }, { kind: 'boss', world: 6 }, { kind: 'gold', n: 84 } /* as many as 0.8 had levels */],
   },
   {
     id: 'statue', icon: '🗿', name: 'Hjältestatyn', text: 'En staty för den som klarar Hjältemodet.',

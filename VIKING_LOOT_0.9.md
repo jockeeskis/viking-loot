@@ -1,6 +1,6 @@
 # Viking Loot 0.9 – Svartalfheim, händelsebossar, en levande by och Play Store
 
-> **Status (2026-12-14):** Fas 1–2 är klara: flytta sparningen, tillgänglighet, och regelmotorn för Svartalfheims tre mekaniker (dvärgen, gruvvagnen och raset). Nästa: fas 3 (Svartalfheim, bana 85–96, och Brokk). Användaren startar varje fas själv.
+> **Status (2026-12-14):** Fas 1–3 är klara: flytta sparningen, tillgänglighet, Svartalfheims mekaniker (dvärgen, gruvvagnen och raset), och själva Svartalfheim med bana 85–96 och Brokk. Nästa: fas 4 (händelsebossar och årsringar). Användaren startar varje fas själv.
 
 ## Syfte
 
@@ -159,6 +159,43 @@ Den här fasen kommer först. Play Store-appen (fas 6) har en egen lagring, så 
   - Ett nytt skepp vid fler stjärnor (`SHIPS`). Village-testet kontrollerar att skeppsmålet 8 fortfarande stämmer, och målet justeras vid behov.
   - Texter på svenska och engelska.
 
+**Så blev det (fas 3):**
+- **Banorna 85–96** kommer från generatorn:
+  - Introbanor som inte går att förlora för dvärgen (85), gruvvagnen (87) och raset (89), var och en följd av ett pussel med mekaniken.
+  - Bana 91–95 blandar med äldre mekaniker, och bana 96, Djupet, är finalen där allt är dolt.
+  - Kurvan går från 39 % ner till 7 %, och `check-levels` säger att den är jämn.
+  - Danny Dingus är med på bana 88 och 95.
+  - Namnen är bland annat Gruvporten, Rälsen, Stöttorna, Kristallgrottan, Guldådern, Nidavellir och Djupet.
+- **Bossen Brokk, dvärgsmeden** ⚒️:
+  - Två blå dvärgar, en hög på gruvvagnen som rullar var tredje drag, och två rasskatter.
+  - 13,5 % av raderna vinner, och par är 1.
+  - Han ger reliken Draupnir 💍.
+- **Hjältemod:** alla nya banor går att vinna med två platser utom bana 96, som behåller tre (`HERO_KEEPS_THREE`). Svartalfheim har ett eget hjältesegel, Djuphjältens segel.
+- **Berättelsen:**
+  - Nya kort: Till Svartalfheim, Brokk dvärgsmeden, Brokk bugar och ett nytt slut, Åtta världar.
+  - Sju världar slutar nu med ett dunkande av hammare långt nere i berget.
+- **Blender:**
+  - dvärgar i tre färger, med gruvhjälm och lampa, flätat skägg, läderförkläde och hacka
+  - Brokk vid sitt städ med glöd och gnistor
+  - gruvön med kristaller, lyktstolpar och glödande gropar
+  - gruvvagnens front framför skatterna i vagnen, stenmassorna och trästöttorna över rasskatterna
+  - skeppet Skidbladner med ett glödande städ på seglet
+- **Musik:** ett tema för Svartalfheim i E harmonisk moll med klockor som städslag.
+- **Prestationer:** Djupets herre, Mästersmedens bugning och Ädel malm. Bossjägare och Ragnarök räknar nu åtta bossar, och de som redan har dem behåller dem.
+- **Skeppet Skidbladner** öppnas vid 280 stjärnor, av 312 möjliga.
+- **Byn:** målen behåller 0.8:s siffror, så en ny boss eller nya banor tar aldrig bort en byggd nivå:
+  - templet: 7 bossar
+  - jarlens gård: 84 banor med guld
+  - skeppsbyggaren: 8 skepp
+
+  Svartalfheim får sin byggnad, Dvärgporten, i fas 5.
+- **Scenen:** på bossbanor står vagnens nedräkning till vänster, så att den inte hamnar över bossen.
+- **Kontroll i Chrome:** följande visades rätt, och konsolen visade inga fel:
+  - berättelsekortet och introkortet
+  - gruvön med vagnar på räls och stöttor över rasskatterna
+  - dvärgens kort
+  - Brokk med sin bana
+
 ## 4. Händelsebossar och en ny belöning varje år
 
 ### Händelsebossar
@@ -261,9 +298,9 @@ Sparningen flyttas från webben till appen med funktionen från fas 1.
 ## 9. Acceptanskriterier
 
 - [ ] Banorna 1–84, bossarna och händelserna har samma siffror från lösaren som i 0.8, utom de nya händelsebossarna.
-- [ ] Varje ny mekanik har tester och en introbana som inte går att förlora.
-- [ ] Alla 96 banor, de åtta bossarna och de fyra händelsebossarna går att vinna, och par stämmer.
-- [ ] Varje hjältebana i Svartalfheim går att vinna med sina regler.
+- [x] Varje ny mekanik har tester och en introbana som inte går att förlora (`svartalfheim.test.ts`, `progress.test.ts`).
+- [ ] Alla 96 banor, de åtta bossarna och de fyra händelsebossarna går att vinna, och par stämmer (banorna och de åtta bossarna klara i fas 3, händelsebossarna i fas 4).
+- [x] Varje hjältebana i Svartalfheim går att vinna med sina regler (`check-levels`, fas 3).
 - [x] En export och en import ger samma sparning, och en trasig kod avvisas (`backup.test.ts`, fas 1).
 - [x] Spelet går att spela med tangentbord, och skärmläsaren får veta vad som händer (`a11y.test.ts`, fas 1).
 - [ ] Byn räknas rätt, inklusive Dvärgporten, pyntet och minnessakerna, och tål gamla sparningar.

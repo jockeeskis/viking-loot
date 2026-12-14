@@ -13,6 +13,7 @@ export const RELICS: Relic[] = [
   { id: 'relic-mask', icon: '🎭', name: 'Lokes mask', text: 'Masken som föll. Bakom den fanns bara ett skratt.', source: { kind: 'boss', id: 'loke' } },
   { id: 'relic-halvmane', icon: '🌗', name: 'Hels halvmåne', text: 'Ett smycke, halvt av silver och halvt av svart järn. Det är kallt att hålla i.', source: { kind: 'boss', id: 'hel' } },
   { id: 'relic-brudkrona', icon: '👑', name: 'Tryms brudkrona', text: 'Trym köpte den till Freja. Hon sa nej. Björn har den på sig när ingen ser.', source: { kind: 'boss', id: 'trym' } },
+  { id: 'relic-draupnir', icon: '💍', name: 'Draupnir', text: 'Brokks guldring. Var nionde natt droppar den åtta nya. Björn har inte sovit sedan dess.', source: { kind: 'boss', id: 'brokk' } },
   // the events (fas 5)
   { id: 'relic-julbock', icon: '🐐', name: 'Julbocken', text: 'Flätad av halm till Midvinterblot.', source: { kind: 'event', id: 'midvinterblot' } },
   { id: 'relic-varkvist', icon: '🌿', name: 'Vårkvisten', text: 'Den första gröna kvisten efter vintern, från Vårblot.', source: { kind: 'event', id: 'varblot' } },

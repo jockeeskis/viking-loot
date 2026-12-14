@@ -91,6 +91,19 @@ export const LEVEL_EN: { name: string; hint: string }[] = [
   { name: 'Hall of the Mountain King', hint: 'The giant, a powder keg, a stone and a will-o’-wisp. Everything moves in here.' },
   { name: 'The Winter Pass', hint: 'Two heavy treasures, a key, the valkyrie and snow every fourth move. 🔀 Danny Dingus swaps the marked treasures when he reaches the front.' },
   { name: 'Thrymheim', hint: 'The last raid: heavy treasure, avalanches, the giant and the jarl – and everything is hidden.' },
+  // Svartalfheim (0.9)
+  { name: 'The Mine Gate', hint: 'The dwarf digs his way in from below and takes the treasure at the very back of the pile – the one nothing stands behind.' },
+  { name: 'The Dwarf Tunnel', hint: 'The dwarves take from the back, the vikings from the front. Who takes what – and in which order?' },
+  { name: 'The Rails', hint: 'The mine cart rolls out after the third move and comes back after three more. Only while it is in can its treasures be taken.' },
+  { name: 'The Ore Line', hint: 'Count the moves until the cart rolls next. Who should be waiting while it is out? 🔀 Danny Dingus swaps the marked treasures when he reaches the front.' },
+  { name: 'The Props', hint: 'The treasure marked 🧱 holds up the roof. Take it and rock comes down on the front of the piles next to it – for one move.' },
+  { name: 'The Collapsed Mine', hint: 'Two treasures hold up the roof. Take them when it does not matter that the piles next to them are covered for a while.' },
+  { name: 'The Forge Yard', hint: 'A house, the mine cart rolling every third move and a dwarf at the back of the queue.' },
+  { name: 'The Crystal Cave', hint: 'Ice, a cave-in and a dwarf digging from behind. What is left when the ice melts?' },
+  { name: 'The Gold Vein', hint: 'Everything is hidden but the gate. The gold rides in the mine cart – and it rolls every fourth move.' },
+  { name: 'The Powder Chamber', hint: 'Two cave-ins, a powder keg, a stone and a heavy treasure. Everything can come down in here.' },
+  { name: 'Nidavellir', hint: 'The valkyrie, a key, the mine cart rolling every third move and a dwarf in the middle of the queue. 🔀 Danny Dingus swaps the marked treasures when he reaches the front.' },
+  { name: 'The Deep', hint: 'The last raid: the dwarf, the mine cart, a cave-in and the jarl – and everything is hidden.' },
 ]
 
 /** English names and hints of the boss raids, by world (0.5). */
@@ -102,4 +115,5 @@ export const BOSS_EN: { name: string; hint: string }[] = [
   { name: 'Loke the Liar', hint: 'Loke’s lies: nearly everything is hidden, and the gold and the gates are where you least expect them.' },
   { name: 'Hel, Queen of the Dead', hint: 'Hel gives the dead back: two draugar in the queue, will-o’-wisps and a chain – and only two seats on the ship.' },
   { name: 'Thrym, King of the Giants', hint: 'Thrym has hidden the treasure in heavy chests, sent two giants into the queue and lets the snow come down every third move.' },
+  { name: 'Brokk the Dwarf Smith', hint: 'Brokk has sent two dwarves into the queue, put a pile on the mine cart and brings the roof down when the wrong treasure is taken.' },
 ]

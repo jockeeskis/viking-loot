@@ -48,7 +48,7 @@ let musicGain: GainNode | null = null
 let musicTimer: ReturnType<typeof setTimeout> | undefined
 const hz = (m: number) => 440 * 2 ** ((m - 69) / 12)
 
-export type ThemeId = 'coast' | 'fjords' | 'ice' | 'muspelheim' | 'asgard' | 'niflheim' | 'jotunheim' | 'boss' | 'event'
+export type ThemeId = 'coast' | 'fjords' | 'ice' | 'muspelheim' | 'asgard' | 'niflheim' | 'jotunheim' | 'svartalfheim' | 'boss' | 'event'
 type Perc = 'shaker' | 'drum' | 'bell' | 'timpani' | 'none'
 export type Theme = {
   bpm: number
@@ -110,6 +110,12 @@ export const THEMES: Record<ThemeId, Theme> = {
     melody: [55, 0, 58, 0, 62, 0, 60, 58, 55, 0, 58, 60, 62, 0, 0, 0, 63, 62, 60, 58, 60, 0, 65, 0, 67, 65, 62, 60, 62, 58, 55, 0],
     bass: [43, 43, 39, 41, 43, 36, 38, 43],
   },
+  // Svartalfheim (0.9): hammers on anvils in E harmonic minor, a gritty lead over ringing bells (Em Am B Em Em C B Em)
+  svartalfheim: {
+    bpm: 100, lead: 'square', leadVol: 0.26, lowpass: 1100, harmony: 12, perc: 'bell',
+    melody: [64, 0, 67, 64, 69, 0, 72, 69, 71, 0, 75, 71, 76, 0, 0, 0, 76, 75, 72, 71, 72, 0, 69, 67, 66, 0, 63, 66, 64, 0, 0, 0],
+    bass: [40, 45, 47, 40, 40, 36, 35, 40],
+  },
   // Bosses: fast and driving in C minor (Cm Cm Fm G Ab Fm G Cm)
   boss: {
     bpm: 132, lead: 'square', leadVol: 0.28, lowpass: 1500, perc: 'drum',
@@ -123,8 +129,8 @@ export const THEMES: Record<ThemeId, Theme> = {
     bass: [43, 48, 48, 43, 43, 48, 50, 43],
   },
 }
-/** The theme of each world (Kusten … Jotunheim). */
-export const WORLD_THEMES: ThemeId[] = ['coast', 'fjords', 'ice', 'muspelheim', 'asgard', 'niflheim', 'jotunheim']
+/** The theme of each world (Kusten … Svartalfheim). */
+export const WORLD_THEMES: ThemeId[] = ['coast', 'fjords', 'ice', 'muspelheim', 'asgard', 'niflheim', 'jotunheim', 'svartalfheim']
 
 /** A theme being played; the old one keeps playing while it fades out. */
 type Player = { id: ThemeId; gain: GainNode; step: number; nextBeat: number; until?: number }

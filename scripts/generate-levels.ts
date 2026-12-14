@@ -9,30 +9,28 @@ import type { QueueEntry } from '../src/game/engine.ts'
 
 type Spec = BaseSpec & { label: string; seed: number; tries?: number }
 
-// Jotunheim (0.8): each mechanic is introduced on a level that cannot be lost, then used in a puzzle;
-// 79–83 mix them with older mechanics and 84 is the finale. Puzzles go from about 35 down to 9 %.
-// With older mechanics around, snow every fourth move made 79 and 81 unwinnable, so they get it every fifth.
-// (Niflheim, levels 61–72, was found with the 0.7 version of these specs; see git history.)
+// Svartalfheim (0.9): each mechanic is introduced on a level that cannot be lost, then used in a puzzle;
+// 91–95 mix them with older mechanics and 96 is the finale. Puzzles go from about 35 down to 8 %.
+// (Jotunheim, levels 73–84, was found with the 0.8 version of these specs; see git history.)
 const SPECS: Spec[] = [
-  { label: '73', heights: [3, 2, 2], heavies: 1, min: 1, max: 1, seed: 73 },
-  { label: '74', heights: [4, 4, 4, 4], heavies: 2, min: 0.28, max: 0.42, seed: 74, tries: 40000 },
-  // 75 cannot be lost only with one spare viking (the snow makes somebody wait): found with this spec plus a
-  // viking at the end of the queue, keeping only levels where the snow falls on every line
-  // (["rb","ryb","ybb"], R B Y B B, avalanche 3, 54 lines, all win).
-  { label: '75', heights: [2, 3, 3], avalanche: 3, min: 1, max: 1, seed: 75, tries: 40000 },
-  { label: '76', heights: [4, 4, 4, 4], avalanche: 3, min: 0.22, max: 0.38, seed: 76, tries: 40000 },
-  { label: '77', heights: [3, 2, 3], giants: 1, min: 1, max: 1, seed: 77, tries: 40000 },
-  { label: '78', heights: [4, 4, 4, 4], giants: 1, min: 0.2, max: 0.36, seed: 78, tries: 60000 },
-  { label: '79', heights: [4, 4, 4, 4], heavies: 1, avalanche: 5, houses: 1, min: 0.16, max: 0.3, seed: 79, tries: 60000 },
-  { label: '80', heights: [4, 4, 4, 5], giants: 1, heavies: 1, ice: 1, min: 0.14, max: 0.26, seed: 80, tries: 60000 },
-  { label: '81', heights: [4, 5, 4, 5], avalanche: 5, gold: 1, gates: 1, hidden: true, min: 0.12, max: 0.22, seed: 81, tries: 60000 },
-  { label: '82', heights: [5, 4, 4, 4], giants: 1, kegs: 1, stones: 1, wisps: 1, min: 0.1, max: 0.18, seed: 82, tries: 80000 },
-  { label: '83', heights: [5, 4, 5, 4], heavies: 2, avalanche: 4, valkyries: 1, keys: 1, min: 0.08, max: 0.15, seed: 83, tries: 80000 },
-  { label: '84', heights: [5, 5, 5, 5], heavies: 1, avalanche: 4, giants: 1, jarls: 1, hidden: true, min: 0.05, max: 0.11, seed: 84, tries: 100000 },
+  { label: '85', heights: [3, 2, 3], dwarfs: 1, min: 1, max: 1, seed: 85, tries: 40000 },
+  { label: '86', heights: [4, 4, 4, 4], dwarfs: 2, min: 0.28, max: 0.42, seed: 86, tries: 40000 },
+  { label: '87', heights: [2, 3, 3], cart: 3, min: 1, max: 1, seed: 87, tries: 40000 },
+  { label: '88', heights: [4, 4, 4, 4], cart: 3, min: 0.22, max: 0.38, seed: 88, tries: 40000 },
+  { label: '89', heights: [3, 2, 3], caveins: 1, min: 1, max: 1, seed: 89, tries: 40000 },
+  { label: '90', heights: [4, 4, 4, 4], caveins: 2, min: 0.2, max: 0.36, seed: 90, tries: 60000 },
+  { label: '91', heights: [4, 4, 4, 5], dwarfs: 1, cart: 3, houses: 1, min: 0.16, max: 0.3, seed: 91, tries: 60000 },
+  { label: '92', heights: [4, 4, 5, 5], caveins: 1, dwarfs: 1, ice: 1, min: 0.14, max: 0.26, seed: 92, tries: 60000 },
+  { label: '93', heights: [4, 5, 4, 5], cart: 4, gold: 1, gates: 1, hidden: true, min: 0.12, max: 0.22, seed: 93, tries: 60000 },
+  { label: '94', heights: [5, 4, 4, 5], caveins: 2, kegs: 1, stones: 1, heavies: 1, min: 0.1, max: 0.18, seed: 94, tries: 80000 },
+  { label: '95', heights: [5, 4, 5, 4], dwarfs: 1, cart: 3, valkyries: 1, keys: 1, min: 0.08, max: 0.15, seed: 95, tries: 80000 },
+  { label: '96', heights: [5, 5, 5, 4], dwarfs: 1, cart: 4, caveins: 1, jarls: 1, hidden: true, min: 0.05, max: 0.11, seed: 96, tries: 100000 },
 ]
 // The boss raids, one per world, using only that world's mechanics plus a twist (Loke: 0.6, Hel: 0.7).
 // Run with `npm run generate-levels -- --bosses [label ...]`.
 const BOSS_SPECS: Spec[] = [
+  // Brokk (0.9): two dwarves, the mine cart and two cave-ins.
+  { label: 'brokk', heights: [5, 4, 5, 4], dwarfs: 2, cart: 3, caveins: 2, min: 0.04, max: 0.2, seed: 108, tries: 100000 },
   // Trym (0.8): heavy loot, the avalanche and two giants.
   { label: 'trym', heights: [5, 4, 5, 4], heavies: 2, avalanche: 3, giants: 2, min: 0.04, max: 0.2, seed: 107, tries: 100000 },
   { label: 'serpent', heights: [4, 4, 4, 4], mainSlots: 2, houses: 1, stones: 1, min: 0.15, max: 0.35, seed: 101, tries: 40000 },

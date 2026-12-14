@@ -32,7 +32,7 @@ export type Ctx = { stats: Stats; progress: Progress; modes: ModeProgress; quest
 
 // ---------------------------------------------------------------- ships
 
-export type ShipId = 'ormen' | 'havsorn' | 'nordstjarnan' | 'ymer' | 'surt' | 'gyllene' | 'naglfar' | 'jotun'
+export type ShipId = 'ormen' | 'havsorn' | 'nordstjarnan' | 'ymer' | 'surt' | 'gyllene' | 'naglfar' | 'jotun' | 'skidbladner'
 export const SHIPS: { id: ShipId; name: string; stars: number; text: string }[] = [
   { id: 'ormen', name: 'Ormen', stars: 0, text: 'Det gamla trotjänarskeppet med rött och vitt segel.' },
   { id: 'havsorn', name: 'Havsörnen', stars: 30, text: 'Blått segel och en vit örn i fören.' },
@@ -42,6 +42,7 @@ export const SHIPS: { id: ShipId; name: string; stars: number; text: string }[] 
   { id: 'gyllene', name: 'Gyllene Draken', stars: 165, text: 'Ett segel i guld och vitt med en stjärna, och en drake av rent guld.' },
   { id: 'naglfar', name: 'Naglfar', stars: 200, text: 'Skeppet från Niflheim: ett dimgrått segel med en halvmåne och en drake vit som ben.' },
   { id: 'jotun', name: 'Jotunbjörn', stars: 240, text: 'Skeppet från Jotunheim: ett segel i granit och snö med tre bergstoppar, och en drake grå som fjället.' },
+  { id: 'skidbladner', name: 'Skidbladner', stars: 280, text: 'Skeppet som dvärgarna smidde: ett segel i sot och glöd med ett städ, och en drake av mörkt järn.' },
 ]
 /** Stars from levels and bosses together (they unlock the ships). */
 export const totalStars = (p: Progress) => [...p.stars, ...(p.bossStars ?? [])].reduce((a, b) => a + (b ?? 0), 0)
@@ -56,7 +57,7 @@ const wonAll = (p: Progress, first: number, last: number, stars = 1) => {
 }
 const countIn = (p: Progress, first: number, last: number, stars = 1) =>
   p.stars.slice(first, last + 1).filter(s => (s ?? 0) >= stars).length
-const [KUSTEN, FJORDARNA, ISRIKET, MUSPELHEIM, ASGARD, NIFLHEIM, JOTUNHEIM] = worlds
+const [KUSTEN, FJORDARNA, ISRIKET, MUSPELHEIM, ASGARD, NIFLHEIM, JOTUNHEIM, SVARTALFHEIM] = worlds
 const bossesBeaten = (p: Progress, stars = 1) => (p.bossStars ?? []).filter(s => (s ?? 0) >= stars).length
 const LAST = levels.length - 1
 const EVENT_TITLES: Record<EventId, string> = { midvinterblot: 'Blotad vid midvinter', varblot: 'Vårens hjälte', midsommar: 'Midsommarnattens dröm', alvablot: 'Alvornas vän' }
@@ -110,6 +111,16 @@ export const ACHIEVEMENTS: Achievement[] = [
     id: 'mountain-gold', icon: '🏔️', title: 'På toppen', text: 'Tre stjärnor på alla banor i Jotunheim.',
     done: c => wonAll(c.progress, JOTUNHEIM.first, JOTUNHEIM.last, 3), progress: c => [countIn(c.progress, JOTUNHEIM.first, JOTUNHEIM.last, 3), 12],
   },
+  // 0.9: Svartalfheim and Brokk
+  {
+    id: 'svartalfheim', icon: '⚒️', title: 'Djupets herre', text: 'Vinn alla banor i Svartalfheim.',
+    done: c => wonAll(c.progress, SVARTALFHEIM.first, SVARTALFHEIM.last), progress: c => [countIn(c.progress, SVARTALFHEIM.first, SVARTALFHEIM.last), 12],
+  },
+  { id: 'brokk', icon: '💍', title: 'Mästersmedens bugning', text: 'Besegra Brokk, dvärgsmeden.', done: c => (c.progress.bossStars?.[7] ?? 0) > 0 },
+  {
+    id: 'deep-gold', icon: '💎', title: 'Ädel malm', text: 'Tre stjärnor på alla banor i Svartalfheim.',
+    done: c => wonAll(c.progress, SVARTALFHEIM.first, SVARTALFHEIM.last, 3), progress: c => [countIn(c.progress, SVARTALFHEIM.first, SVARTALFHEIM.last, 3), 12],
+  },
   {
     id: 'gold-coast', icon: '⭐', title: 'Guldkusten', text: 'Tre stjärnor på alla banor i Kusten.',
     done: c => wonAll(c.progress, KUSTEN.first, KUSTEN.last, 3), progress: c => [countIn(c.progress, KUSTEN.first, KUSTEN.last, 3), 12],
@@ -119,11 +130,11 @@ export const ACHIEVEMENTS: Achievement[] = [
     done: c => wonAll(c.progress, 0, LAST, 3), progress: c => [countIn(c.progress, 0, LAST, 3), levels.length],
   },
   {
-    id: 'boss-hunter', icon: '⚔️', title: 'Bossjägare', text: 'Besegra alla sju bossarna.',
+    id: 'boss-hunter', icon: '⚔️', title: 'Bossjägare', text: 'Besegra alla åtta bossarna.',
     done: c => bossesBeaten(c.progress) >= bosses.length, progress: c => [bossesBeaten(c.progress), bosses.length],
   },
   {
-    id: 'ragnarok', icon: '🌅', title: 'Ragnarök', text: 'Tre stjärnor på alla sju bossarna.',
+    id: 'ragnarok', icon: '🌅', title: 'Ragnarök', text: 'Tre stjärnor på alla åtta bossarna.',
     done: c => bossesBeaten(c.progress, 3) >= bosses.length, progress: c => [bossesBeaten(c.progress, 3), bosses.length],
   },
   // 0.8: Hjältemod

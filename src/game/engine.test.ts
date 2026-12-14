@@ -4,7 +4,7 @@ import {
   createGame, selectViking, getAvailableLoot, getSelectableVikings, resolveWaitingVikings,
   evaluateGameStatus, validateLevelGraph, type GameState, type LevelLoot, type LootColor,
 } from './engine.ts'
-import { levels, stacks, SCOUT, startGame, withoutDanny } from './levels.ts'
+import { levels, stacks, SCOUT, startGame, withoutDanny, optionsOf } from './levels.ts'
 import { solve, hint } from './solver.ts'
 
 const R: LootColor = 'red', B: LootColor = 'blue', Y: LootColor = 'yellow'
@@ -178,7 +178,7 @@ test('createGame produces a fresh state (restart resets everything)', () => {
 // --- Levels --------------------------------------------------------------
 
 test('level graphs are valid and acyclic; cycles are rejected', () => {
-  levels.forEach(l => validateLevelGraph(l.loot))
+  levels.forEach(l => validateLevelGraph(l.loot, l.ships, l.queue, optionsOf(l)))
   assert.throws(() => validateLevelGraph([{ id: 'a', color: R, blockedBy: ['b'] }, { id: 'b', color: R, blockedBy: ['a'] }]), /cycle/)
   assert.throws(() => validateLevelGraph([{ id: 'a', color: R, blockedBy: ['x'] }]), /unknown/)
 })

@@ -49,6 +49,7 @@ export const COSMETICS: Cosmetic[] = [
   { id: 'sail-hjalte-4', slot: 'sail', name: 'Gudahjältens segel', text: 'En gyllene krona på Asgårds purpur.', source: { kind: 'hero', world: 4 } },
   { id: 'sail-hjalte-5', slot: 'sail', name: 'Dimhjältens segel', text: 'En gyllene krona på dimgrått.', source: { kind: 'hero', world: 5 } },
   { id: 'sail-hjalte-6', slot: 'sail', name: 'Bergshjältens segel', text: 'En gyllene krona på granit.', source: { kind: 'hero', world: 6 } },
+  { id: 'sail-hjalte-7', slot: 'sail', name: 'Djuphjältens segel', text: 'En gyllene krona på sotsvart.', source: { kind: 'hero', world: 7 } },
   { id: DEFAULT_SHIELDS, slot: 'shields', name: 'Skeppets egna', text: 'Sköldarna som hör till skeppet.', source: { kind: 'default' } },
   { id: 'shields-havet', slot: 'shields', name: 'Havets sköldar', text: 'Blått och vitt som skummet på vågorna.', source: ach('loot-100') },
   { id: 'shields-lag', slot: 'shields', name: 'Lagets sköldar', text: 'Rött, blått och gult – Ragnar, Björn och Freja.', source: ach('perfect-10') },

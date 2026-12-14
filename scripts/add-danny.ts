@@ -3,21 +3,21 @@
 // and one or two swap pairs of plain loot in different colours – and prints the ones that keep the
 // level about as hard as before while Danny still matters (the win share or par moves, and always
 // sending the front viking still loses). Paste the best into levels.ts with `swaps(...)` and DANNY.
-import { levels, startGame, DANNY, type Level } from '../src/game/levels.ts'
+import { levels, startGame, optionsOf, DANNY, type Level } from '../src/game/levels.ts'
 import { validateLevelGraph, getSelectableVikings, selectViking, type LevelLoot } from '../src/game/engine.ts'
 import { solve } from '../src/game/solver.ts'
 import { rng, shuffle } from '../src/game/generator.ts'
 
-const DEFAULT = [7, 10, 22, 23, 33, 35, 45, 47, 56, 58, 68, 70, 76, 83]
+const DEFAULT = [7, 10, 22, 23, 33, 35, 45, 47, 56, 58, 68, 70, 76, 83, 88, 95]
 const wanted = process.argv.slice(2).map(Number).filter(Boolean)
 const plain = (l: LevelLoot) => !!l.color && !l.stone && !l.gold && !l.key && !l.keg && !l.cage && !l.gate && !l.chain && !l.wisp &&
-  (l.hits ?? 1) === 1 && !l.lockedBy?.length && !l.hidden && l.tidePile === undefined && !l.heavy
+  (l.hits ?? 1) === 1 && !l.lockedBy?.length && !l.hidden && l.tidePile === undefined && !l.heavy && !l.cart && !l.cavein?.length
 
-const rate = (l: Pick<Level, 'loot' | 'queue' | 'ships' | 'raven' | 'avalanche'>) => {
+const rate = (l: Pick<Level, 'loot' | 'queue' | 'ships' | 'raven' | 'avalanche' | 'cart'>) => {
   const r = solve(startGame(l))
   return { r: r.winningLines / (r.winningLines + r.losingLines), par: r.minWaits, winnable: r.winnable }
 }
-const naiveLoses = (l: Pick<Level, 'loot' | 'queue' | 'ships' | 'raven' | 'avalanche'>) => {
+const naiveLoses = (l: Pick<Level, 'loot' | 'queue' | 'ships' | 'raven' | 'avalanche' | 'cart'>) => {
   let s = startGame(l)
   while (s.status === 'playing') s = selectViking(s, getSelectableVikings(s)[0].id)
   return s.status === 'lost'
@@ -43,7 +43,7 @@ for (const n of wanted.length ? wanted : DEFAULT) {
     })
     const queue = [...base.queue.slice(0, at), DANNY, ...base.queue.slice(at)]
     const level = { ...base, loot, queue }
-    try { validateLevelGraph(loot, base.ships, queue, { raven: base.raven, avalanche: base.avalanche }) } catch { continue }
+    try { validateLevelGraph(loot, base.ships, queue, optionsOf(base)) } catch { continue }
     const after = rate(level)
     if (!after.winnable || !naiveLoses(level)) continue
     const moved = Math.abs(after.r - before.r) / before.r >= 0.1 || after.par !== before.par
