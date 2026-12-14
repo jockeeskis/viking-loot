@@ -1610,6 +1610,132 @@ export const MANIFEST: AssetManifest = {
         ],
         "night": null
       },
+      "season-julgran": {
+        "image": "assets/village/season-julgran.webp",
+        "x": 210.0,
+        "y": 225.0,
+        "width": 46.0,
+        "height": 74.0,
+        "slot": [
+          0.6476,
+          0.5918
+        ],
+        "night": {
+          "image": "assets/village/season-julgran-night.webp",
+          "x": 218.0,
+          "y": 225.0,
+          "width": 33.0,
+          "height": 54.0
+        }
+      },
+      "season-snowman": {
+        "image": "assets/village/season-snowman.webp",
+        "x": 199.0,
+        "y": 336.0,
+        "width": 34.0,
+        "height": 38.0,
+        "slot": [
+          0.6,
+          0.7686
+        ],
+        "night": null
+      },
+      "season-spring-left": {
+        "image": "assets/village/season-spring-left.webp",
+        "x": 28.0,
+        "y": 165.0,
+        "width": 27.0,
+        "height": 20.0,
+        "slot": [
+          0.1143,
+          0.3703
+        ],
+        "night": null
+      },
+      "season-spring-right": {
+        "image": "assets/village/season-spring-right.webp",
+        "x": 314.0,
+        "y": 155.0,
+        "width": 27.0,
+        "height": 19.0,
+        "slot": [
+          0.9095,
+          0.3485
+        ],
+        "night": null
+      },
+      "season-summer-left": {
+        "image": "assets/village/season-summer-left.webp",
+        "x": 28.0,
+        "y": 165.0,
+        "width": 27.0,
+        "height": 20.0,
+        "slot": [
+          0.1143,
+          0.3703
+        ],
+        "night": null
+      },
+      "season-summer-right": {
+        "image": "assets/village/season-summer-right.webp",
+        "x": 314.0,
+        "y": 155.0,
+        "width": 27.0,
+        "height": 19.0,
+        "slot": [
+          0.9095,
+          0.3485
+        ],
+        "night": null
+      },
+      "season-haystack": {
+        "image": "assets/village/season-haystack.webp",
+        "x": 201.0,
+        "y": 352.0,
+        "width": 36.0,
+        "height": 29.0,
+        "slot": [
+          0.6,
+          0.7686
+        ],
+        "night": null
+      },
+      "season-leaves-left": {
+        "image": "assets/village/season-leaves-left.webp",
+        "x": 26.0,
+        "y": 158.0,
+        "width": 32.0,
+        "height": 27.0,
+        "slot": [
+          0.1143,
+          0.3703
+        ],
+        "night": null
+      },
+      "season-leaves-right": {
+        "image": "assets/village/season-leaves-right.webp",
+        "x": 312.0,
+        "y": 145.0,
+        "width": 29.0,
+        "height": 29.0,
+        "slot": [
+          0.9095,
+          0.3485
+        ],
+        "night": null
+      },
+      "season-apples": {
+        "image": "assets/village/season-apples.webp",
+        "x": 206.0,
+        "y": 357.0,
+        "width": 24.0,
+        "height": 18.0,
+        "slot": [
+          0.6,
+          0.7686
+        ],
+        "night": null
+      },
       "decor-julbock": {
         "image": "assets/village/decor-julbock.webp",
         "x": 120.0,
@@ -1664,6 +1790,10 @@ export const MANIFEST: AssetManifest = {
           "height": 17.0
         }
       }
+    },
+    "grounds": {
+      "winter": "assets/village/ground-winter.webp",
+      "autumn": "assets/village/ground-autumn.webp"
     },
     "ground": "assets/village/ground.webp",
     "path": [

@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   BUILDINGS, MAX_LEVEL, villageOf, goalProgress, builtCount, villageComplete, villagersFor, unseen, seeAll, grown, parseSeen,
-  KEEPSAKES, keepsakesOf, villageDecor, dayTime, villagerLines, feastStarts, parseFeast, VILLAGERS,
+  KEEPSAKES, keepsakesOf, villageDecor, dayTime, villagerLines, feastStarts, parseFeast, VILLAGERS, seasonOf, SEASON_LOOK,
   type VillageCtx,
 } from './village.ts'
 import { emptyProgress, parseProgress, type Progress } from './progress.ts'
@@ -12,6 +12,7 @@ import { emptyModes } from './modes.ts'
 import { levels, worlds } from './levels.ts'
 import { bosses } from './bosses.ts'
 import { DATA_EN, SV, EN } from './i18n.ts'
+import { MANIFEST } from './assets.generated.ts'
 
 const ctx = (over: { stats?: Partial<VillageCtx['stats']>; progress?: Partial<Progress>; runes?: number } = {}): VillageCtx => ({
   stats: { ...emptyStats(), ...over.stats },
@@ -208,4 +209,25 @@ test('the village achievements', () => {
   assert.ok(ids(ctx({ stats: { lootTaken: 50 } })).includes('village-1'))
   const all = ACHIEVEMENTS.find(a => a.id === 'village-all')!
   assert.deepEqual(all.progress!({ stats: { ...emptyStats(), lootTaken: 300 }, progress: emptyProgress(), modes: emptyModes() }), [2, 30], '0.9: Dvärgporten makes 30 levels')
+})
+
+test('the seasons follow the calendar, and each has its look in the village', () => {
+  const at = (m: number, d: number) => seasonOf(new Date(2026, m - 1, d, 12))
+  assert.equal(at(12, 1), 'jul')
+  assert.equal(at(12, 14), 'jul')
+  assert.equal(at(1, 6), 'jul', 'until Twelfth Night')
+  assert.equal(at(1, 7), 'winter')
+  assert.equal(at(2, 28), 'winter')
+  assert.equal(at(3, 1), 'spring')
+  assert.equal(at(5, 31), 'spring')
+  assert.equal(at(6, 1), 'summer')
+  assert.equal(at(8, 31), 'summer')
+  assert.equal(at(9, 1), 'autumn')
+  assert.equal(at(11, 30), 'autumn')
+  const art = MANIFEST.village
+  for (const [season, look] of Object.entries(SEASON_LOOK)) {
+    assert.ok(SV[`village.season.${season}`] && EN[`village.season.${season}`], season)
+    for (const x of look.extras) assert.ok(art?.extras?.[x], `${season}: ${x} is rendered`)
+    if (look.ground) assert.ok(art?.grounds?.[look.ground], `${season}: the ${look.ground} ground is rendered`)
+  }
 })

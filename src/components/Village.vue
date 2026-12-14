@@ -9,7 +9,7 @@
 import { computed, ref, watch, onBeforeUnmount } from 'vue'
 import { MANIFEST } from '../game/assets.generated'
 import type { VikingAsset } from '../game/assets'
-import type { VillagerKey, DayTime } from '../game/village'
+import { SEASON_LOOK, type VillagerKey, type DayTime, type Season } from '../game/village'
 
 export type VillageCard = {
   id: string; icon: string; name: string; text: string; level: number; max: number
@@ -30,6 +30,7 @@ const props = defineProps<{
   decor: string | null
   time: DayTime
   feast: boolean
+  season: Season
   /** A villager's line: the n-th thing they say (it wraps round). */
   say: (key: VillagerKey, n: number) => string
 }>()
@@ -38,6 +39,12 @@ const base = import.meta.env.BASE_URL
 const V = MANIFEST.village ?? null
 const url = (p: string) => `url(${base}${p})`
 
+const look = computed(() => SEASON_LOOK[props.season])
+const ground = computed(() => (V ? (look.value.ground && V.grounds?.[look.value.ground]) || V.ground : ''))
+/** Snow or leaves drifting down (not with less motion or the battery saver): fixed places, so it is calm. */
+const flakes = computed(() => (look.value.falling && !props.reduced && !props.battery
+  ? Array.from({ length: 22 }, (_, i) => ({ left: `${(i * 37) % 100}%`, delay: `${-((i * 1.7) % 9).toFixed(1)}s`, dur: `${7 + (i % 5)}s`, size: 4 + (i % 3) * 2 }))
+  : []))
 const built = computed(() => props.cards.reduce((n, c) => n + c.level, 0))
 const most = computed(() => props.cards.reduce((n, c) => n + c.max, 0))
 
@@ -49,6 +56,7 @@ const extras = computed(() => {
   const keys = [...props.keepsakes.map(k => k.id), 'torch-0', 'torch-1', 'torch-2', 'torch-3']
   if (props.decor) keys.push(`decor-${props.decor}`)
   if (props.feast) keys.push('bonfire', 'bunting')
+  keys.push(...SEASON_LOOK[props.season].extras) // 0.9: the season's things
   return keys.filter(k => E[k]).map(k => {
     const e = E[k]
     const box = (b: { x: number; y: number; width: number; height: number }) =>
@@ -186,8 +194,8 @@ onBeforeUnmount(() => { cancelAnimationFrame(raf); clearTimeout(bubbleTimer) })
   <div class="village" :class="{ still: reduced }">
     <h2 class="section-title">{{ t('village.title') }} <small>{{ t('village.count', { n: built, max: most }) }}</small></h2>
     <p class="village-sub">{{ t('village.sub') }}</p>
-    <p v-if="feast || time !== 'day'" class="village-mood">{{ feast ? t('village.feast') : t(`village.${time}`) }}</p>
-    <div v-if="V" class="village-scene" :class="[time, { feast, still: reduced }]" :style="{ backgroundImage: url(V.ground) }" role="group" :aria-label="t('village.aria', { n: built, max: most })">
+    <p class="village-mood">{{ t(`village.season.${season}`) }}<template v-if="time !== 'day'"> · {{ t(`village.${time}`) }}</template><template v-if="feast"> · {{ t('village.feast') }}</template></p>
+    <div v-if="V" class="village-scene" :class="[time, { feast, still: reduced }]" :style="{ backgroundImage: url(ground) }" role="group" :aria-label="t('village.aria', { n: built, max: most })">
       <template v-for="it in items" :key="it.id">
         <button
           v-if="it.img" class="vb" :class="{ chosen: chosen === it.id, fresh: fresh.includes(it.id) }" :style="it.style"
@@ -212,6 +220,9 @@ onBeforeUnmount(() => { cancelAnimationFrame(raf); clearTimeout(bubbleTimer) })
         :aria-label="t('village.talk', { name: t(`vname.${w.key}`) })" @click="talk(w.key)"
       />
       <div class="vnight" aria-hidden="true" />
+      <div v-if="flakes.length" class="vfall" :class="look.falling" aria-hidden="true">
+        <i v-for="(f, i) in flakes" :key="i" :style="{ left: f.left, animationDelay: f.delay, animationDuration: f.dur, width: `${f.size}px`, height: `${f.size}px` }" />
+      </div>
       <img v-for="l in lights" :key="`l-${l.key}`" class="vlight" :src="base + l.image" alt="" aria-hidden="true" draggable="false" :style="l.style" />
       <div v-if="bubbleAt" class="vbubble" role="status" :style="bubbleAt.style">{{ bubbleAt.text }}</div>
     </div>
@@ -279,6 +290,11 @@ onBeforeUnmount(() => { cancelAnimationFrame(raf); clearTimeout(bubbleTimer) })
 .vlight{position:absolute;z-index:4001;pointer-events:none;user-select:none;filter:drop-shadow(0 0 3px #ffd36b) drop-shadow(0 0 7px #ffb84a)}
 .vbubble{position:absolute;z-index:4100;transform:translate(-50%,-100%);max-width:62%;padding:7px 10px;border-radius:12px;background:#fff8e6;color:#3b2414;border:2px solid #3b2414;font-size:calc(13px * var(--ts, 1));line-height:1.3;box-shadow:0 3px 0 #3b241466;pointer-events:none}
 .vbubble::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-6px;border:6px solid transparent;border-top-color:#3b2414;border-bottom:0}
+.vfall{position:absolute;inset:0;z-index:4050;pointer-events:none;overflow:hidden}
+.vfall i{position:absolute;top:-4%;border-radius:50%;background:#fff;opacity:.85;animation:vfall linear infinite}
+.vfall.leaves i{border-radius:60% 0;background:#e08a2e;opacity:.9}
+.vfall.leaves i:nth-child(3n){background:#f2b53a}.vfall.leaves i:nth-child(3n+1){background:#c9582b}
+@keyframes vfall{to{transform:translate(22px,520px) rotate(220deg)}}
 .village-mood{margin:-6px 0 8px;text-align:center;color:#ffd45a;font-weight:800;font-size:calc(14px * var(--ts, 1))}
 .village-keeps{max-width:440px;margin:12px auto 0}
 .village-keeps h3{margin:0 0 6px;color:#ffd45a;font-size:calc(15px * var(--ts, 1))}

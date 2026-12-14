@@ -31,7 +31,7 @@ import {
 import LevelMap from './components/LevelMap.vue'
 import VillageView from './components/Village.vue'
 import {
-  villageOf, villagersFor, unseen, seeAll, grown, loadSeen, saveSeen, BUILDINGS, KEEPSAKES, keepsakesOf, dayTime, villagerLines, feastStarts,
+  villageOf, villagersFor, unseen, seeAll, grown, loadSeen, saveSeen, BUILDINGS, KEEPSAKES, keepsakesOf, dayTime, villagerLines, feastStarts, seasonOf,
   loadFeast, saveFeast, type Goal, type BuildingId, type VillagerKey,
 } from './game/village'
 import { MANIFEST } from './game/assets.generated'
@@ -944,6 +944,7 @@ const keepsakeCards = computed(() => keepsakesOf(villageCtx.value).map(id => {
 const villageDecorNow = computed(() => activeEv.value?.decor ?? null)
 const clockNow = ref(new Date())
 const villageTime = computed(() => dayTime(clockNow.value))
+const villageSeason = computed(() => seasonOf(clockNow.value))
 let clockTimer: ReturnType<typeof setInterval> | undefined
 watch(() => tab.value === 'village', on => {
   clearInterval(clockTimer)
@@ -1263,7 +1264,7 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
       <VillageView
         :cards="villageCards" :villagers="villagers" :t="t" :active="tab === 'village'" :reduced="reduced"
         :battery="settings.batterySaver" :fresh="villageNew.map(v => v.id)"
-        :keepsakes="keepsakeCards" :decor="villageDecorNow" :time="villageTime" :feast="villageFeast" :say="villagerSay"
+        :keepsakes="keepsakeCards" :decor="villageDecorNow" :time="villageTime" :feast="villageFeast" :season="villageSeason" :say="villagerSay"
       />
     </section>
     <section v-show="tab === 'yard'" class="tab-yard">

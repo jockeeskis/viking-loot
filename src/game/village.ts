@@ -171,6 +171,28 @@ export function dayTime(date: Date): DayTime {
   return h < 6 || h >= 21 ? 'night' : h >= 18 ? 'evening' : 'day'
 }
 
+// ---------------------------------------------------------------- the seasons (0.9)
+
+export type Season = 'jul' | 'winter' | 'spring' | 'summer' | 'autumn'
+/** The season by the phone's date: Christmas 1 Dec–6 Jan, winter to the end of February, then spring,
+ *  summer (June–August) and autumn (September–November). */
+export function seasonOf(date: Date): Season {
+  const m = date.getMonth() + 1, d = date.getDate()
+  if (m === 12 || (m === 1 && d <= 6)) return 'jul'
+  if (m <= 2) return 'winter'
+  if (m <= 5) return 'spring'
+  if (m <= 8) return 'summer'
+  return 'autumn'
+}
+/** What the season shows in the village: a ground variant, its extras and what falls from the sky. */
+export const SEASON_LOOK: Record<Season, { icon: string; ground: 'winter' | 'autumn' | null; extras: string[]; falling: 'snow' | 'leaves' | null }> = {
+  jul: { icon: '🎄', ground: 'winter', extras: ['season-julgran'], falling: 'snow' },
+  winter: { icon: '❄️', ground: 'winter', extras: ['season-snowman'], falling: 'snow' },
+  spring: { icon: '🌼', ground: null, extras: ['season-spring-left', 'season-spring-right'], falling: null },
+  summer: { icon: '☀️', ground: null, extras: ['season-summer-left', 'season-summer-right', 'season-haystack'], falling: null },
+  autumn: { icon: '🍂', ground: 'autumn', extras: ['season-leaves-left', 'season-leaves-right', 'season-apples'], falling: 'leaves' },
+}
+
 // ---------------------------------------------------------------- what the villagers say (0.9)
 
 /** A line, as a text key plus what goes in it; the app turns ids into names. */

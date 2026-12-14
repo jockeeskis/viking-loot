@@ -291,6 +291,19 @@ I `events.test.ts`:
   - Dvalin pratar om guld.
 - **Byfest:** den dag en byggnad når nivå 3 (eller hela byn blir klar) blir det fest. Det kommer en notis, och vimplar och en brasa står på torget. Byborna dansar, utom med Mindre rörelse, men pyntet syns ändå. Festdagen sparas i byns nyckel (`feast`).
 - Hela byn är omrenderad: marken har kullen och en stig till porten, och en gran fick flytta.
+- **Årstider** (tillägg efter fas 5, på önskemål): byn följer årstiden enligt telefonens datum (`seasonOf`, `SEASON_LOOK`):
+
+  | Årstid | Datum | Mark | I byn | Faller |
+  |---|---|---|---|---|
+  | jul | 1 dec–6 jan | snö | julgran med kulor, paket, ljusslinga och stjärna (lyser på natten) | snö |
+  | vinter | 7 jan–feb | snö | snögubbe med vikingahjälm och halsduk | snö |
+  | vår | mar–maj | grön | rabatter med vitsippor och blåsippor | – |
+  | sommar | jun–aug | grön | blomsterängar och en höstack | – |
+  | höst | sep–nov | gulnad, björkar i höstfärger | lövhögar och en äppelkorg | löv |
+
+  - Snön och löven faller inte med Mindre rörelse eller Spara batteri.
+  - Händelsernas pynt (julbocken med flera) visas som förut ovanpå årstiden.
+  - En rad över byn visar årstiden, och i förekommande fall kväll eller natt och fest.
 
 ## 6. Android-app i Play Store med Capacitor
 

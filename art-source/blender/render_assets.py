@@ -2949,6 +2949,99 @@ def build_bunting():
     return root
 
 
+def build_julgran():
+    """A Christmas tree with baubles, a string of lights (lit at night) and a gold star."""
+    root = empty('root')
+    part('trunk', cyl(0.035, 0.03, 0.12, seg=10, loc=(0, 0, 0.06)), P['wood_dark'], root)
+    for i, col in enumerate(('#24663A', '#2F7D3A', '#3C9445')):
+        part('crown', cyl(0.24 - i * 0.06, 0.0, 0.36, seg=14, loc=(0, 0, 0.26 + i * 0.17)), col, root, smooth=False)
+    for k in range(10):  # baubles round the tree
+        a = 2.4 * k
+        z = 0.2 + 0.045 * k
+        r = 0.2 - 0.016 * k
+        part('bauble', sphere(0.022, seg=8, rings=6, loc=(r * math.cos(a), r * math.sin(a) - 0.02, z)), (P['sail_red'], P['gold'], P['blue'])[k % 3], root, outline=False)
+    for k in range(14):  # the string of lights
+        a = 1.7 * k + 0.6
+        z = 0.18 + 0.034 * k
+        r = 0.21 - 0.012 * k
+        part('light', sphere(0.012, seg=6, rings=4, loc=(r * math.cos(a), r * math.sin(a) - 0.02, z)), P['window'], root, outline=False, emission=True)
+    part('star', sphere(0.04, seg=8, rings=6, scale=(1, 0.5, 1), loc=(0, 0, 0.82)), P['gold'], root, emission=True)
+    for k in range(3):  # parcels under the tree
+        part('parcel', box(scale=(0.07, 0.07, 0.05), rot=(0, 0, 0.4 * k), loc=(-0.12 + 0.12 * k, -0.17, 0.025)), (P['sail_red'], P['blue'], P['gold'])[k], root, smooth=False, bevel=0.005)
+    return root
+
+
+def build_snowman():
+    root = empty('root')
+    for r, z in ((0.1, 0.09), (0.075, 0.24), (0.056, 0.355)):
+        part('snow', sphere(r, seg=14, rings=10, loc=(0, 0, z)), P['snow'], root)
+    for sx in (-1, 1):
+        part('coal', sphere(0.01, seg=6, rings=4, loc=(sx * 0.02, -0.05, 0.37)), P['black'], root, outline=False)
+        part('arm', cyl(0.007, 0.005, 0.14, seg=5, rot=(0, sx * 1.1, 0), loc=(sx * 0.12, 0, 0.27)), P['wood_dark'], root, outline=False)
+    part('nose', cyl(0.012, 0.0, 0.05, seg=6, rot=(math.pi / 2, 0, 0), loc=(0, -0.075, 0.355)), '#F08A2E', root, smooth=False, outline=False)
+    part('helmet', sphere(0.058, seg=12, rings=8, cut=('above', 0.0), loc=(0, 0, 0.385)), P['steel'], root)
+    for sx in (-1, 1):
+        part('horn', cyl(0.014, 0.0, 0.06, seg=6, rot=(0, sx * 0.9, 0), loc=(sx * 0.06, 0, 0.42)), P['horn'], root, smooth=False)
+    part('scarf', torus(0.055, 0.014, seg=16, ring=6, loc=(0, 0, 0.3)), P['sail_red'], root, outline=False)
+    return root
+
+
+def build_flowerbed(cols):
+    def b():
+        root = empty('root')
+        for k in range(11):
+            a = 2.3 * k
+            r = 0.04 + 0.012 * k
+            x, y = r * math.cos(a), r * math.sin(a) * 0.7
+            part('stem', cyl(0.004, 0.004, 0.05, seg=4, loc=(x, y, 0.025)), '#3C8A3A', root, outline=False)
+            part('bloom', sphere(0.018, seg=8, rings=5, loc=(x, y, 0.055)), cols[k % len(cols)], root, outline=False)
+            part('heart', sphere(0.007, seg=6, rings=4, loc=(x, y - 0.012, 0.06)), P['gold'], root, outline=False)
+        return root
+    return b
+
+
+def build_haystack():
+    root = empty('root')
+    part('hay', sphere(0.14, seg=14, rings=10, cut=('above', 0.0), scale=(1, 1, 1.25)), '#E2C054', root)
+    part('hay2', sphere(0.09, seg=12, rings=8, cut=('above', 0.0), scale=(1, 1, 1.2), loc=(0.15, -0.06, 0)), '#D6B248', root)
+    part('fork', cyl(0.007, 0.007, 0.3, seg=5, rot=(0.3, 0.2, 0), loc=(-0.06, -0.08, 0.16)), P['wood'], root, outline=False)
+    return root
+
+
+def build_leafpile():
+    root = empty('root')
+    for k, (x, y, r, col) in enumerate(((0, 0, 0.09, '#E08A2E'), (0.08, 0.02, 0.07, '#C9582B'), (-0.07, 0.03, 0.07, '#F2B53A'), (0.02, -0.05, 0.06, '#D9752A'))):
+        part('leafs', sphere(r, seg=10, rings=6, cut=('above', 0.0), scale=(1.3, 1, 0.7), loc=(x, y, 0)), col, root, smooth=False)
+    part('rake', cyl(0.006, 0.006, 0.3, seg=5, rot=(0.35, -0.3, 0), loc=(0.12, 0.04, 0.14)), P['wood'], root, outline=False)
+    return root
+
+
+def build_applebasket():
+    root = empty('root')
+    part('basket', cyl(0.07, 0.085, 0.07, seg=14, loc=(0, 0, 0.035)), P['wood_light'], root)
+    for k in range(6):
+        a = 2 * math.pi * k / 6
+        part('apple', sphere(0.025, seg=8, rings=6, loc=(0.04 * math.cos(a), 0.04 * math.sin(a), 0.075)), '#D33A2C' if k % 2 else '#E85A3A', root, outline=False)
+    part('apple', sphere(0.025, seg=8, rings=6, loc=(0.0, 0.0, 0.09)), '#9BC34A', root, outline=False)
+    part('fallen', sphere(0.024, seg=8, rings=6, loc=(0.12, -0.05, 0.024)), '#D33A2C', root, outline=False)
+    return root
+
+
+SEASON_SPOTS = {'square': (0.62, -0.18), 'left': (-1.62, 1.75), 'right': (1.72, 1.94), 'front': (0.42, -1.72)}
+VIL_SEASONS = {  # 0.9: seasonal extras (the village shows those of the season the phone's date is in)
+    'season-julgran': (build_julgran, SEASON_SPOTS['square'], 0),
+    'season-snowman': (build_snowman, SEASON_SPOTS['front'], 10),
+    'season-spring-left': (build_flowerbed((P['white'], '#8FB6F0', P['white'])), SEASON_SPOTS['left'], 0),
+    'season-spring-right': (build_flowerbed((P['white'], '#8FB6F0', '#F5E26B')), SEASON_SPOTS['right'], 0),
+    'season-summer-left': (build_flowerbed(('#E5484D', P['white'], '#F5C542')), SEASON_SPOTS['left'], 0),
+    'season-summer-right': (build_flowerbed(('#B86BD9', P['white'], '#E5484D')), SEASON_SPOTS['right'], 0),
+    'season-haystack': (build_haystack, SEASON_SPOTS['front'], -15),
+    'season-leaves-left': (build_leafpile, SEASON_SPOTS['left'], 0),
+    'season-leaves-right': (build_leafpile, SEASON_SPOTS['right'], 40),
+    'season-apples': (build_applebasket, SEASON_SPOTS['front'], 0),
+}
+
+
 VIL_EXTRAS = {  # name: (builder, ground position, turn)
     **{f'shield-{e}': (lambda e=e: build_keep_shield(e), (0.3 + 0.15 * i, 0.58 * VS), 0) for i, e in enumerate(SHIELD_LOOKS)},
     'bauta': (build_bauta, (-1.9, 0.2 * VS), 15),
@@ -2957,6 +3050,7 @@ VIL_EXTRAS = {  # name: (builder, ground position, turn)
     **{f'torch-{i}': (build_torch, xy, 0) for i, xy in enumerate(((-1.22, -0.38 * VS), (1.22, -0.38 * VS), (-0.45, 0.28 * VS), (0.45, 0.28 * VS)))},
     'bonfire': (build_bonfire, (0.55, -0.66 * VS), 0),
     'bunting': (build_bunting, (0.0, -0.38 * VS), 0),
+    **VIL_SEASONS,
 }
 # The event decorations (DECOR) stand on the square, left of the statue, scaled down.
 VIL_DECOR_AT = (-0.55, -0.66 * VS)
@@ -2987,33 +3081,50 @@ VIL_BUILDERS = {
 VIL_PATH = [(0.98 * math.cos(2 * math.pi * k / 24), (-0.38 + 0.62 * math.sin(2 * math.pi * k / 24)) * VS) for k in range(24)]
 
 
+# 0.9: the season the village ground is rendered for (None = spring/summer, 'winter' = snow, 'autumn').
+VIL_SEASON = [None]
+SEASON_GROUND = {
+    None: {'meadow': '#6CBB48', 'patch': '#86CC5B', 'water': '#3F93C7', 'wave': '#7CC0E6', 'beach': '#E6CF98', 'path': '#D3CBB8', 'path2': '#CFC2A6', 'plot': '#B48A5A'},
+    'winter': {'meadow': '#E9F1F6', 'patch': '#FFFFFF', 'water': '#4E8FB8', 'wave': '#A9D3EA', 'beach': '#DCE6EC', 'path': '#B9C3CC', 'path2': '#AEB8C2', 'plot': '#C9B79C'},
+    'autumn': {'meadow': '#93AE45', 'patch': '#C7A63E', 'water': '#3A86B6', 'wave': '#78B6DC', 'beach': '#E0C68E', 'path': '#CDBFA3', 'path2': '#C6B596', 'plot': '#A97E50'},
+}
+
+
 def vil_tree(x, y, s, root):
     t = empty('tree', (x, y, 0))
     t.parent = root
     part('trunk', cyl(0.04 * s, 0.035 * s, 0.24 * s, seg=10, loc=(0, 0, 0.12 * s)), P['wood_dark'], t)
-    for i, col in enumerate(('#2F7D3A', '#3C9445', '#4FAE52')):
+    season = VIL_SEASON[0]
+    if season == 'autumn' and int(abs(x * 7 + y * 3)) % 2:  # every other tree is a birch in autumn colours
+        part('trunk', cyl(0.035 * s, 0.03 * s, 0.3 * s, seg=10, loc=(0, 0, 0.3 * s)), P['birch'], t)
+        for k, (dx, dz, r, col) in enumerate(((0, 0.55, 0.2, '#E08A2E'), (-0.1, 0.45, 0.14, '#F2B53A'), (0.11, 0.47, 0.15, '#C9582B'), (0.02, 0.7, 0.13, '#F2B53A'))):
+            part('leaves', sphere(r * s, seg=12, rings=8, loc=(dx * s, 0, dz * s)), col, t)
+        return
+    cols = ('#2E6E42', '#3B8250', '#F1F6FA') if season == 'winter' else ('#2F7D3A', '#3C9445', '#4FAE52')
+    for i, col in enumerate(cols):
         part('crown', cyl((0.21 - i * 0.05) * s, 0.0, 0.42 * s, seg=14, loc=(0, 0, (0.36 + i * 0.22) * s)), col, t, smooth=False)
 
 
 def build_village_ground():
     root = empty('ground')
-    part('meadow', box(scale=(9, 9, 0.1), loc=(0, VIL_SHORE + 4.5, -0.05)), '#6CBB48', root, smooth=False, outline=False)
-    part('water', box(scale=(9, 3, 0.1), loc=(0, VIL_SHORE - 1.6, -0.09)), '#3F93C7', root, smooth=False, outline=False)
-    part('beach', box(scale=(9, 0.28, 0.1), loc=(0, VIL_SHORE + 0.02, -0.06)), '#E6CF98', root, smooth=False, outline=False)
+    G = SEASON_GROUND[VIL_SEASON[0]]
+    part('meadow', box(scale=(9, 9, 0.1), loc=(0, VIL_SHORE + 4.5, -0.05)), G['meadow'], root, smooth=False, outline=False)
+    part('water', box(scale=(9, 3, 0.1), loc=(0, VIL_SHORE - 1.6, -0.09)), G['water'], root, smooth=False, outline=False)
+    part('beach', box(scale=(9, 0.28, 0.1), loc=(0, VIL_SHORE + 0.02, -0.06)), G['beach'], root, smooth=False, outline=False)
     for k in range(7):  # light wave lines
         x, y = -1.8 + k * 0.62, VIL_SHORE - 0.5 - (k % 3) * 0.38
-        part('wave', box(scale=(0.3, 0.025, 0.01), loc=(x, y, -0.035)), '#7CC0E6', root, smooth=False, outline=False)
+        part('wave', box(scale=(0.3, 0.025, 0.01), loc=(x, y, -0.035)), G['wave'], root, smooth=False, outline=False)
     for x, y, rx, ry in ((-1.6, 1.4, 0.4, 0.22), (1.7, 1.55, 0.35, 0.2), (0.9, -0.7, 0.3, 0.16), (-1.0, -1.2, 0.35, 0.18), (0.5, 3.4, 0.5, 0.2)):
-        flat(rx, ry, 0.0, '#86CC5B', root, loc=(x, y * VS))
+        flat(rx, ry, 0.0, G['patch'], root, loc=(x, y * VS))
     for x, y in VIL_PATH:  # the cobbled path round the square
-        flat(0.09, 0.06, 0.0, '#D3CBB8', root, loc=(x, y), seg=12)
+        flat(0.09, 0.06, 0.0, G['path'], root, loc=(x, y), seg=12)
     for (x0, y0), (x1, y1) in (((0, 0.24), (0, 0.75)), ((0.9, -0.1), (1.35, 0.45)), ((-0.9, -0.1), (-1.35, 0.3)), ((0.7, -0.85), (1.1, -1.2)),
                                ((-0.6, -0.9), (-0.9, -1.75)), ((0, 1.35), (0, 2.4)), ((0.4, 1.4), (1.25, 2.0)), ((-0.4, 1.4), (-1.2, 1.85)),
                                ((-0.98, -0.42), (-1.3, -0.62))):  # 0.9: to Dvärgporten
         n = max(2, int(math.dist((x0, y0 * VS), (x1, y1 * VS)) / 0.16))
         for k in range(n + 1):
             u = k / n
-            flat(0.07, 0.05, 0.0, '#CFC2A6', root, loc=(x0 + (x1 - x0) * u, (y0 + (y1 - y0) * u) * VS), seg=10)
+            flat(0.07, 0.05, 0.0, G['path2'], root, loc=(x0 + (x1 - x0) * u, (y0 + (y1 - y0) * u) * VS), seg=10)
     for key, (x, y) in VIL_SLOTS.items():  # empty plots, dug and staked out
         if key == 'harbour':
             continue
@@ -3022,7 +3133,7 @@ def build_village_ground():
             for dx, dy, r, sz in ((0, 0.32, 0.36, 0.32), (-0.34, 0.24, 0.26, 0.24), (0.3, 0.26, 0.24, 0.22), (0.05, 0.5, 0.3, 0.3)):
                 part('hillrock', sphere(r, seg=10, rings=7, cut=('above', -0.02), scale=(1.2, 0.9, sz / r)), P['mine_rock'], root, smooth=False).location = (gx + dx, gy + dy, 0)
             continue
-        flat(0.42 if key in ('longhouse', 'jarl', 'meadhall') else 0.32, 0.26, 0.002, '#B48A5A', root, loc=(x, y + 0.05))
+        flat(0.42 if key in ('longhouse', 'jarl', 'meadhall') else 0.32, 0.26, 0.002, G['plot'], root, loc=(x, y + 0.05))
         for sx in (-1, 1):
             part('stake', cyl(0.015, 0.01, 0.12, seg=6, loc=(x + sx * 0.3, y - 0.12, 0.06)), P['wood'], root, outline=False)
     for x, y, s in ((-1.95, 2.9, 1.1), (-1.7, 3.3, 1.3), (1.95, 3.0, 1.2), (2.0, 1.4, 1.0), (-2.0, 0.9, 1.1), (1.95, -0.3, 0.9),
@@ -3062,14 +3173,20 @@ def crop_save(tmp, rel):
 
 def render_village(manifest):
     out = {'width': VIL_W // 2, 'height': VIL_H // 2, 'buildings': {}, 'slots': {}, 'lights': {}, 'extras': {}}
-    reset_scene()
-    OUTLINE_W[0] = 0.012
-    build_village_ground()
-    cam = vil_camera()
-    tmp = os.path.join(TMP, 'village', 'ground.png')
-    render_to(tmp)
-    rel = 'assets/village/ground.webp'
-    pack([tmp], VIL_W, VIL_H, 1, os.path.join(PUBLIC, rel))
+    out['grounds'] = {}
+    for season in ('winter', 'autumn', None):  # 0.9: the ground in winter (snow) and autumn; the default last
+        VIL_SEASON[0] = season
+        reset_scene()
+        OUTLINE_W[0] = 0.012
+        build_village_ground()
+        cam = vil_camera()
+        name = f'ground-{season}' if season else 'ground'
+        tmp = os.path.join(TMP, 'village', f'{name}.png')
+        render_to(tmp)
+        rel = f'assets/village/{name}.webp'
+        pack([tmp], VIL_W, VIL_H, 1, os.path.join(PUBLIC, rel))
+        if season:
+            out['grounds'][season] = rel
     out['ground'] = rel
     out['path'] = [list(anchor(cam, (x, y, 0))) for x, y in VIL_PATH]
     for key, (x, y) in VIL_SLOTS.items():
