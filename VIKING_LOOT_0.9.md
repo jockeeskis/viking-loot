@@ -1,6 +1,6 @@
 # Viking Loot 0.9 – Svartalfheim, händelsebossar, en levande by och Play Store
 
-> **Status (2026-12-14):** Planerad. Ingen fas är startad. Användaren startar varje fas själv.
+> **Status (2026-12-14):** Fas 1 är klar: flytta sparningen som fil eller kod, skärmläsare, tangentbord, större text, kontrast och tryckytor. Nästa: fas 2 (Svartalfheims mekaniker). Användaren startar varje fas själv.
 
 ## Syfte
 
@@ -50,6 +50,49 @@ Den här fasen kommer först. Play Store-appen (fas 6) har en egen lagring, så 
 - **Större text:** en ny inställning skalar gränssnittets text, men inte spelytan.
 - **Kontrast och storlek:** kontrasten kontrolleras för knappar och kort (minst 4.5:1), och tryckytorna ska vara minst 44 px.
 - **Färgmärken:** `colorMarks` finns redan och ska fortsätta gälla allt nytt, även Svartalfheim.
+
+**Så blev det (fas 1):**
+- **Flytta sparning** finns under Inställningar. Rutan har två flikar, Exportera och Importera.
+  - Exportera:
+    - **Spara fil** delar filen `viking-loot-<datum>.json` med telefonens delning, eller laddar ner den.
+    - **Kopiera kod** kopierar koden `VL1.…` med en kontrollsumma.
+  - Importera:
+    - Spelaren klistrar in koden eller väljer en fil. Mellanslag och radbrytningar från kopieringen gör inget.
+    - Före bytet visas en sammanfattning: stjärnor, banor, världar, bossar, hjältekronor, skepp och byggnader.
+    - Spelaren ser en varning, och först efter **Ersätt min sparning** skrivs sparningen över och appen laddas om.
+  - En ändrad, trasig eller främmande kod avvisas, och spelaren får veta varför.
+- `backup.ts` tar med framsteg, meta, lägen, uppdrag, byn, inställningar och ljud.
+  - Allt rensas av samma funktioner som vid en vanlig start, så en handändrad fil kan inte förstöra spelet.
+  - Den gamla 0.2-nyckeln tas bort vid import.
+  - Modulerna exporterar nu sina lagringsnycklar (`PROGRESS_KEY` med flera), så backupen och spelet använder samma nycklar.
+- **Skärmläsare** (`a11y.ts`): en dold `aria-live`-region läser upp:
+  - banans namn
+  - skatter kvar och färger som går att nå
+  - skeppets platser och de tre vikingarna som kan väljas
+  - varje drag (vem som skickades, vad den tog, om den satte sig och vad de väntande tog)
+  - vinst och förlust med förklaring
+  - ångra och tips ("Tips: välj 3, en röd viking.")
+- **Tangentbord:** 1–3 väljer viking, Z ångrar och H ger ett tips. Tangenterna gäller bara på fliken Räd och inte när en ruta är öppen eller man skriver i ett textfält. Alla knappar har en tydlig fokusring.
+- **Textstorlek** (A, A+ och A++) under Inställningar: menyer, kort och rutor växer 15 eller 30 %. Spelplanen, ikonerna och kartans öar påverkas inte.
+- **Kontrast:**
+  - Belöningsraden i varvet gick från 2,6:1 till cirka 8:1.
+  - Lägeskorten och varvets kort fick en mörkare övre ton.
+  - Kartans bannummer fick en tydligare kontur.
+- **Tryckytor på minst 44 px:**
+  - kartans pilar och världsprickar (en liten prick i en stor tryckyta)
+  - knapparna Vanlig och Hjälte
+  - varvets flikar
+  - byns skyltar
+  - språk- och textknapparna
+- **Tester:**
+  - `backup.test.ts` (6 tester): export och import, sammanfattningen, kod med radbrytningar, avvisade koder, skräp som rensas, en tom telefon och en sparning från 0.2.
+  - `a11y.test.ts` (5 tester): starten, varje drag i fyra vunna banor, förlust, ångra och tips, engelska och guld.
+  - `i18n.test.ts`: textstorleken.
+- **Kontroll i Chrome:**
+  - Uppläsningen följde starten, tangenten 1, Z och H.
+  - En export, en tömd sparning och en import gav tillbaka samma framsteg, kronor, statistik och by. En ändrad kod avvisades.
+  - Största textstorleken ändrade inte formen på kartan.
+  - Inga fel i konsolen.
 
 ## 2. Regelmotorn för Svartalfheims mekaniker
 
@@ -191,8 +234,8 @@ Sparningen flyttas från webben till appen med funktionen från fas 1.
 - [ ] Varje ny mekanik har tester och en introbana som inte går att förlora.
 - [ ] Alla 96 banor, de åtta bossarna och de fyra händelsebossarna går att vinna, och par stämmer.
 - [ ] Varje hjältebana i Svartalfheim går att vinna med sina regler.
-- [ ] En export och en import ger samma sparning, och en trasig kod avvisas.
-- [ ] Spelet går att spela med tangentbord, och skärmläsaren får veta vad som händer.
+- [x] En export och en import ger samma sparning, och en trasig kod avvisas (`backup.test.ts`, fas 1).
+- [x] Spelet går att spela med tangentbord, och skärmläsaren får veta vad som händer (`a11y.test.ts`, fas 1).
 - [ ] Byn räknas rätt, inklusive Dvärgporten, pyntet och minnessakerna, och tål gamla sparningar.
 - [ ] Årsringarna räknas ur befintliga resultat, också över årsskiftet.
 - [ ] Android-appen fungerar helt offline, och tillbaka-knappen, delningen och vibrationen fungerar.

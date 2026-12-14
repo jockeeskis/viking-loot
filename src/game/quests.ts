@@ -116,7 +116,7 @@ export const runesToChest = (qp: QuestProgress) => qp.runes % RUNES_PER_CHEST
 
 // ---------------------------------------------------------------- storage
 
-const KEY = 'viking-loot-0.7-quests'
+export const QUESTS_KEY = 'viking-loot-0.7-quests'
 const nonNeg = (v: unknown) => (Number.isInteger(v) && (v as number) > 0 ? (v as number) : 0)
 const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v)
 
@@ -141,8 +141,8 @@ export function parseQuests(raw: string | null): QuestProgress {
   return q
 }
 export function loadQuests(): QuestProgress {
-  try { return parseQuests(localStorage.getItem(KEY)) } catch { return emptyQuests() }
+  try { return parseQuests(localStorage.getItem(QUESTS_KEY)) } catch { return emptyQuests() }
 }
 export function saveQuests(q: QuestProgress) {
-  try { localStorage.setItem(KEY, JSON.stringify(q)) } catch { /* private mode */ }
+  try { localStorage.setItem(QUESTS_KEY, JSON.stringify(q)) } catch { /* private mode */ }
 }

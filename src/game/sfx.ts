@@ -2,7 +2,7 @@
 // Browsers (especially on mobile) only allow sound after a user gesture, so
 // `unlockAudio()` is called from the first pointer press.
 
-const MUTE_KEY = 'viking-loot-muted'
+export const MUTE_KEY = 'viking-loot-muted'
 let ctx: AudioContext | null = null
 let master: GainNode | null = null
 let muted = (() => { try { return localStorage.getItem(MUTE_KEY) === '1' } catch { return false } })()
@@ -42,7 +42,7 @@ export function unlockAudio() {
 // Short, original loops – one theme per world, one for bosses and one for the events (0.7).
 // Each is 32 quarter notes (8 bars) of lead + bass + a little percussion, synthesized with
 // WebAudio and scheduled slightly ahead so it stays in time. A new theme crossfades in.
-const MUSIC_KEY = 'viking-loot-music'
+export const MUSIC_KEY = 'viking-loot-music'
 let musicOn = (() => { try { return localStorage.getItem(MUSIC_KEY) !== '0' } catch { return true } })()
 let musicGain: GainNode | null = null
 let musicTimer: ReturnType<typeof setTimeout> | undefined

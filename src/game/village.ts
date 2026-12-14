@@ -137,7 +137,7 @@ export function grown(before: BuildingState[], after: BuildingState[]): { id: Bu
   return after.filter(b => b.level > (before.find(x => x.id === b.id)?.level ?? 0)).map(b => ({ id: b.id, level: b.level }))
 }
 
-const KEY = 'viking-loot-0.8-village'
+export const VILLAGE_KEY = 'viking-loot-0.8-village'
 const IDS = new Set<string>(BUILDINGS.map(b => b.id))
 
 export function parseSeen(raw: string | null): Seen {
@@ -154,8 +154,8 @@ export function parseSeen(raw: string | null): Seen {
   return s
 }
 export function loadSeen(): Seen {
-  try { return parseSeen(localStorage.getItem(KEY)) } catch { return {} }
+  try { return parseSeen(localStorage.getItem(VILLAGE_KEY)) } catch { return {} }
 }
 export function saveSeen(s: Seen) {
-  try { localStorage.setItem(KEY, JSON.stringify({ seen: s })) } catch { /* private mode */ }
+  try { localStorage.setItem(VILLAGE_KEY, JSON.stringify({ seen: s })) } catch { /* private mode */ }
 }

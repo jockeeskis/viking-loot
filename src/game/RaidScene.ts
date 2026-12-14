@@ -22,6 +22,7 @@ import { t, say } from './i18n'
 import { hint } from './solver'
 import { lossExplanation, fatalMove, blockReason, findsNothing, whoOf, type Text, type Who } from './feedback'
 import type { TutorialTarget } from './tutorial'
+import { describeStart, describeMove, describeUndo, describeHint } from './a11y'
 
 export type RaidUpdate = {
   busy: boolean // an animation is playing; undo and hints wait for it
@@ -150,6 +151,7 @@ export class RaidScene extends Phaser.Scene {
   private pointer?: Phaser.GameObjects.Text
   private hintGfx?: Phaser.GameObjects.Graphics
   private onUpdate?: (u: RaidUpdate) => void
+  private onSay?: (text: string) => void // 0.9: what the screen reader hears
   private islandImg?: Phaser.GameObjects.Image
   private boat?: Phaser.GameObjects.GameObject
   private longship?: Phaser.GameObjects.Sprite
@@ -186,6 +188,14 @@ export class RaidScene extends Phaser.Scene {
   }
 
   setUpdate(fn: (u: RaidUpdate) => void) { this.onUpdate = fn }
+  /** 0.9: every start, move, undo and hint is also told in words (for the live region). */
+  setSay(fn: (text: string) => void) { this.onSay = fn }
+
+  /** 0.9: the keys 1–3 choose among the three front vikings, like a tap on the card. */
+  pickFront(index: number) {
+    const v = this.ready && index < SELECTABLE ? this.state.queue[index] : undefined
+    if (v) this.choose(v.id)
+  }
 
   /** Less motion and the battery saver (0.6). Redraws a resting board so endless bobbing starts or stops. */
   setMotion(reduced: boolean, saver: boolean) {
@@ -388,6 +398,7 @@ export class RaidScene extends Phaser.Scene {
     if (this.islandImg && hasIsland(this)) this.islandImg.setTexture(islandKey(this.eventLook?.island ?? islandStyleOf(data)))
     const state = startGame(data)
     this.rebuild(state)
+    this.onSay?.(describeStart(state, title))
     // Harald, Ylva and Sigrid are downloaded the first time a level needs them; refresh the cards when they arrive.
     const special = state.queue.filter(v => v.kind !== 'normal').map(assetFor).filter((a): a is VikingAsset => !!a)
     if (special.some(a => !hasSheet(this, a))) ensureVikings(this, special, () => { if (this.levelData === data && !this.busy) this.layout(false) })
@@ -528,6 +539,7 @@ export class RaidScene extends Phaser.Scene {
     if (!this.ready || this.busy || !this.history.length || this.state.status === 'won') return
     this.trail.pop()
     this.rebuild(this.history.pop()!)
+    this.onSay?.(describeUndo(this.state))
   }
 
   /**
@@ -538,6 +550,7 @@ export class RaidScene extends Phaser.Scene {
     if (!this.ready || this.busy || this.state.status !== 'playing') return false
     const id = hint(this.state)
     if (!id) return false
+    this.onSay?.(describeHint(this.state, id))
     const index = this.state.queue.findIndex(v => v.id === id)
     const card = this.cards[index]
     if (!card) return false
@@ -1379,6 +1392,7 @@ export class RaidScene extends Phaser.Scene {
     this.history = [before]
     this.trail.push({ state: before, id: vikingId })
     this.state = after
+    this.onSay?.(describeMove(before, after, vikingId))
     this.tip?.destroy(); this.tip = undefined
     this.pointer?.destroy(); this.pointer = undefined
     // The tapped card fades away and the row moves up to the newest state, so the next move can be chosen at once.

@@ -17,8 +17,8 @@ export type Progress = {
   heroCrowns: number[] // 0.8: levels (index) won in Hjältemod within the hero limit (hero.ts)
 }
 
-const KEY = 'viking-loot-0.3-progress'
-const OLD_KEY = 'viking-loot-0.2-unlocked'
+export const PROGRESS_KEY = 'viking-loot-0.3-progress'
+export const LEGACY_KEY = 'viking-loot-0.2-unlocked'
 
 export function emptyProgress(): Progress {
   return { unlocked: 0, stars: [], seenIntros: [], bossStars: [], seenStory: [], heroCrowns: [] }
@@ -57,11 +57,11 @@ export function parseProgress(raw: string | null, legacyUnlocked: string | null)
 }
 
 export function loadProgress(): Progress {
-  try { return parseProgress(localStorage.getItem(KEY), localStorage.getItem(OLD_KEY)) } catch { return emptyProgress() }
+  try { return parseProgress(localStorage.getItem(PROGRESS_KEY), localStorage.getItem(LEGACY_KEY)) } catch { return emptyProgress() }
 }
 
 export function saveProgress(p: Progress) {
-  try { localStorage.setItem(KEY, JSON.stringify(p)) } catch { /* private mode */ }
+  try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(p)) } catch { /* private mode */ }
 }
 
 /** Record a win: keep the best stars and unlock the next level. Returns a new object. */

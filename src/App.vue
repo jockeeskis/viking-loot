@@ -33,10 +33,11 @@ import VillageView from './components/Village.vue'
 import { villageOf, villagersFor, unseen, seeAll, grown, loadSeen, saveSeen, BUILDINGS, type Goal, type BuildingId } from './game/village'
 import { MANIFEST } from './game/assets.generated'
 import SettingsPanel from './components/Settings.vue'
+import BackupPanel from './components/BackupPanel.vue'
 import {
   t as tt, tn as ttn, tr as ttr, getLang, setLang, detectLang, levelName, levelHint, worldName, dayLabel, bossName, bossHint, say as tsay, whoText,
 } from './game/i18n'
-import { loadSettings, saveSettings, motionReduced, type Lang } from './game/settings'
+import { loadSettings, saveSettings, motionReduced, TEXT_SCALES, type Lang, type TextSize } from './game/settings'
 import type { Text as FeedbackText } from './game/feedback'
 import { wantsTutorial, nextStep, TARGET, TUTORIAL_ID, type TutorialStep } from './game/tutorial'
 import { setVibration, haptics } from './game/haptics'
@@ -107,6 +108,7 @@ const lvlName = (i: number) => { void lang.value; return levelName(i) }
 const wName = (i: number) => { void lang.value; return worldName(i) }
 const bName = (w: number) => { void lang.value; return bossName(w) }
 const showSettings = ref(false)
+const showBackup = ref(false) // 0.9: moving the save
 
 // ---------- tabs (0.8) ----------
 // Räd, Karta, Byn and Varvet instead of one long page. The game stays on the page (hidden, and its
@@ -137,6 +139,36 @@ function gameAwake(on: boolean) {
   void nextTick(() => game?.scale.refresh())
 }
 function onPopState(e: PopStateEvent) { setTab(isTab(e.state?.tab) ? e.state.tab : 'raid', false) }
+/** 0.9: larger text in menus and cards (the CSS variable --ts on the page). */
+function changeTextSize(n: TextSize) {
+  settings.value = { ...settings.value, textSize: n }
+  saveSettings(settings.value)
+}
+function openBackup() { showSettings.value = false; showBackup.value = true }
+
+// ---------------------------------------------------------------- screen reader and keys (0.9)
+/** What the live region says: every start, move, undo and hint in words. */
+const spoken = ref('')
+function speak(text: string) {
+  // The same words twice in a row are only read again if the region changes in between.
+  spoken.value = ''
+  void nextTick(() => { spoken.value = text })
+}
+/** 1–3 choose a viking, Z undoes, H gives a hint – on the raid tab, when no card or panel is open. */
+function onKey(e: KeyboardEvent) {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
+  const el = e.target as HTMLElement | null
+  if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return
+  if (tab.value !== 'raid' || showChronicle.value || showAlbum.value || chestView.value || showSettings.value || showBackup.value
+    || showIosGuide.value || villageGrows.value || story.value || intro.value || generating.value) return
+  const k = e.key.toLowerCase()
+  if (k === '1' || k === '2' || k === '3') scene?.pickFront(Number(k) - 1)
+  else if (k === 'z') undo()
+  else if (k === 'h') showHint()
+  else return
+  e.preventDefault()
+}
+
 function changeSetting(key: 'vibration' | 'colorMarks' | 'reducedMotion' | 'batterySaver', on: boolean) {
   settings.value = { ...settings.value, [key]: on }
   saveSettings(settings.value)
@@ -938,11 +970,12 @@ const onVisible = () => { if (!document.hidden) today.value = dateKey(new Date()
 
 // A new day may start while the app is open: the quests and Dagens räd follow when it is shown again.
 function refreshDay() { if (!document.hidden) today.value = dateKey(new Date()) }
-onBeforeUnmount(() => { document.removeEventListener('visibilitychange', refreshDay); window.removeEventListener('popstate', onPopState) })
+onBeforeUnmount(() => { document.removeEventListener('visibilitychange', refreshDay); window.removeEventListener('popstate', onPopState); window.removeEventListener('keydown', onKey) })
 onMounted(() => {
   document.addEventListener('visibilitychange', refreshDay)
   try { history.replaceState({ tab: 'raid' }, '') } catch { /* sandboxed */ }
   window.addEventListener('popstate', onPopState)
+  window.addEventListener('keydown', onKey)
   setMusicTheme(themeNow())
   window.addEventListener('pointerdown', unlockAudio, { once: true })
   document.addEventListener('visibilitychange', onVisible)
@@ -961,6 +994,7 @@ onMounted(() => {
     // (A touch that became a scroll ends with a non-cancelable touchend, so scrolling is not affected.)
     game?.canvas.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault() }, { passive: false })
     scene?.setUpdate(update)
+    scene?.setSay(speak)
     scene?.setShip(meta.value.ship)
     scene?.setLooks(...looks())
     scene?.setColorMarks(settings.value.colorMarks)
@@ -977,7 +1011,7 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
 </script>
 
 <template>
-  <main class="shell" :class="{ 'less-motion': reduced }">
+  <main class="shell" :class="{ 'less-motion': reduced }" :style="{ '--ts': TEXT_SCALES[settings.textSize] }">
     <div v-if="updateReady" class="update-banner" role="status">
       <span>{{ t('update.ready') }}</span>
       <button @click="reloadApp">{{ t('update.reload') }}</button>
@@ -999,7 +1033,8 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
     </div>
     <p class="hint">💡 {{ hintMsg || activeHint }}</p>
     <div class="game-wrap">
-      <div id="game"></div>
+      <div id="game" role="img" :aria-label="t('a11y.game')"></div>
+      <p class="sr-only" aria-live="polite" aria-atomic="true">{{ spoken }}</p>
       <div v-if="generating" class="overlay">
         <div class="result generating">
           <div class="intro-icon spin">🧭</div>
@@ -1235,7 +1270,7 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
     </details>
     <p class="foot">{{ t('foot') }}</p>
     </section>
-    <div v-if="showChronicle || showAlbum || chestView || showSettings || showIosGuide || villageGrows" class="modal-host">
+    <div v-if="showChronicle || showAlbum || chestView || showSettings || showBackup || showIosGuide || villageGrows" class="modal-host">
       <div v-if="showChronicle" class="overlay" @click.self="showChronicle = false">
         <div class="result chronicle">
           <h2>{{ t('chronicle.title') }}</h2>
@@ -1290,7 +1325,9 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
         @color-marks="changeSetting('colorMarks', $event)" @lang="changeLang" @close="showSettings = false"
         :can-install="!!installEvt && !standalone" :ios-guide="onIos && !standalone"
         @install="installApp" @ios-guide="openIosGuide"
+        :text-size="settings.textSize" @text-size="changeTextSize" @backup="openBackup"
       />
+      <BackupPanel v-if="showBackup" :t="t" :version="appVersion" :today="today" :day-label="dayLbl" @close="showBackup = false" />
       <div v-if="showIosGuide" class="overlay" @click.self="closeIosGuide">
         <div class="result ios-guide" role="dialog" :aria-label="t('ios.title')">
           <h2>{{ t('ios.title') }}</h2>

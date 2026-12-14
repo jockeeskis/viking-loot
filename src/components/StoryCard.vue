@@ -48,10 +48,10 @@ function next() { if (last.value) emit('close'); else page.value++ }
 .story-overlay{z-index:5}
 .story{max-width:320px;text-align:left}
 .story-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
-.story-head h2{margin:0;font-size:19px;line-height:1.15}
+.story-head h2{margin:0;font-size:calc(19px * var(--ts, 1));line-height:1.15}
 .story-face{width:58px;height:58px;flex:none;border-radius:50%;background:#2a190c;border:3px solid #3b2414;box-shadow:0 0 0 2px #c9925a;object-fit:cover}
 .story-face.boss{margin-left:auto;box-shadow:0 0 0 2px #e0392b}
-.story-text{font-size:15px;line-height:1.45;color:#fff4dc;min-height:84px}
+.story-text{font-size:calc(15px * var(--ts, 1));line-height:1.45;color:#fff4dc;min-height:84px}
 .story-buttons{display:flex;justify-content:flex-end;gap:6px}
 .skip{background:#00000033;box-shadow:none;color:#ffe3a8}
 </style>

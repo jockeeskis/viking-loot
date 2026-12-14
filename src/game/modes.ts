@@ -200,7 +200,7 @@ export type ModeProgress = {
   /** 0.6: stars per island of an event and year ('midvinterblot-2026' → six islands). */
   events: Record<string, number[]>
 }
-const KEY = 'viking-loot-0.4-modes'
+export const MODES_KEY = 'viking-loot-0.4-modes'
 
 export const emptyModes = (): ModeProgress => ({
   daily: { results: {}, lastWon: null, streak: 0, bestStreak: 0 },
@@ -236,10 +236,10 @@ export function parseModes(raw: string | null): ModeProgress {
   return p
 }
 export function loadModes(): ModeProgress {
-  try { return parseModes(localStorage.getItem(KEY)) } catch { return emptyModes() }
+  try { return parseModes(localStorage.getItem(MODES_KEY)) } catch { return emptyModes() }
 }
 export function saveModes(p: ModeProgress) {
-  try { localStorage.setItem(KEY, JSON.stringify(p)) } catch { /* private mode */ }
+  try { localStorage.setItem(MODES_KEY, JSON.stringify(p)) } catch { /* private mode */ }
 }
 
 /** The day before a YYYY-MM-DD day (calendar arithmetic, independent of time zones). */

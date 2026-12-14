@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The settings panel (0.5): music, sound effects, vibration, colour-blind mode and language.
 // 0.8: installing the app (Android) and the Add to Home Screen guide (iOS).
-import type { Lang } from '../game/settings'
+// 0.9: text size and moving the save.
+import type { Lang, TextSize } from '../game/settings'
 
 defineProps<{
   t: (key: string, params?: Record<string, string | number>) => string
@@ -12,6 +13,7 @@ defineProps<{
   colorMarks: boolean
   reducedMotion: boolean
   batterySaver: boolean
+  textSize: TextSize
   canInstall?: boolean // Android/Chrome offers to install (beforeinstallprompt)
   iosGuide?: boolean // on iOS in the browser: the guide can be shown again
 }>()
@@ -23,6 +25,8 @@ const emit = defineEmits<{
   reducedMotion: [on: boolean]
   batterySaver: [on: boolean]
   lang: [lang: Lang]
+  textSize: [size: TextSize]
+  backup: []
   install: []
   iosGuide: []
   close: []
@@ -60,9 +64,22 @@ const emit = defineEmits<{
       <div class="setting">
         <span>{{ t('settings.lang') }}</span>
         <span class="lang-buttons">
-          <button :class="{ on: lang === 'sv' }" @click="emit('lang', 'sv')">Svenska</button>
-          <button :class="{ on: lang === 'en' }" @click="emit('lang', 'en')">English</button>
+          <button :class="{ on: lang === 'sv' }" :aria-pressed="lang === 'sv'" @click="emit('lang', 'sv')">Svenska</button>
+          <button :class="{ on: lang === 'en' }" :aria-pressed="lang === 'en'" @click="emit('lang', 'en')">English</button>
         </span>
+      </div>
+      <div class="setting">
+        <span>{{ t('settings.text') }}<small>{{ t('settings.textNote') }}</small></span>
+        <span class="lang-buttons text-sizes">
+          <button
+            v-for="n in ([0, 1, 2] as const)" :key="n" :class="{ on: textSize === n }" :style="{ fontSize: `${12 + n * 3}px` }"
+            :aria-label="t(`settings.text${n}`)" :aria-pressed="textSize === n" @click="emit('textSize', n)"
+          >A</button>
+        </span>
+      </div>
+      <div class="setting">
+        <span>{{ t('settings.backup') }}<small>{{ t('settings.backupNote') }}</small></span>
+        <button class="small" @click="emit('backup')">{{ t('settings.backupButton') }}</button>
       </div>
       <div v-if="canInstall" class="setting">
         <span>{{ t('settings.install') }}<small>{{ t('settings.installNote') }}</small></span>

@@ -263,7 +263,7 @@ export function migrate(meta: Meta, progress: Progress, modes: ModeProgress): Me
   return { ...meta, stats: s, migrated: true }
 }
 
-const KEY = 'viking-loot-0.4-meta'
+export const META_KEY = 'viking-loot-0.4-meta'
 const nonNeg = (v: unknown) => (Number.isInteger(v) && (v as number) > 0 ? (v as number) : 0)
 
 export function parseMeta(raw: string | null): Meta {
@@ -288,8 +288,8 @@ export function parseMeta(raw: string | null): Meta {
   return m
 }
 export function loadMeta(): Meta {
-  try { return parseMeta(localStorage.getItem(KEY)) } catch { return emptyMeta() }
+  try { return parseMeta(localStorage.getItem(META_KEY)) } catch { return emptyMeta() }
 }
 export function saveMeta(m: Meta) {
-  try { localStorage.setItem(KEY, JSON.stringify(m)) } catch { /* private mode */ }
+  try { localStorage.setItem(META_KEY, JSON.stringify(m)) } catch { /* private mode */ }
 }

@@ -169,7 +169,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
 </template>
 
 <style scoped>
-.village-sub{margin:-4px 0 10px;color:#cfe3ef;font-size:14px;text-align:center}
+.village-sub{margin:-4px 0 10px;color:#cfe3ef;font-size:calc(14px * var(--ts, 1));text-align:center}
 .village-scene{position:relative;isolation:isolate;width:100%;max-width:440px;margin:0 auto;aspect-ratio:360/480;background-size:100% 100%;border-radius:18px;overflow:hidden;border:4px solid #3b2414;box-shadow:0 10px 30px #0006;touch-action:manipulation}
 .vb{position:absolute;padding:0;border:0;background:none;box-shadow:none;border-radius:0;min-width:0;min-height:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .vb:active{transform:none;box-shadow:none}
@@ -178,12 +178,12 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
 .vb.chosen img{filter:drop-shadow(0 0 3px #ffd45a) drop-shadow(0 0 6px #ffd45a)}
 .vb.fresh img{animation:vb-new 1.6s ease-in-out infinite}
 @keyframes vb-new{50%{filter:drop-shadow(0 0 5px #fff6c8) brightness(1.08)}}
-.vsign{position:absolute;padding:0;transform:translate(-50%,-80%);width:34px;height:34px;border-radius:10px;border:3px solid #5b3a20;background:#e9d3a8cc;font-size:18px;line-height:1;display:grid;place-items:center;cursor:pointer;filter:grayscale(.6);box-shadow:0 3px 0 #3b241488}
+.vsign{position:absolute;padding:0;transform:translate(-50%,-80%);width:44px;height:44px;border-radius:10px;border:3px solid #5b3a20;background:#e9d3a8cc;font-size:18px;line-height:1;display:grid;place-items:center;cursor:pointer;filter:grayscale(.6);box-shadow:0 3px 0 #3b241488}
 .vsign.chosen{filter:none;background:#ffe9a8;border-color:#ffd45a}
 .villager{position:absolute;pointer-events:none;background-repeat:no-repeat}
 .village-card{max-width:440px;margin:12px auto 0;padding:12px 14px;border-radius:16px;background:linear-gradient(#8a5a33,#5b3a20);border:3px solid #3b2414;color:#ffe3a8;box-shadow:inset 0 2px 0 #c9925a}
 .vc-head{display:flex;align-items:center;gap:10px}
-.vc-head strong{display:block;color:#ffd45a;font-size:18px}
+.vc-head strong{display:block;color:#ffd45a;font-size:calc(18px * var(--ts, 1))}
 .vc-head small{color:#ffe3a8}
 .vc-icon{font-size:30px}
 .vc-close{margin-left:auto;width:32px;height:32px;border-radius:50%;border:2px solid #3b2414;background:#c9925a;color:#3b2414;font-weight:700;cursor:pointer}
@@ -192,7 +192,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
 .vc-bar{height:10px;margin-top:8px;border-radius:6px;background:#3b2414;overflow:hidden}
 .vc-bar i{display:block;height:100%;background:linear-gradient(90deg,#ffd45a,#f0a63a);border-radius:6px}
 .village-list{list-style:none;max-width:440px;margin:12px auto 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.village-list button{width:100%;display:flex;align-items:center;gap:6px;padding:7px 8px;border-radius:12px;border:2px solid #3b2414;background:#6b4423;color:#ffe3a8;font-size:13px;cursor:pointer;text-align:left}
+.village-list button{width:100%;display:flex;align-items:center;gap:6px;padding:7px 8px;border-radius:12px;border:2px solid #3b2414;background:#6b4423;color:#ffe3a8;font-size:calc(13px * var(--ts, 1));cursor:pointer;text-align:left}
 .village-list .none button{background:#4a3a2e;color:#cbb89a}
 .village-list .done button{background:linear-gradient(#a8752f,#7a5320);color:#fff3c4}
 .vl-icon{font-size:18px}

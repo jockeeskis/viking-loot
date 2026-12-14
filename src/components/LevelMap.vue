@@ -182,17 +182,17 @@ onBeforeUnmount(() => clearTimeout(timer))
 <style scoped>
 .world{margin:0 0 6px}
 .world-nav{display:flex;align-items:center;gap:8px;margin:0 0 6px}
-.world-nav .arrow{flex:none;width:42px;padding:7px 0;font-size:15px}
+.world-nav .arrow{flex:none;width:44px;min-height:44px;padding:7px 0;font-size:calc(15px * var(--ts, 1))}
 .world-title{flex:1;display:flex;flex-direction:column;align-items:center;min-width:0}
-.world-title h3{margin:0;font-family:"Arial Black","Segoe UI Black",Arial,sans-serif;font-size:16px;color:#ffd45a;text-shadow:0 2px 0 #3b2414}
-.total{font-weight:800;color:#ffe3a8;font-size:13px}
-.world-locked{padding:14px;border-radius:14px;background:#00000033;border:2px dashed #ffffff33;color:#cfe3ee;font-size:13px;text-align:center}
+.world-title h3{margin:0;font-family:"Arial Black","Segoe UI Black",Arial,sans-serif;font-size:calc(16px * var(--ts, 1));color:#ffd45a;text-shadow:0 2px 0 #3b2414}
+.total{font-weight:800;color:#ffe3a8;font-size:calc(13px * var(--ts, 1))}
+.world-locked{padding:14px;border-radius:14px;background:#00000033;border:2px dashed #ffffff33;color:#cfe3ee;font-size:calc(13px * var(--ts, 1));text-align:center}
 .map{position:relative;display:grid;grid-template-columns:repeat(4,1fr);padding:4px 0;border-radius:18px;background:radial-gradient(circle at 30% 20%,#2f8fd0,#1f6fb0);border:3px solid #3b2414;box-shadow:inset 0 0 0 2px #7cc4ef55}
 .path{position:absolute;inset:4px 0;width:100%;height:calc(100% - 8px);pointer-events:none}
 .path polyline{fill:none;stroke:#f3e3c5;stroke-width:4;stroke-dasharray:2 7;stroke-linecap:round;vector-effect:non-scaling-stroke;opacity:.85}
 .node{position:relative;justify-self:center;align-self:start;margin-top:8px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;background:none;border:0;box-shadow:none;cursor:pointer}
 .node:active{transform:translateY(2px)}
-.isle{display:grid;place-items:center;width:52px;height:46px;border-radius:50% 50% 46% 46%;background:radial-gradient(circle at 40% 35%,#86cc5b,#5fae45 60%,#3f7f2f);border:3px solid #3b2414;box-shadow:0 5px 0 #e6cf98,0 7px 0 #3b2414;font-family:"Arial Black","Segoe UI Black",Arial,sans-serif;font-size:18px;color:#fff;text-shadow:0 2px 0 #3b2414}
+.isle{display:grid;place-items:center;width:52px;height:46px;border-radius:50% 50% 46% 46%;background:radial-gradient(circle at 40% 35%,#86cc5b,#5fae45 60%,#3f7f2f);border:3px solid #3b2414;box-shadow:0 5px 0 #e6cf98,0 7px 0 #3b2414;font-family:"Arial Black","Segoe UI Black",Arial,sans-serif;font-size:18px;color:#fff;text-shadow:0 2px 0 #3b2414,0 0 3px #3b2414,0 0 1px #3b2414}
 .node.current .isle{outline:3px solid #ffd45a;outline-offset:3px}
 .node.locked{cursor:not-allowed}
 .node.locked .isle{filter:grayscale(.8) brightness(.75);font-size:16px}
@@ -206,8 +206,8 @@ onBeforeUnmount(() => clearTimeout(timer))
 .boss-node:disabled{opacity:1}
 .boss-icon{display:grid;place-items:center;width:46px;height:46px;flex:none;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ff9d5c,#c2412b 70%);border:3px solid #3b2414;font-size:24px}
 .boss-text{display:flex;flex-direction:column;gap:2px;color:#fff}
-.boss-text strong{font-family:"Arial Black","Segoe UI Black",Arial,sans-serif;font-size:14px;color:#ffd45a;text-shadow:0 2px 0 #3b2414}
-.boss-text small{color:#ffe3a8;font-size:12px}
+.boss-text strong{font-family:"Arial Black","Segoe UI Black",Arial,sans-serif;font-size:calc(14px * var(--ts, 1));color:#ffd45a;text-shadow:0 2px 0 #3b2414}
+.boss-text small{color:#ffe3a8;font-size:calc(12px * var(--ts, 1))}
 .boss-text .stars{margin-top:0}
 .ship-marker{position:absolute;z-index:2;font-size:26px;line-height:1;pointer-events:none;filter:drop-shadow(0 2px 0 #3b2414);transition:left .8s cubic-bezier(.4,0,.2,1),top .8s cubic-bezier(.4,0,.2,1);animation:ship-bob 2.4s ease-in-out infinite}
 .ship-marker.still{transition:none;animation:none}
@@ -219,14 +219,17 @@ onBeforeUnmount(() => clearTimeout(timer))
 @keyframes ship-sail-in{from{transform:translateX(-220px) rotate(6deg);opacity:0}30%{opacity:1}to{transform:none}}
 @keyframes world-glow{0%,100%{text-shadow:0 2px 0 #3b2414}40%{text-shadow:0 2px 0 #3b2414,0 0 14px #ffd45a}}
 @media (prefers-reduced-motion:reduce){.ship-marker,.world.opening .map,.world.opening .ship-marker,.world-nav.opening h3{animation:none;transition:none}}
-.world-dots{display:flex;justify-content:center;gap:7px;margin:0 0 10px}
-.world-dots button{width:11px;height:11px;padding:0;border-radius:50%;background:#ffffff40;border:2px solid #3b2414;box-shadow:none}
-.world-dots button.locked{background:#00000044}
-.world-dots button.here{background:#7cc4ef}
-.world-dots button.on{background:#ffd45a;transform:scale(1.25)}
+.world-dots{display:flex;justify-content:center;gap:0;margin:-8px 0 2px}
+/* 0.9: a 44 px tap target around the small dot */
+.world-dots button{width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;box-shadow:none;display:grid;place-items:center}
+.world-dots button:active{transform:none;box-shadow:none}
+.world-dots button::before{content:'';width:11px;height:11px;border-radius:50%;background:#ffffff40;border:2px solid #3b2414;transition:transform .15s}
+.world-dots button.locked::before{background:#00000044}
+.world-dots button.here::before{background:#7cc4ef}
+.world-dots button.on::before{background:#ffd45a;transform:scale(1.25)}
 .world-stage{overflow:hidden;touch-action:pan-y}
 .hero-switch{display:flex;justify-content:center;gap:0;margin:-4px auto 10px;width:max-content;border:3px solid #3b2414;border-radius:999px;overflow:hidden;background:#00000033}
-.hero-switch button{padding:5px 16px;border:0;border-radius:0;box-shadow:none;background:transparent;color:#ffe3a8;font-weight:800;font-size:13px}
+.hero-switch button{min-height:44px;padding:5px 16px;border:0;border-radius:0;box-shadow:none;background:transparent;color:#ffe3a8;font-weight:800;font-size:calc(13px * var(--ts, 1))}
 .hero-switch button.on{background:linear-gradient(#ffd45a,#e0a82e);color:#3b2414}
 .hero-map{background:radial-gradient(circle at 30% 20%,#7a3b2e,#4a2018);box-shadow:inset 0 0 0 2px #ffd45a55}
 .hero-map .isle{background:radial-gradient(circle at 40% 35%,#c9c3b8,#8d877c 60%,#5f5a52)}

@@ -74,4 +74,7 @@ test('settings tolerate junk', () => {
   assert.deepEqual(parseSettings(JSON.stringify({ reducedMotion: true, batterySaver: true })), { ...defaultSettings(), reducedMotion: true, batterySaver: true })
   assert.equal(parseSettings(JSON.stringify({ reducedMotion: 'x', batterySaver: 1 })).reducedMotion, null)
   assert.deepEqual(parseSettings(JSON.stringify({ vibration: 'yes', lang: 'fi' })), defaultSettings())
+  // 0.9: the text size; anything else is normal text.
+  assert.equal(parseSettings(JSON.stringify({ textSize: 2 })).textSize, 2)
+  assert.equal(parseSettings(JSON.stringify({ textSize: 5 })).textSize, 0)
 })
