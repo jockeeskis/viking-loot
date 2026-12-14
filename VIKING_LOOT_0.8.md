@@ -1,6 +1,6 @@
 # Viking Loot 0.8 – Jotunheim, Hjältemod, Vikingabyn och en ny karta
 
-> **Status (2026-12-14):** Version 0.8.0 – fas 1–7 är klara: flikar i stället för en lång sida, kartan en värld i taget, ett segel som sveper mellan banorna, delning av Dagens räd, hjälp att installera appen, Jotunheims mekaniker (tung skatt, snöskred, jätten), själva Jotunheim med bana 73–84 och Trym, Hjältemod och Vikingabyn. Fas 7: version 0.8.0, och en färdig 0.7-sparning öppnar Jotunheim, Hjältemod i de sex gamla världarna och en by som redan är byggd. Kvar: test på Android.
+> **Status (2026-12-14):** Version 0.8.0 – fas 1–7 är klara: flikar i stället för en lång sida, kartan en värld i taget, ett segel som sveper mellan banorna, delning av Dagens räd, hjälp att installera appen, Jotunheims mekaniker (tung skatt, snöskred, jätten), själva Jotunheim med bana 73–84 och Trym, Hjältemod och Vikingabyn. Fas 7: version 0.8.0, och en färdig 0.7-sparning öppnar Jotunheim, Hjältemod i de sex gamla världarna och en by som redan är byggd. Testad på Android.
 
 ## Syfte
 
@@ -369,7 +369,7 @@ Tre mekaniker. De kan justeras när fasen startar.
 - [x] Delningstexten är densamma för samma resultat och avslöjar ingen lösning (`share.test.ts`).
 - [x] Gamla sparningar laddas och migreras (`save08.test.ts`).
 - [x] Mindre rörelse och Spara batteri gäller allt nytt (fas 7).
-- [ ] Testat på Android. Installationsrutan för iOS är kontrollerad i Safari.
+- [x] Testat på Android (2026-12-14). Installationsrutan för iOS är ännu inte kontrollerad i Safari på en riktig iPhone.
 
 ## 9. Utanför scope för 0.8
 
