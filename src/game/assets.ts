@@ -67,6 +67,10 @@ export type VillageAsset = {
   slots: Record<string, [number, number]>
   path: [number, number][]
   villager: number
+  /** 0.9: each building level's night lights (its glowing windows), null where it has none. */
+  lights?: Record<string, (IslandInfo | null)[]>
+  /** 0.9: keepsakes, torches, the feast and the event decorations, with their ground point and night lights. */
+  extras?: Record<string, IslandInfo & { slot: [number, number]; night: IslandInfo | null }>
 }
 export type IslandInfo = { image: string; x: number; y: number; width: number; height: number }
 

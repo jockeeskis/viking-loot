@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   BUILDINGS, MAX_LEVEL, villageOf, goalProgress, builtCount, villageComplete, villagersFor, unseen, seeAll, grown, parseSeen,
+  KEEPSAKES, keepsakesOf, villageDecor, dayTime, villagerLines, feastStarts, parseFeast, VILLAGERS,
   type VillageCtx,
 } from './village.ts'
 import { emptyProgress, parseProgress, type Progress } from './progress.ts'
@@ -10,7 +11,7 @@ import { emptyStats, SHIPS, ACHIEVEMENTS, newlyEarned, emptyMeta } from './achie
 import { emptyModes } from './modes.ts'
 import { levels, worlds } from './levels.ts'
 import { bosses } from './bosses.ts'
-import { DATA_EN } from './i18n.ts'
+import { DATA_EN, SV, EN } from './i18n.ts'
 
 const ctx = (over: { stats?: Partial<VillageCtx['stats']>; progress?: Partial<Progress>; runes?: number } = {}): VillageCtx => ({
   stats: { ...emptyStats(), ...over.stats },
@@ -20,8 +21,8 @@ const ctx = (over: { stats?: Partial<VillageCtx['stats']>; progress?: Partial<Pr
 const level = (c: VillageCtx, id: string) => villageOf(c).find(b => b.id === id)!.level
 const allWon = (stars = 1) => Array.from({ length: levels.length }, () => stars)
 
-test('nine buildings with 1–3 levels, unique ids and English texts', () => {
-  assert.equal(BUILDINGS.length, 9)
+test('ten buildings with 1–3 levels, unique ids and English texts', () => {
+  assert.equal(BUILDINGS.length, 10)
   assert.equal(new Set(BUILDINGS.map(b => b.id)).size, BUILDINGS.length)
   for (const b of BUILDINGS) {
     assert.ok(b.goals.length >= 1 && b.goals.length <= MAX_LEVEL, b.id)
@@ -87,7 +88,91 @@ test('everything done builds the whole village and brings every villager', () =>
   const v = villageOf(c)
   assert.ok(villageComplete(v))
   for (const b of v) assert.equal(b.next, null)
-  assert.deepEqual(villagersFor(v), ['ragnar', 'bjorn', 'ylva', 'sigrid', 'danny'])
+  assert.deepEqual(villagersFor(v), ['ragnar', 'bjorn', 'ylva', 'sigrid', 'danny', 'dwarf'])
+})
+
+// ---------------------------------------------------------------- 0.9
+
+const sv = levels.length
+const won = (n: number) => Array.from({ length: n }, () => 1)
+test('Dvärgporten: Svartalfheim, then Brokk, then Svartalfheim in Hjältemod – and a dwarf moves in', () => {
+  const w7 = worlds[7]
+  assert.equal(level(ctx({ progress: { stars: won(w7.last) } }), 'dwarfgate'), 0, 'one level short')
+  assert.equal(level(ctx({ progress: { stars: won(sv) } }), 'dwarfgate'), 1)
+  const beaten = bosses.map(() => 1)
+  assert.equal(level(ctx({ progress: { stars: won(sv), bossStars: beaten } }), 'dwarfgate'), 2)
+  const crowns = Array.from({ length: w7.last - w7.first + 1 }, (_, i) => w7.first + i)
+  const c = ctx({ progress: { stars: won(sv), bossStars: beaten, heroCrowns: crowns.slice(1) } })
+  assert.equal(level(c, 'dwarfgate'), 2)
+  assert.deepEqual(goalProgress({ kind: 'heroWorld', world: 7 }, c), [crowns.length - 1, crowns.length])
+  assert.equal(level(ctx({ progress: { stars: won(sv), bossStars: beaten, heroCrowns: crowns } }), 'dwarfgate'), 3)
+  assert.ok(villagersFor(villageOf(ctx({ progress: { stars: won(sv) } }))).includes('dwarf'))
+  assert.ok(!villagersFor(villageOf(ctx({ stats: { lootTaken: 2000 } }))).includes('dwarf'), 'the dwarf needs the gate')
+  assert.ok(VILLAGERS.some(v => v.key === 'dwarf'))
+  for (const k of VILLAGERS) assert.ok(EN[`vname.${k.key}`] && SV[`vname.${k.key}`], k.key)
+})
+
+test('keepsakes: a shield per cleared event, a standing stone for two years, Brokk\'s anvil and the dragon banner', () => {
+  const six = [1, 1, 1, 1, 1, 1]
+  assert.deepEqual(keepsakesOf(ctx()), [])
+  const c = { ...ctx({ progress: { bossStars: [1, 0, 0, 0, 0, 0, 0, 1] } }), modes: { events: { 'midsommar-2026': six, 'midsommar-2027': six, 'alvablot-2026': six, 'varblot-2026': [1, 1] } } }
+  assert.deepEqual(keepsakesOf(c), ['shield-midsommar', 'shield-alvablot', 'bauta', 'anvil'])
+  const all = { ...ctx({ progress: { bossStars: bosses.map(() => 2) } }), modes: { events: {} } }
+  assert.deepEqual(keepsakesOf(all), ['anvil', 'dragonbanner'])
+  assert.equal(new Set(KEEPSAKES.map(k => k.id)).size, KEEPSAKES.length)
+  for (const k of KEEPSAKES) assert.ok(DATA_EN[`keep.${k.id}.name`] && DATA_EN[`keep.${k.id}.text`], k.id)
+  // an old save (no modes) has no keepsakes from events, and nothing breaks
+  assert.doesNotThrow(() => keepsakesOf({ stats: emptyStats(), progress: { unlocked: 0, stars: [], seenIntros: [] } as unknown as Progress }))
+})
+
+test('decorations follow the events, and day and night follow the clock', () => {
+  assert.equal(villageDecor(new Date(2026, 11, 14, 12)), 'julbock')
+  assert.equal(villageDecor(new Date(2027, 0, 3, 12)), 'julbock', 'over new year')
+  assert.equal(villageDecor(new Date(2026, 5, 20, 12)), 'majstang')
+  assert.equal(villageDecor(new Date(2026, 4, 20, 12)), null)
+  assert.equal(villageDecor(new Date(2026, 4, 20, 12), 'alvablot'), 'lyktor')
+  assert.equal(dayTime(new Date(2026, 11, 14, 5, 59)), 'night')
+  assert.equal(dayTime(new Date(2026, 11, 14, 6, 0)), 'day')
+  assert.equal(dayTime(new Date(2026, 11, 14, 17, 59)), 'day')
+  assert.equal(dayTime(new Date(2026, 11, 14, 18, 0)), 'evening')
+  assert.equal(dayTime(new Date(2026, 11, 14, 21, 0)), 'night')
+})
+
+test('the villagers say something that fits how far the player has come', () => {
+  const day = new Date(2026, 11, 14, 12)
+  const keys = (k: Parameters<typeof villagerLines>[0], c: VillageCtx) => villagerLines(k, c, day).map(l => l.key)
+  const fresh = ctx()
+  assert.equal(villagerLines('ragnar', ctx({ stats: { lootTaken: 290 } }), day)[0].key, 'vline.ragnar.goal.loot')
+  assert.deepEqual(villagerLines('ragnar', ctx({ stats: { lootTaken: 290 } }), day)[0], { key: 'vline.ragnar.goal.loot', building: 'longhouse', n: 10 })
+  assert.deepEqual(villagerLines('bjorn', fresh, day)[0], { key: 'vline.bjorn.boss', world: 0 })
+  assert.equal(keys('bjorn', ctx({ progress: { bossStars: bosses.map(() => 1) } }))[0], 'vline.bjorn.allBosses')
+  assert.deepEqual(villagerLines('ylva', fresh, day)[0], { key: 'vline.ylva.event', event: 'midvinterblot', n: 24 })
+  assert.deepEqual(villagerLines('ylva', fresh, new Date(2026, 4, 20, 12))[0], { key: 'vline.ylva.next', event: 'midsommar', n: 12 })
+  assert.deepEqual(villagerLines('sigrid', ctx({ progress: { bossStars: [1] } }), day)[0], { key: 'vline.sigrid.hero', world: 0 })
+  const done = ctx({
+    stats: { lootTaken: 5000, dailyWins: 40, kegsBlown: 99 },
+    progress: { stars: allWon(3), bossStars: bosses.map(() => 3), heroCrowns: levels.map((_, i) => i) }, runes: 150,
+  })
+  assert.equal(keys('ragnar', done)[0], 'vline.ragnar.done')
+  // every line any villager can say has a text in both languages
+  for (const c of [fresh, done, ctx({ stats: { lootTaken: 290 } }), ctx({ progress: { stars: won(sv) } })]) {
+    for (const v of VILLAGERS) for (const l of villagerLines(v.key, c, day)) assert.ok(EN[l.key] && SV[l.key], l.key)
+  }
+  for (const kind of ['loot', 'stars', 'runes', 'ships', 'bosses', 'heroWorlds', 'daily', 'kegs', 'gold', 'world', 'boss', 'heroWorld']) {
+    assert.ok(EN[`vline.ragnar.goal.${kind}`] && SV[`vline.ragnar.goal.${kind}`], kind)
+  }
+})
+
+test('the feast: a building at its top level or the whole village finished', () => {
+  const a = villageOf(ctx({ stats: { lootTaken: 900 } }))
+  const b = villageOf(ctx({ stats: { lootTaken: 1000 } }))
+  assert.ok(feastStarts(a, b), 'the longhouse reaches level 3')
+  assert.ok(!feastStarts(villageOf(ctx({ stats: { lootTaken: 40 } })), villageOf(ctx({ stats: { lootTaken: 60 } }))), 'level 1 is no feast')
+  assert.ok(!feastStarts(b, b))
+  assert.equal(parseFeast(JSON.stringify({ seen: {}, feast: '2026-12-14' })), '2026-12-14')
+  assert.equal(parseFeast(JSON.stringify({ seen: {} })), null, 'a 0.8 save has no feast')
+  assert.equal(parseFeast('{bad'), null)
+  assert.equal(parseFeast(JSON.stringify({ feast: 'soon' })), null)
 })
 
 test('old saves: the village is worked out from what they already hold', () => {
@@ -122,5 +207,5 @@ test('the village achievements', () => {
   assert.ok(!ids(ctx({ stats: { lootTaken: 49 } })).includes('village-1'))
   assert.ok(ids(ctx({ stats: { lootTaken: 50 } })).includes('village-1'))
   const all = ACHIEVEMENTS.find(a => a.id === 'village-all')!
-  assert.deepEqual(all.progress!({ stats: { ...emptyStats(), lootTaken: 300 }, progress: emptyProgress(), modes: emptyModes() }), [2, 27])
+  assert.deepEqual(all.progress!({ stats: { ...emptyStats(), lootTaken: 300 }, progress: emptyProgress(), modes: emptyModes() }), [2, 30], '0.9: Dvärgporten makes 30 levels')
 })

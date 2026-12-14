@@ -296,4 +296,4 @@ export function recordEventWin(p: ModeProgress, key: string, index: number, star
   row[index] = Math.max(row[index] ?? 0, stars)
   return { ...p, events: { ...p.events, [key]: row } }
 }
-export const eventDone = (p: ModeProgress, key: string) => (p.events[key] ?? []).filter(s => s > 0).length >= EVENT_ISLANDS
+export const eventDone = (p: Pick<ModeProgress, 'events'>, key: string) => (p.events[key] ?? []).filter(s => s > 0).length >= EVENT_ISLANDS

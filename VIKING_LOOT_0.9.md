@@ -1,6 +1,6 @@
 # Viking Loot 0.9 – Svartalfheim, händelsebossar, en levande by och Play Store
 
-> **Status (2026-12-14):** Fas 1–4 är klara: flytta sparningen, tillgänglighet, Svartalfheims mekaniker (dvärgen, gruvvagnen och raset), själva Svartalfheim med bana 85–96 och Brokk, och händelsebossar med årsringar. Nästa: fas 5 (mer liv i byn). Användaren startar varje fas själv.
+> **Status (2026-12-14):** Fas 1–5 är klara: flytta sparningen, tillgänglighet, Svartalfheims mekaniker (dvärgen, gruvvagnen och raset), själva Svartalfheim med bana 85–96 och Brokk, händelsebossar med årsringar, och en levande by. Nästa: fas 6 (Android-app med Capacitor). Användaren startar varje fas själv.
 
 ## Syfte
 
@@ -264,6 +264,34 @@ I `events.test.ts`:
 
 **Tester:** `village.test.ts` utökas med Dvärgporten, repliker, minnessaker, gamla sparningar och vad som syns dag och natt.
 
+**Så blev det (fas 5):**
+- **Dvärgporten** ⛏️, byggnad nummer tio, står i en klippkulle till vänster om torget:
+  - nivå 1: Svartalfheim klar (en stenport med räls)
+  - nivå 2: Brokk besegrad (järndörrar med guldrunor och lyktor)
+  - nivå 3: alla hjältekronor i Svartalfheim (gruvvagn med guld, kristaller och ett dvärgbaner)
+  - Det nya måltypen `heroWorld` räknar kronorna. Byn har nu 30 nivåer, och den som redan har Jarlens by behåller den.
+  - Dvärgen Dvalin flyttar in när porten är byggd.
+- **Minnessaker** (`keepsakesOf`, räknas ur sparade resultat):
+  - en sköld per händelse som klarats minst en gång, i händelsens färger, framför långhuset
+  - Bautastenen vid runstenen, för samma händelse två år
+  - Brokks städ vid smedjan
+  - Drakbaneret när alla åtta bossar är besegrade
+  - Minnessakerna går att trycka på och listas under byn.
+- **Pynt:** under en pågående händelse står händelsens pynt (julbock, björkris, majstång eller lyktor) på torget till vänster om statyn.
+- **Dag och natt** följer telefonens klocka (`dayTime`): kväll från 18, natt 21–06.
+  - Byn mörknar och ett nattlager från Blender tänder fönster, lyktor, glöd och fyra facklor runt torget.
+  - Varje del som lyser i Blender (`emission`) hamnar i nattlagret, och facklornas lågor syns bara där.
+  - Med Mindre rörelse sker bytet utan övergång.
+- **Bybor som pratar:** tryck på en bybo så visas en pratbubbla (`villagerLines`). Nästa tryck ger nästa replik.
+  - Ragnar säger vad nästa byggnad behöver.
+  - Björn nämner nästa boss.
+  - Ylva pratar om pågående eller nästa händelse och om årsringarna.
+  - Sigrid tipsar om Hjältemodet och stjärnorna.
+  - Danny Dingus hittar på hyss.
+  - Dvalin pratar om guld.
+- **Byfest:** den dag en byggnad når nivå 3 (eller hela byn blir klar) blir det fest. Det kommer en notis, och vimplar och en brasa står på torget. Byborna dansar, utom med Mindre rörelse, men pyntet syns ändå. Festdagen sparas i byns nyckel (`feast`).
+- Hela byn är omrenderad: marken har kullen och en stig till porten, och en gran fick flytta.
+
 ## 6. Android-app i Play Store med Capacitor
 
 ### Uppsättning
@@ -324,7 +352,7 @@ Sparningen flyttas från webben till appen med funktionen från fas 1.
 - [x] Varje hjältebana i Svartalfheim går att vinna med sina regler (`check-levels`, fas 3).
 - [x] En export och en import ger samma sparning, och en trasig kod avvisas (`backup.test.ts`, fas 1).
 - [x] Spelet går att spela med tangentbord, och skärmläsaren får veta vad som händer (`a11y.test.ts`, fas 1).
-- [ ] Byn räknas rätt, inklusive Dvärgporten, pyntet och minnessakerna, och tål gamla sparningar.
+- [x] Byn räknas rätt, inklusive Dvärgporten, pyntet och minnessakerna, och tål gamla sparningar (`village.test.ts`, fas 5).
 - [x] Årsringarna räknas ur befintliga resultat, också över årsskiftet (`events.test.ts`, fas 4).
 - [ ] Android-appen fungerar helt offline, och tillbaka-knappen, delningen och vibrationen fungerar.
 - [ ] Gamla sparningar laddas, och Mindre rörelse och Spara batteri gäller allt nytt.

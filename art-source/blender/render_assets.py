@@ -314,6 +314,7 @@ def part(name, build, color, parent=None, smooth=True, bevel=0.0, outline=True, 
         so.material_offset = 1
     if parent:
         ob.parent = parent
+    ob['glow'] = bool(emission)  # 0.9: glowing parts make the village's night-light layer
     return ob
 
 
@@ -2540,10 +2541,10 @@ VS = 1.25  # the layout is drawn at 48° and stretched in depth for the lower 40
 VIL_SLOTS = {  # ground position of each building (y grows away from the camera)
     'jarl': (0.0, 2.75 * VS), 'temple': (1.42, 2.3 * VS), 'meadhall': (-1.38, 2.15 * VS), 'longhouse': (0.0, 1.05 * VS),
     'smithy': (1.45, 0.75 * VS), 'runestone': (-1.42, 0.55 * VS), 'statue': (0.0, -0.4 * VS), 'shipwright': (1.3, -1.45 * VS),
-    'harbour': (-0.95, -2.35 * VS),
+    'harbour': (-0.95, -2.35 * VS), 'dwarfgate': (-1.52, -0.86 * VS),
 }
 VIL_TURN = {'jarl': -12, 'temple': -22, 'meadhall': 22, 'longhouse': 14, 'smithy': -24, 'runestone': 20, 'statue': 18,
-            'shipwright': -14, 'harbour': 0}  # each building turns a little so a gable shows
+            'shipwright': -14, 'harbour': 0, 'dwarfgate': 24}  # each building turns a little so a gable shows
 VIL_SHORE = -1.85 * VS
 TURF, TURF_DARK = '#6E9A3E', '#557D2E'
 
@@ -2824,9 +2825,164 @@ def build_statue(lv):
     return root
 
 
+def build_dwarfgate(lv):
+    """0.9: Dvärgporten – a stone gateway cut into the rocky hill, with rails coming out. Level 2 adds iron doors
+    with gold runes and two lanterns, level 3 a mine cart full of gold, glowing crystals and a dwarf banner."""
+    root = empty('root')
+    stone, dark = '#8A8378', P['mine_dark']
+    part('face', box(scale=(0.62, 0.16, 0.42), loc=(0, 0.16, 0.21)), P['mine_rock'], root, smooth=False, bevel=0.03)
+    for sx in (-1, 1):
+        part('pillar', box(scale=(0.1, 0.1, 0.36), loc=(sx * 0.17, 0.05, 0.18)), stone, root, smooth=False, bevel=0.012)
+    part('lintel', box(scale=(0.46, 0.11, 0.08), loc=(0, 0.05, 0.4)), stone, root, smooth=False, bevel=0.012)
+    part('keystone', box(scale=(0.1, 0.12, 0.1), loc=(0, 0.04, 0.45)), shade(stone, 0.1), root, smooth=False, bevel=0.01)
+    part('opening', box(scale=(0.24, 0.02, 0.32), loc=(0, 0.0, 0.16)), dark, root, smooth=False, outline=False)
+    for sx in (-1, 1):  # rails out of the gate
+        part('rail', box(scale=(0.014, 0.42, 0.014), loc=(sx * 0.07, -0.2, 0.012)), P['rail'], root, smooth=False, outline=False)
+    for k in range(5):
+        part('sleeper', box(scale=(0.22, 0.03, 0.01), loc=(0, -0.02 - 0.08 * k, 0.004)), P['wood_dark'], root, smooth=False, outline=False)
+    if lv >= 2:
+        for sx in (-1, 1):  # iron doors standing open, with gold runes
+            part('door', box(scale=(0.12, 0.02, 0.3), rot=(0, 0, sx * 0.9), loc=(sx * 0.17, -0.05, 0.15)), P['iron'], root, smooth=False, bevel=0.006)
+            part('rune', box(scale=(0.012, 0.012, 0.12), rot=(0, 0.4 * sx, sx * 0.9), loc=(sx * 0.17, -0.065, 0.17)), P['gold'], root, smooth=False, outline=False)
+            part('lamppost', cyl(0.012, 0.012, 0.36, seg=6, loc=(sx * 0.33, -0.06, 0.18)), P['iron'], root)
+            part('lamp', cyl(0.035, 0.035, 0.06, seg=8, loc=(sx * 0.33, -0.06, 0.38)), P['window'], root, smooth=False, outline=False, emission=True)
+            part('lamptop', cyl(0.02, 0.045, 0.025, seg=8, loc=(sx * 0.33, -0.06, 0.42)), P['iron'], root, smooth=False)
+    if lv >= 3:
+        cart = empty('cart', (0.0, -0.36, 0.0), root)
+        part('cartbox', box(scale=(0.2, 0.15, 0.1), loc=(0, 0, 0.09)), P['steel_dark'], cart, smooth=False, bevel=0.008)
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                part('wheel', cyl(0.03, 0.03, 0.015, seg=12, rot=(0, math.pi / 2, 0), loc=(sx * 0.105, sy * 0.05, 0.03)), P['iron'], cart, smooth=False)
+        for k in range(5):
+            part('goldlump', sphere(0.035, seg=8, rings=6, loc=(-0.06 + 0.03 * k, 0.02 * (k % 2), 0.15)), P['gold'], cart)
+        for x, y, h in ((-0.27, 0.2, 0.14), (-0.22, 0.24, 0.1), (0.26, 0.22, 0.13)):
+            part('crystal', cyl(0.035, 0.0, h, seg=6, loc=(x, y, 0.42 + h / 2)), P['crystal'], root, smooth=False, emission=True)
+        part('pole', cyl(0.012, 0.012, 0.36, seg=6, loc=(0.0, 0.18, 0.6)), P['wood_dark'], root)
+        part('flag', box(scale=(0.14, 0.01, 0.1), loc=(0.07, 0.18, 0.72)), P['ember'], root, smooth=False)
+        part('hammer', box(scale=(0.05, 0.012, 0.03), loc=(0.07, 0.172, 0.72)), P['steel_dark'], root, smooth=False, outline=False)
+    return root
+
+
+# ---------------------------------------------------------------- the living village (0.9)
+# Extras placed on the village ground with the same camera: event shields and other keepsakes, the
+# square's torches, the running event's decoration, and the feast (bonfire and bunting). Their glowing parts
+# (`glow`) also make a night-light layer; `night` parts (torch flames) only show in that layer.
+SHIELD_LOOKS = {'midvinterblot': ('#22365F', P['white']), 'varblot': ('#8BC34A', P['white']), 'midsommar': (P['gold'], '#E5484D'),
+                'alvablot': ('#4B3A6B', P['window'])}
+
+
+def build_keep_shield(event):
+    root = empty('root')
+    face, mark = SHIELD_LOOKS[event]
+    part('post', cyl(0.014, 0.014, 0.26, seg=6, loc=(0, 0.02, 0.13)), P['wood_dark'], root)
+    part('shield', cyl(0.075, 0.075, 0.02, seg=18, rot=(math.pi / 2 - 0.15, 0, 0), loc=(0, 0, 0.17)), face, root)
+    part('rim', torus(0.075, 0.008, seg=18, ring=6, rot=(math.pi / 2 - 0.15, 0, 0), loc=(0, -0.012, 0.17)), P['gold'], root, outline=False)
+    part('mark', sphere(0.025, seg=10, rings=6, scale=(1, 0.4, 1), loc=(0, -0.014, 0.17)), mark, root, outline=False)
+    return root
+
+
+def build_bauta():
+    root = empty('root')
+    part('bauta', box(scale=(0.12, 0.08, 0.36), rot=(0, 0.05, 0), loc=(0, 0, 0.18)), '#9A9DA3', root, smooth=False, bevel=0.03)
+    for k in range(3):
+        part('runes', box(scale=(0.06, 0.01, 0.012), loc=(0, -0.042, 0.12 + 0.07 * k)), P['sail_red'], root, smooth=False, outline=False)
+    return root
+
+
+def build_anvil():
+    root = empty('root')
+    part('stump', cyl(0.07, 0.08, 0.1, seg=12, loc=(0, 0, 0.05)), P['wood'], root)
+    part('anvil', box(scale=(0.15, 0.07, 0.05), loc=(0, 0, 0.13)), P['steel_dark'], root, smooth=False, bevel=0.01)
+    part('horn', cyl(0.03, 0.0, 0.08, seg=8, rot=(0, math.pi / 2, 0), loc=(0.11, 0, 0.135)), P['steel_dark'], root, smooth=False)
+    part('glowiron', box(scale=(0.07, 0.025, 0.012), loc=(0, 0, 0.162)), P['ember'], root, smooth=False, outline=False, emission=True)
+    return root
+
+
+def build_dragonbanner():
+    root = empty('root')
+    part('pole', cyl(0.016, 0.016, 0.7, seg=8, loc=(0, 0, 0.35)), P['wood_dark'], root)
+    part('top', sphere(0.03, seg=10, rings=6, loc=(0, 0, 0.72)), P['gold'], root, outline=False)
+    part('cloth', box(scale=(0.26, 0.012, 0.18), loc=(0.14, 0, 0.58)), P['sail_red'], root, smooth=False)
+    for k in range(4):  # a gold dragon winding across the cloth
+        part('dragon', sphere(0.022, seg=8, rings=6, loc=(0.05 + 0.055 * k, -0.01, 0.58 + 0.03 * math.sin(k * 1.8))), P['gold'], root, outline=False)
+    return root
+
+
+def build_torch():
+    root = empty('root')
+    part('pole', cyl(0.014, 0.012, 0.32, seg=6, loc=(0, 0, 0.16)), P['wood_dark'], root)
+    part('bowl', cyl(0.03, 0.04, 0.03, seg=8, loc=(0, 0, 0.33)), P['iron'], root, smooth=False)
+    for k in range(3):
+        f = part('flame', cyl(0.035 - 0.008 * k, 0.0, 0.09 - 0.015 * k, seg=8, loc=(0.008 * (k - 1), 0, 0.38 + 0.01 * k)),
+                 (P['lava'], P['lava_hot'], P['window'])[k], root, smooth=False, outline=False, emission=True)
+        f['night'] = True  # lit only in the evening and at night
+    return root
+
+
+def build_bonfire():
+    root = empty('root')
+    for k in range(8):
+        a = 2 * math.pi * k / 8
+        part('ringstone', sphere(0.035, seg=8, rings=6, scale=(1.2, 1, 0.7), loc=(0.14 * math.cos(a), 0.11 * math.sin(a), 0.02)), '#8E9196', root, smooth=False)
+    for k in range(4):
+        part('log', cyl(0.018, 0.018, 0.22, seg=8, rot=(0.6, 0, k * math.pi / 4), loc=(0, 0, 0.06)), P['wood'], root)
+    for k, (h, c) in enumerate(((0.26, P['lava']), (0.2, P['lava_hot']), (0.12, P['window']))):
+        part('fire', cyl(0.08 - 0.02 * k, 0.0, h, seg=9, loc=(0.01 * (k - 1), 0, 0.06 + h / 2)), c, root, smooth=False, outline=False, emission=True)
+    return root
+
+
+def build_bunting():
+    """Flags on a rope across the square, between two poles."""
+    root = empty('root')
+    half, h = 1.22, 0.62
+    for sx in (-1, 1):
+        part('pole', cyl(0.016, 0.016, h, seg=6, loc=(sx * half, 0, h / 2)), P['wood_dark'], root)
+    n = 15
+    cols = (P['sail_red'], P['blue'], P['yellow'], P['white'])
+    for i in range(n + 1):
+        u = i / n
+        x = -half + 2 * half * u
+        z = h - 0.18 * (1 - (2 * u - 1) ** 2)  # sagging rope
+        part('rope', sphere(0.012, seg=6, rings=4, loc=(x, 0, z)), P['rope'], root, outline=False)
+        if 0 < i < n:
+            part('pennant', poly([(x - 0.045, 0, z), (x + 0.045, 0, z), (x, 0, z - 0.1)], [(0, 1, 2)]), cols[i % 4], root, smooth=False)
+    return root
+
+
+VIL_EXTRAS = {  # name: (builder, ground position, turn)
+    **{f'shield-{e}': (lambda e=e: build_keep_shield(e), (0.3 + 0.15 * i, 0.58 * VS), 0) for i, e in enumerate(SHIELD_LOOKS)},
+    'bauta': (build_bauta, (-1.9, 0.2 * VS), 15),
+    'anvil': (build_anvil, (1.95, 0.45 * VS), -20),
+    'dragonbanner': (build_dragonbanner, (-0.5, 2.15 * VS), 0),
+    **{f'torch-{i}': (build_torch, xy, 0) for i, xy in enumerate(((-1.22, -0.38 * VS), (1.22, -0.38 * VS), (-0.45, 0.28 * VS), (0.45, 0.28 * VS)))},
+    'bonfire': (build_bonfire, (0.55, -0.66 * VS), 0),
+    'bunting': (build_bunting, (0.0, -0.38 * VS), 0),
+}
+# The event decorations (DECOR) stand on the square, left of the statue, scaled down.
+VIL_DECOR_AT = (-0.55, -0.66 * VS)
+
+
+def vil_shot(name, rel):
+    """Render the current scene twice: by day (without `night` parts) and the night lights (glowing parts only)."""
+    objs = [o for o in bpy.context.scene.objects if o.type == 'MESH']
+    for o in objs:
+        o.hide_render = bool(o.get('night'))
+    tmp = os.path.join(TMP, 'village', f'{name}.png')
+    render_to(tmp)
+    day = crop_save(tmp, f'{rel}.webp')
+    if not any(o.get('glow') for o in objs):
+        return day, None
+    for o in objs:
+        o.hide_render = not o.get('glow')
+    tmp = os.path.join(TMP, 'village', f'{name}-night.png')
+    render_to(tmp)
+    return day, crop_save(tmp, f'{rel}-night.webp')
+
+
 VIL_BUILDERS = {
     'longhouse': build_longhouse, 'harbour': build_harbour, 'smithy': build_smithy, 'meadhall': build_meadhall,
     'runestone': build_runestone, 'temple': build_temple, 'shipwright': build_shipwright, 'jarl': build_jarl, 'statue': build_statue,
+    'dwarfgate': build_dwarfgate,
 }
 VIL_PATH = [(0.98 * math.cos(2 * math.pi * k / 24), (-0.38 + 0.62 * math.sin(2 * math.pi * k / 24)) * VS) for k in range(24)]
 
@@ -2852,7 +3008,8 @@ def build_village_ground():
     for x, y in VIL_PATH:  # the cobbled path round the square
         flat(0.09, 0.06, 0.0, '#D3CBB8', root, loc=(x, y), seg=12)
     for (x0, y0), (x1, y1) in (((0, 0.24), (0, 0.75)), ((0.9, -0.1), (1.35, 0.45)), ((-0.9, -0.1), (-1.35, 0.3)), ((0.7, -0.85), (1.1, -1.2)),
-                               ((-0.6, -0.9), (-0.9, -1.75)), ((0, 1.35), (0, 2.4)), ((0.4, 1.4), (1.25, 2.0)), ((-0.4, 1.4), (-1.2, 1.85))):
+                               ((-0.6, -0.9), (-0.9, -1.75)), ((0, 1.35), (0, 2.4)), ((0.4, 1.4), (1.25, 2.0)), ((-0.4, 1.4), (-1.2, 1.85)),
+                               ((-0.98, -0.42), (-1.3, -0.62))):  # 0.9: to Dvärgporten
         n = max(2, int(math.dist((x0, y0 * VS), (x1, y1 * VS)) / 0.16))
         for k in range(n + 1):
             u = k / n
@@ -2860,11 +3017,16 @@ def build_village_ground():
     for key, (x, y) in VIL_SLOTS.items():  # empty plots, dug and staked out
         if key == 'harbour':
             continue
+        if key == 'dwarfgate':  # 0.9: a low rocky hill, where the gate will be cut into the rock
+            gx, gy = x, y
+            for dx, dy, r, sz in ((0, 0.32, 0.36, 0.32), (-0.34, 0.24, 0.26, 0.24), (0.3, 0.26, 0.24, 0.22), (0.05, 0.5, 0.3, 0.3)):
+                part('hillrock', sphere(r, seg=10, rings=7, cut=('above', -0.02), scale=(1.2, 0.9, sz / r)), P['mine_rock'], root, smooth=False).location = (gx + dx, gy + dy, 0)
+            continue
         flat(0.42 if key in ('longhouse', 'jarl', 'meadhall') else 0.32, 0.26, 0.002, '#B48A5A', root, loc=(x, y + 0.05))
         for sx in (-1, 1):
             part('stake', cyl(0.015, 0.01, 0.12, seg=6, loc=(x + sx * 0.3, y - 0.12, 0.06)), P['wood'], root, outline=False)
     for x, y, s in ((-1.95, 2.9, 1.1), (-1.7, 3.3, 1.3), (1.95, 3.0, 1.2), (2.0, 1.4, 1.0), (-2.0, 0.9, 1.1), (1.95, -0.3, 0.9),
-                    (-1.95, -0.6, 1.0), (0.75, 3.35, 1.0), (-0.7, 3.4, 1.15), (2.0, 2.2, 0.9), (-2.0, 1.8, 0.9),
+                    (0.75, 3.35, 1.0), (-0.7, 3.4, 1.15), (2.0, 2.2, 0.9), (-2.0, 1.8, 0.9),
                     (-1.25, 3.75, 1.2), (0.15, 3.8, 1.3), (1.4, 3.7, 1.1), (2.05, 3.85, 1.2), (-2.05, 3.85, 1.3), (-0.55, 4.05, 1.2), (0.9, 4.1, 1.3)):
         vil_tree(x, y * VS, s, root)
     for x, y, s in ((-0.3, -1.6, 0.8), (1.9, -1.6, 0.9), (-1.85, -1.55, 0.8)):
@@ -2899,7 +3061,7 @@ def crop_save(tmp, rel):
 
 
 def render_village(manifest):
-    out = {'width': VIL_W // 2, 'height': VIL_H // 2, 'buildings': {}, 'slots': {}}
+    out = {'width': VIL_W // 2, 'height': VIL_H // 2, 'buildings': {}, 'slots': {}, 'lights': {}, 'extras': {}}
     reset_scene()
     OUTLINE_W[0] = 0.012
     build_village_ground()
@@ -2916,7 +3078,7 @@ def render_village(manifest):
     # a villager is as tall as the longhouse wall and a bit: the character frame (1.7 units) at 0.3
     out['villager'] = round(1.7 * 0.3 / (VIL_ORTHO * VIL_W / VIL_H), 4)
     for key, build in VIL_BUILDERS.items():
-        frames = []
+        frames, lights = [], []
         for lv in (1, 2, 3):
             reset_scene()
             OUTLINE_W[0] = 0.012
@@ -2924,10 +3086,25 @@ def render_village(manifest):
             root.location = (*VIL_SLOTS[key], 0)
             root.rotation_euler.z = math.radians(VIL_TURN[key])
             vil_camera()
-            tmp = os.path.join(TMP, 'village', f'{key}-{lv}.png')
-            render_to(tmp)
-            frames.append(crop_save(tmp, f'assets/village/{key}-{lv}.webp'))
+            day, night = vil_shot(f'{key}-{lv}', f'assets/village/{key}-{lv}')
+            frames.append(day)
+            lights.append(night)
         out['buildings'][key] = frames
+        out['lights'][key] = lights
+        print(f'[viking-loot] rendered village {key}')
+    # 0.9: keepsakes, torches, the feast and the event decorations, each with its ground point for the stacking order
+    jobs = [(k, b, xy, turn, 1.0) for k, (b, xy, turn) in VIL_EXTRAS.items()] + \
+           [(f'decor-{k}', b, VIL_DECOR_AT, -22, 0.36) for k, b in DECOR.items()]
+    for key, build, (x, y), turn, scale in jobs:
+        reset_scene()
+        OUTLINE_W[0] = 0.012
+        root = build()
+        root.location = (x, y, 0)
+        root.rotation_euler.z = math.radians(turn)
+        root.scale = (scale, scale, scale)
+        cam = vil_camera()
+        day, night = vil_shot(key, f'assets/village/{key}')
+        out['extras'][key] = {**day, 'slot': list(anchor(cam, (x, y, 0))), 'night': night}
         print(f'[viking-loot] rendered village {key}')
     manifest['village'] = out
 

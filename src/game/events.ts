@@ -145,7 +145,7 @@ export function eventLevel(id: EventId, year: number, index: number, tier: Tier)
 // ---------- year rings (0.9) ----------
 /** The years an event was cleared (all six islands), oldest first – one year ring each. Counted from the saved
  *  results (`<id>-<year>`), so no new save is needed and old results give rings too. */
-export function eventRings(p: ModeProgress, id: EventId): number[] {
+export function eventRings(p: Pick<ModeProgress, 'events'>, id: EventId): number[] {
   return Object.keys(p.events)
     .map(k => /^([a-z]+)-(\d{4})$/.exec(k))
     .filter((m): m is RegExpExecArray => !!m && m[1] === id && eventDone(p, m[0]))
@@ -153,6 +153,6 @@ export function eventRings(p: ModeProgress, id: EventId): number[] {
     .sort((a, b) => a - b)
 }
 /** Every year ring, per event. */
-export const allRings = (p: ModeProgress) => Object.fromEntries(EVENTS.map(e => [e.id, eventRings(p, e.id)])) as Record<EventId, number[]>
+export const allRings = (p: Pick<ModeProgress, 'events'>) => Object.fromEntries(EVENTS.map(e => [e.id, eventRings(p, e.id)])) as Record<EventId, number[]>
 /** The event a cosmetic or relic comes from, if any (its year rings are shown on it in the shipyard). */
 export const eventOfReward = (id: string) => EVENTS.find(e => e.rewards.includes(id)) ?? null

@@ -30,7 +30,10 @@ import {
 } from './game/quests'
 import LevelMap from './components/LevelMap.vue'
 import VillageView from './components/Village.vue'
-import { villageOf, villagersFor, unseen, seeAll, grown, loadSeen, saveSeen, BUILDINGS, type Goal, type BuildingId } from './game/village'
+import {
+  villageOf, villagersFor, unseen, seeAll, grown, loadSeen, saveSeen, BUILDINGS, KEEPSAKES, keepsakesOf, dayTime, villagerLines, feastStarts,
+  loadFeast, saveFeast, type Goal, type BuildingId, type VillagerKey,
+} from './game/village'
 import { MANIFEST } from './game/assets.generated'
 import SettingsPanel from './components/Settings.vue'
 import BackupPanel from './components/BackupPanel.vue'
@@ -892,7 +895,8 @@ const statRows = computed(() => {
 // ---------- Vikingabyn (0.8 fas 6) ----------
 // Worked out from the statistics; only the levels already shown are saved. A toast after the win that
 // built something, and "Byn växer!" the next time the Byn tab opens.
-const village = computed(() => villageOf({ stats: meta.value.stats, progress: progress.value, quests: quests.value }))
+const villageCtx = computed(() => ({ stats: meta.value.stats, progress: progress.value, quests: quests.value, modes: modes.value }))
+const village = computed(() => villageOf(villageCtx.value))
 const villageSeen = ref(loadSeen())
 const villageNew = computed(() => unseen(village.value, villageSeen.value))
 const villageGrows = ref<{ id: BuildingId; level: number }[] | null>(null)
@@ -902,6 +906,7 @@ function goalText(g: Goal, p: [number, number]) {
   const a = Math.min(p[0], p[1]), b = p[1]
   if (g.kind === 'world') return t('goal.world', { a, b, world: wName(g.world) })
   if (g.kind === 'boss') return t('goal.boss', { boss: bName(g.world) })
+  if (g.kind === 'heroWorld') return t('goal.heroWorld', { a, b, world: wName(g.world) })
   return t(`goal.${g.kind}`, { a, b })
 }
 const villageCards = computed(() => village.value.map(v => {
@@ -922,7 +927,41 @@ const villageImage = (id: BuildingId, level: number) => {
 const grewText = (g: { id: BuildingId; level: number }) => `${bldName(g.id)}${g.level > 1 ? ` (${t('village.levelUp', { n: g.level })})` : ''}`
 watch(village, (now, before) => {
   for (const g of grown(before, now)) toast(building(g.id).icon, t('toast.village', { name: grewText(g) }), t('toast.villageText'))
+  // 0.9: a building at its top level (or the whole village finished) means a feast today
+  if (feastStarts(before, now)) {
+    feastDay.value = dateKey(new Date())
+    saveFeast(feastDay.value)
+    toast('🎉', t('toast.feast'), t('toast.feastText'))
+  }
 })
+// ---------- 0.9: the living village ----------
+const feastDay = ref(loadFeast())
+const villageFeast = computed(() => feastDay.value === today.value)
+const keepsakeCards = computed(() => keepsakesOf(villageCtx.value).map(id => {
+  const k = KEEPSAKES.find(x => x.id === id)!
+  return { id, icon: k.icon, name: tr(k.name, `keep.${id}.name`), text: tr(k.text, `keep.${id}.text`) }
+}))
+const villageDecorNow = computed(() => activeEv.value?.decor ?? null)
+const clockNow = ref(new Date())
+const villageTime = computed(() => dayTime(clockNow.value))
+let clockTimer: ReturnType<typeof setInterval> | undefined
+watch(() => tab.value === 'village', on => {
+  clearInterval(clockTimer)
+  if (on) { clockNow.value = new Date(); clockTimer = setInterval(() => { clockNow.value = new Date() }, 60000) }
+}, { immediate: true })
+onBeforeUnmount(() => clearInterval(clockTimer))
+function villagerSay(key: VillagerKey, n: number): string {
+  const lines = villagerLines(key, villageCtx.value, new Date())
+  const l = lines[n % lines.length]
+  return t(l.key, {
+    n: l.n ?? 0,
+    days: l.n !== undefined ? tn('days', l.n) : '',
+    building: l.building ? bldName(l.building) : '',
+    world: l.world !== undefined ? wName(l.world) : '',
+    boss: l.world !== undefined ? bName(l.world) : '',
+    event: l.event ? t(`event.${l.event}`) : '',
+  })
+}
 function maybeVillageGrows() {
   if (tab.value === 'village' && villageNew.value.length && !villageGrows.value) villageGrows.value = villageNew.value
 }
@@ -1224,6 +1263,7 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', onVisib
       <VillageView
         :cards="villageCards" :villagers="villagers" :t="t" :active="tab === 'village'" :reduced="reduced"
         :battery="settings.batterySaver" :fresh="villageNew.map(v => v.id)"
+        :keepsakes="keepsakeCards" :decor="villageDecorNow" :time="villageTime" :feast="villageFeast" :say="villagerSay"
       />
     </section>
     <section v-show="tab === 'yard'" class="tab-yard">

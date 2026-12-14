@@ -1184,6 +1184,29 @@ export const MANIFEST: AssetManifest = {
           "width": 48.0,
           "height": 70.0
         }
+      ],
+      "dwarfgate": [
+        {
+          "image": "assets/village/dwarfgate-1.webp",
+          "x": 15.0,
+          "y": 286.0,
+          "width": 58.0,
+          "height": 71.0
+        },
+        {
+          "image": "assets/village/dwarfgate-2.webp",
+          "x": 15.0,
+          "y": 286.0,
+          "width": 69.0,
+          "height": 71.0
+        },
+        {
+          "image": "assets/village/dwarfgate-3.webp",
+          "x": 15.0,
+          "y": 268.0,
+          "width": 69.0,
+          "height": 92.0
+        }
       ]
     },
     "slots": {
@@ -1222,7 +1245,425 @@ export const MANIFEST: AssetManifest = {
       "harbour": [
         0.2738,
         0.8825
+      ],
+      "dwarfgate": [
+        0.1381,
+        0.6946
       ]
+    },
+    "lights": {
+      "longhouse": [
+        {
+          "image": "assets/village/longhouse-1-night.webp",
+          "x": 156.0,
+          "y": 196.0,
+          "width": 60.0,
+          "height": 18.0
+        },
+        {
+          "image": "assets/village/longhouse-2-night.webp",
+          "x": 148.0,
+          "y": 195.0,
+          "width": 76.0,
+          "height": 20.0
+        },
+        {
+          "image": "assets/village/longhouse-3-night.webp",
+          "x": 141.0,
+          "y": 194.0,
+          "width": 90.0,
+          "height": 23.0
+        }
+      ],
+      "harbour": [
+        null,
+        null,
+        null
+      ],
+      "smithy": [
+        {
+          "image": "assets/village/smithy-1-night.webp",
+          "x": 278.0,
+          "y": 175.0,
+          "width": 52.0,
+          "height": 47.0
+        },
+        {
+          "image": "assets/village/smithy-2-night.webp",
+          "x": 278.0,
+          "y": 175.0,
+          "width": 70.0,
+          "height": 64.0
+        },
+        {
+          "image": "assets/village/smithy-3-night.webp",
+          "x": 274.0,
+          "y": 176.0,
+          "width": 81.0,
+          "height": 65.0
+        }
+      ],
+      "meadhall": [
+        {
+          "image": "assets/village/meadhall-1-night.webp",
+          "x": 42.0,
+          "y": 115.0,
+          "width": 56.0,
+          "height": 22.0
+        },
+        {
+          "image": "assets/village/meadhall-2-night.webp",
+          "x": 40.0,
+          "y": 115.0,
+          "width": 60.0,
+          "height": 23.0
+        },
+        {
+          "image": "assets/village/meadhall-3-night.webp",
+          "x": 38.0,
+          "y": 114.0,
+          "width": 65.0,
+          "height": 25.0
+        }
+      ],
+      "runestone": [
+        null,
+        null,
+        {
+          "image": "assets/village/runestone-3-night.webp",
+          "x": 31.0,
+          "y": 207.0,
+          "width": 51.0,
+          "height": 30.0
+        }
+      ],
+      "temple": [
+        null,
+        null,
+        {
+          "image": "assets/village/temple-3-night.webp",
+          "x": 304.0,
+          "y": 125.0,
+          "width": 14.0,
+          "height": 16.0
+        }
+      ],
+      "shipwright": [
+        null,
+        null,
+        null
+      ],
+      "jarl": [
+        {
+          "image": "assets/village/jarl-1-night.webp",
+          "x": 145.0,
+          "y": 77.0,
+          "width": 61.0,
+          "height": 17.0
+        },
+        {
+          "image": "assets/village/jarl-2-night.webp",
+          "x": 145.0,
+          "y": 77.0,
+          "width": 61.0,
+          "height": 17.0
+        },
+        {
+          "image": "assets/village/jarl-3-night.webp",
+          "x": 145.0,
+          "y": 77.0,
+          "width": 61.0,
+          "height": 17.0
+        }
+      ],
+      "statue": [
+        {
+          "image": "assets/village/statue-1-night.webp",
+          "x": 179.0,
+          "y": 266.0,
+          "width": 9.0,
+          "height": 5.0
+        },
+        {
+          "image": "assets/village/statue-2-night.webp",
+          "x": 179.0,
+          "y": 266.0,
+          "width": 9.0,
+          "height": 5.0
+        },
+        {
+          "image": "assets/village/statue-3-night.webp",
+          "x": 179.0,
+          "y": 266.0,
+          "width": 9.0,
+          "height": 5.0
+        }
+      ],
+      "dwarfgate": [
+        null,
+        {
+          "image": "assets/village/dwarfgate-2-night.webp",
+          "x": 21.0,
+          "y": 299.0,
+          "width": 61.0,
+          "height": 25.0
+        },
+        {
+          "image": "assets/village/dwarfgate-3-night.webp",
+          "x": 16.0,
+          "y": 278.0,
+          "width": 66.0,
+          "height": 46.0
+        }
+      ]
+    },
+    "extras": {
+      "shield-midvinterblot": {
+        "image": "assets/village/shield-midvinterblot.webp",
+        "x": 197.0,
+        "y": 213.0,
+        "width": 17.0,
+        "height": 23.0,
+        "slot": [
+          0.5714,
+          0.4879
+        ],
+        "night": null
+      },
+      "shield-varblot": {
+        "image": "assets/village/shield-varblot.webp",
+        "x": 210.0,
+        "y": 213.0,
+        "width": 17.0,
+        "height": 23.0,
+        "slot": [
+          0.6071,
+          0.4879
+        ],
+        "night": null
+      },
+      "shield-midsommar": {
+        "image": "assets/village/shield-midsommar.webp",
+        "x": 223.0,
+        "y": 213.0,
+        "width": 17.0,
+        "height": 23.0,
+        "slot": [
+          0.6429,
+          0.4879
+        ],
+        "night": null
+      },
+      "shield-alvablot": {
+        "image": "assets/village/shield-alvablot.webp",
+        "x": 236.0,
+        "y": 213.0,
+        "width": 17.0,
+        "height": 23.0,
+        "slot": [
+          0.6786,
+          0.4879
+        ],
+        "night": null
+      },
+      "bauta": {
+        "image": "assets/village/bauta.webp",
+        "x": 9.0,
+        "y": 233.0,
+        "width": 17.0,
+        "height": 32.0,
+        "slot": [
+          0.0476,
+          0.5425
+        ],
+        "night": null
+      },
+      "anvil": {
+        "image": "assets/village/anvil.webp",
+        "x": 338.0,
+        "y": 228.0,
+        "width": 22.0,
+        "height": 22.0,
+        "slot": [
+          0.9643,
+          0.5066
+        ],
+        "night": {
+          "image": "assets/village/anvil-night.webp",
+          "x": 342.0,
+          "y": 229.0,
+          "width": 10.0,
+          "height": 7.0
+        }
+      },
+      "dragonbanner": {
+        "image": "assets/village/dragonbanner.webp",
+        "x": 133.0,
+        "y": 75.0,
+        "width": 30.0,
+        "height": 55.0,
+        "slot": [
+          0.381,
+          0.2627
+        ],
+        "night": null
+      },
+      "torch-0": {
+        "image": "assets/village/torch-0.webp",
+        "x": 70.0,
+        "y": 273.0,
+        "width": 11.0,
+        "height": 31.0,
+        "slot": [
+          0.2095,
+          0.6257
+        ],
+        "night": {
+          "image": "assets/village/torch-0-night.webp",
+          "x": 70.0,
+          "y": 271.0,
+          "width": 9.0,
+          "height": 11.0
+        }
+      },
+      "torch-1": {
+        "image": "assets/village/torch-1.webp",
+        "x": 279.0,
+        "y": 273.0,
+        "width": 11.0,
+        "height": 31.0,
+        "slot": [
+          0.7905,
+          0.6257
+        ],
+        "night": {
+          "image": "assets/village/torch-1-night.webp",
+          "x": 279.0,
+          "y": 271.0,
+          "width": 10.0,
+          "height": 11.0
+        }
+      },
+      "torch-2": {
+        "image": "assets/village/torch-2.webp",
+        "x": 136.0,
+        "y": 227.0,
+        "width": 11.0,
+        "height": 31.0,
+        "slot": [
+          0.3929,
+          0.531
+        ],
+        "night": {
+          "image": "assets/village/torch-2-night.webp",
+          "x": 136.0,
+          "y": 225.0,
+          "width": 9.0,
+          "height": 11.0
+        }
+      },
+      "torch-3": {
+        "image": "assets/village/torch-3.webp",
+        "x": 213.0,
+        "y": 227.0,
+        "width": 11.0,
+        "height": 31.0,
+        "slot": [
+          0.6071,
+          0.531
+        ],
+        "night": {
+          "image": "assets/village/torch-3-night.webp",
+          "x": 213.0,
+          "y": 225.0,
+          "width": 10.0,
+          "height": 11.0
+        }
+      },
+      "bonfire": {
+        "image": "assets/village/bonfire.webp",
+        "x": 209.0,
+        "y": 297.0,
+        "width": 36.0,
+        "height": 32.0,
+        "slot": [
+          0.631,
+          0.6659
+        ],
+        "night": {
+          "image": "assets/village/bonfire-night.webp",
+          "x": 218.0,
+          "y": 297.0,
+          "width": 17.0,
+          "height": 24.0
+        }
+      },
+      "bunting": {
+        "image": "assets/village/bunting.webp",
+        "x": 72.0,
+        "y": 256.0,
+        "width": 216.0,
+        "height": 48.0,
+        "slot": [
+          0.5,
+          0.6257
+        ],
+        "night": null
+      },
+      "decor-julbock": {
+        "image": "assets/village/decor-julbock.webp",
+        "x": 120.0,
+        "y": 294.0,
+        "width": 31.0,
+        "height": 31.0,
+        "slot": [
+          0.369,
+          0.6659
+        ],
+        "night": null
+      },
+      "decor-bjorkris": {
+        "image": "assets/village/decor-bjorkris.webp",
+        "x": 122.0,
+        "y": 286.0,
+        "width": 22.0,
+        "height": 39.0,
+        "slot": [
+          0.369,
+          0.6659
+        ],
+        "night": null
+      },
+      "decor-majstang": {
+        "image": "assets/village/decor-majstang.webp",
+        "x": 119.0,
+        "y": 286.0,
+        "width": 28.0,
+        "height": 38.0,
+        "slot": [
+          0.369,
+          0.6659
+        ],
+        "night": null
+      },
+      "decor-lyktor": {
+        "image": "assets/village/decor-lyktor.webp",
+        "x": 123.0,
+        "y": 293.0,
+        "width": 25.0,
+        "height": 32.0,
+        "slot": [
+          0.369,
+          0.6659
+        ],
+        "night": {
+          "image": "assets/village/decor-lyktor-night.webp",
+          "x": 128.0,
+          "y": 296.0,
+          "width": 19.0,
+          "height": 17.0
+        }
+      }
     },
     "ground": "assets/village/ground.webp",
     "path": [
