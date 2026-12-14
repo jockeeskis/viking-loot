@@ -1,6 +1,6 @@
 # Viking Loot 0.8 – Jotunheim, Hjältemod, Vikingabyn och en ny karta
 
-> **Status (2026-12-10):** Fas 1–6 är klara: flikar i stället för en lång sida, kartan en värld i taget, ett segel som sveper mellan banorna, delning av Dagens räd, hjälp att installera appen, Jotunheims mekaniker (tung skatt, snöskred, jätten), själva Jotunheim med bana 73–84 och Trym, Hjältemod och Vikingabyn. Nästa: fas 7 (0.8.0 och test på Android). Användaren startar varje fas själv.
+> **Status (2026-12-14):** Version 0.8.0 – fas 1–7 är klara: flikar i stället för en lång sida, kartan en värld i taget, ett segel som sveper mellan banorna, delning av Dagens räd, hjälp att installera appen, Jotunheims mekaniker (tung skatt, snöskred, jätten), själva Jotunheim med bana 73–84 och Trym, Hjältemod och Vikingabyn. Fas 7: version 0.8.0, och en färdig 0.7-sparning öppnar Jotunheim, Hjältemod i de sex gamla världarna och en by som redan är byggd. Kvar: test på Android.
 
 ## Syfte
 
@@ -349,6 +349,15 @@ Tre mekaniker. De kan justeras när fasen startar.
 6. Vikingabyn
 7. Avslut: 0.8.0 och test på Android
 
+**Så blev det (fas 7):**
+- Versionen är 0.8.0.
+- `save08.test.ts` laddar en färdig 0.7-sparning (alla fyra nycklarna):
+  - bana 73 är öppen, kronorna är tomma och Trym väntar på bana 84
+  - statistiken, skeppet och prestationerna finns kvar, och inget räknas två gånger
+  - Hjältemod är öppet i de sex gamla världarna men inte i Jotunheim
+  - byn är byggd direkt (bland annat långhuset nivå 3 och templet nivå 2), och allt visas i "Byn växer!" vid första besöket
+- Mindre rörelse och Spara batteri är genomgångna för allt nytt: seglet och skeppet mellan banorna, världsbytet på kartan, snöskredet, jätten, Trym, rutorna för delning och installation, den nya byggnadens glöd och byborna.
+
 ## 8. Acceptanskriterier
 
 - [x] Banorna 1–72, bossarna och händelserna har samma siffror från lösaren som i 0.7 (fas 3, `jotunheim.test.ts`).
@@ -358,8 +367,8 @@ Tre mekaniker. De kan justeras när fasen startar.
 - [x] Byn räknas rätt ur statistiken och tål gamla sparningar (`village.test.ts`).
 - [x] Ingen flik kräver lång scroll, och kartan visar en värld i taget (fas 1, `nav.test.ts`).
 - [x] Delningstexten är densamma för samma resultat och avslöjar ingen lösning (`share.test.ts`).
-- [ ] Gamla sparningar laddas och migreras.
-- [ ] Mindre rörelse och Spara batteri gäller allt nytt.
+- [x] Gamla sparningar laddas och migreras (`save08.test.ts`).
+- [x] Mindre rörelse och Spara batteri gäller allt nytt (fas 7).
 - [ ] Testat på Android. Installationsrutan för iOS är kontrollerad i Safari.
 
 ## 9. Utanför scope för 0.8
